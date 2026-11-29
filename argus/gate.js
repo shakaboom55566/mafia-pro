@@ -16,16 +16,20 @@ export async function fingerprint(code) {
 if (typeof document !== 'undefined') {
   const el = id => document.getElementById(id);
   const remember = () => { try { localStorage.setItem(GATE_KEY, GATE); } catch (e) {} };
-  /* the «Взгляд» button brings the visitor here with the fingerprint in the address (#…): the code was already checked on the card,
-     and this also works in a browser that keeps no storage. The mark is taken out of the address at once. */
-  const byCard = () => { if (location.hash.slice(1) !== GATE) return false; remember(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return true; };
   const passed = () => { try { return localStorage.getItem(GATE_KEY) === GATE; } catch (e) { return false; } };
+  /* The «Взгляд» button brings the visitor here with the code they have just typed in the address (#…), so the entrance also works
+     in a browser that keeps no storage. It is the code that is checked, not the fingerprint: the fingerprint is public, and a ready
+     link made of it must not open the door. The mark is taken out of the address at once. */
+  let typed = ''; try { typed = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+  if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} // whatever came in the address does not stay there
+  const byCard = async () => !!typed && !!(window.crypto && crypto.subtle) && await fingerprint(typed) === GATE;
   /* the program itself is loaded only behind the door: until then it asks for nothing and requests nothing,
      and what lies under the door can be neither clicked nor reached with the keyboard */
   const under = [...document.querySelectorAll('header.top, main')];
   const enter = () => { el('over-gate').hidden = true; for (const u of under) u.inert = false; import('./app.js'); };
-  if (byCard() || passed()) enter();
-  else {
+  (async () => {
+    if (passed()) return enter();
+    if (await byCard().catch(() => false)) { remember(); return enter(); }
     const form = el('gate-form'), input = el('gate-code'), err = el('gate-err'); form.hidden = false; input.focus();
     form.addEventListener('submit', async e => {
       e.preventDefault(); err.textContent = '';
@@ -33,5 +37,5 @@ if (typeof document !== 'undefined') {
       if (await fingerprint(input.value) === GATE) { remember(); enter(); }
       else { err.textContent = 'Неверный код'; input.value = ''; input.focus(); }
     });
-  }
+  })();
 }

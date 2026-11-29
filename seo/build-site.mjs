@@ -24,6 +24,7 @@ import { LANDINGS, landingPage } from '../ads/landing.mjs';
    its build: if argus/gate.js is missing or broken, the site is built without the button. */
 let GATE = null, GATE_KEY = null, GATE_SALT = null;
 try { ({ GATE, GATE_KEY, GATE_SALT } = await import('../argus/gate.js')); } catch (e) { console.warn('seo: argus/gate.js is not usable — the «Взгляд» button is left out (' + String(e && e.message).slice(0, 80) + ')'); }
+if (!GATE) console.warn('seo: argus/gate.js gives no fingerprint — the «Взгляд» button is left out');
 const GAZE_ROLE = GATE ? 'hypnotist' : null;
 export const GAZE = { role: GAZE_ROLE, gate: GATE };
 
@@ -171,7 +172,7 @@ function no(){e.textContent=B;c.value='';c.focus()}
 b.addEventListener('click',function(){f.hidden=!f.hidden;b.setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)c.focus()});
 f.addEventListener('submit',function(v){v.preventDefault();e.textContent='';if(!(window.crypto&&crypto.subtle))return no();
 crypto.subtle.digest('SHA-256',new TextEncoder().encode(S+c.value)).then(function(d){var h=Array.prototype.map.call(new Uint8Array(d),function(x){return('0'+x.toString(16)).slice(-2)}).join('');
-if(h===G){try{localStorage.setItem(K,G)}catch(x){}location.href=U+'#'+G}else no()},no)})})();</script>`;
+if(h===G){try{localStorage.setItem(K,G)}catch(x){}location.href=U+'#'+encodeURIComponent(c.value)}else no()},no)})})();</script>`;
     for (const r of app.ROLES) {
       const tr = L.roles[r.id] || {}; const name = tr.name || r.id; const rs = s.role;
       const mates = app.ROLES.filter(x => x.id !== r.id && TEAM_KEY[x.team] === TEAM_KEY[r.team]).slice(0, 12);

@@ -419,6 +419,8 @@ async function scenarioGate(browser) {
   check('верный код на /argus/ открывает программу', await loaded(a.page) && !(await a.page.locator('#over-gate').isVisible()) && await a.page.locator('#btn-cam').isVisible() && !(await covered(a.page)));
   await a.page.reload(); await a.page.waitForTimeout(1200); check('на этом устройстве код больше не спрашивается', await loaded(a.page) && !(await a.page.locator('#over-gate').isVisible()));
   check('дверь: без ошибок и нарушений политики', a.problems.length === 0, a.problems.slice(0, 2).join(' ; ')); await a.ctx.close();
+  /* a ready link is not a key: the fingerprint is public, so an address made of it (or of a wrong code) must not open the door */
+  for (const [name, hash] of [['отпечаток', GATE], ['другой код', wrong]]) { a = await fresh(); await a.page.goto(srv.url + '/argus/#' + hash); await a.page.waitForTimeout(1200); check(`ссылка с пометкой «${name}» в адресе программу не открывает`, await a.page.locator('#gate-form').isVisible() && !(await loaded(a.page)) && await a.page.evaluate(k => { try { return localStorage.getItem(k) === null && location.hash === ''; } catch (e) { return false; } }, GATE_KEY)); await a.ctx.close(); }
 
   /* the website: the Hypnotist's card */
   a = await fresh(); const labels = {};
@@ -436,7 +438,7 @@ async function scenarioGate(browser) {
   const size = await a.page.evaluate(() => ['gaze-b', 'gaze-c'].map(i => Math.round(document.getElementById(i).getBoundingClientRect().height)).concat(Math.round(document.querySelector('#gaze-f button').getBoundingClientRect().height)));
   check('кнопка, поле и «Войти» — не ниже 44 px, под палец', size.every(h => h >= 44), size.join(', '));
   await a.page.fill('#gaze-c', CODE); await Promise.all([a.page.waitForURL('**/argus/', { timeout: 15000 }).catch(() => {}), a.page.press('#gaze-c', 'Enter')]); await a.page.waitForFunction(() => typeof window.__argus !== 'undefined', null, { timeout: 15000 }).catch(() => {});
-  check('верный код на карте ведёт в программу Argus, второй раз код там не спрашивается, в адресе ничего лишнего', a.page.url().endsWith('/argus/') && await a.page.evaluate(() => location.hash === '') && await loaded(a.page) && !(await a.page.locator('#over-gate').isVisible()) && await a.page.title() === 'Argus GMM' && await a.page.locator('#btn-cam').isVisible(), a.page.url().replace(srv.url, '')); await shot(a.page, 'g4-argus-open');
+  check('верный код на карте ведёт в программу Argus, второй раз код там не спрашивается, в адресе ничего лишнего', a.page.url().endsWith('/argus/') && await a.page.evaluate(() => location.hash === '') && await loaded(a.page) && !(await a.page.locator('#over-gate').isVisible()) && await a.page.title() === 'Argus GMM' && await a.page.locator('#btn-cam').isVisible(), new URL(a.page.url()).pathname + (new URL(a.page.url()).hash ? '#…' : '')); await shot(a.page, 'g4-argus-open');
   await a.page.goto(`${srv.url}/ru/roles/don/`); const other = await a.page.locator('#gaze-b').count(); await a.page.goto(`${srv.url}/ru/roles/`); check('на картах других ролей и в списке ролей кнопки нет', other === 0 && await a.page.locator('#gaze-b').count() === 0);
   check('карта: без ошибок', a.problems.length === 0, a.problems.slice(0, 2).join(' ; ')); await a.ctx.close();
   /* a browser that keeps no storage (private mode on some phones): the code entered on the card still opens the program */
