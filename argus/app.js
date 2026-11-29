@@ -262,7 +262,7 @@ async function begin(withCamera) {
       S.camera = true; agent('eye', 'камера включена');
     } catch (e) {
       sense = null; over('welcome'); const n = $('hello-note'); n.classList.add('err');
-      n.textContent = { denied: 'Браузер не дал доступ к камере. Разрешите её для этого сайта в настройках браузера или продолжайте без камеры.', nocamera: 'Камера не найдена. Можно продолжить без неё.', insecure: 'Камера доступна только на защищённой странице (https).', model: 'Не удалось загрузить распознавание лица. Проверьте сеть или продолжайте без камеры.' }[e && e.code] || 'Камера не запустилась. Можно продолжить без неё.';
+      n.textContent = { denied: 'Браузер не дал доступ к камере. Разрешите её для этого сайта в настройках браузера. Если страница открыта внутри Telegram или другого приложения — откройте её в Chrome или Safari. Можно продолжить и без камеры.', nocamera: 'Камера не найдена. Если страница открыта внутри Telegram или другого приложения — откройте её в Chrome или Safari. Можно продолжить без неё.', insecure: 'Этот браузер не даёт странице камеру. Откройте адрес в Chrome или Safari.', model: 'Не удалось загрузить распознавание лица. Проверьте сеть или продолжайте без камеры.' }[e && e.code] || 'Камера не запустилась. Можно продолжить без неё.';
       return;
     }
     await calibrate();
@@ -308,8 +308,10 @@ async function cold() {
   toast(S.hypo.signal && S.hypo.top.length ? `Первая гипотеза за 5 секунд: вас тянет к «${S.hypo.top.map(t => t.domain.ru).join('» и «')}». Уверенность низкая — проверяю.` : 'За 5 секунд сигнала не хватило — начинаю с широкой разведки.', 6000);
   agent('mind', S.hypo.signal ? `первые 5 секунд: ${S.hypo.top.map(t => t.domain.ru + ' ' + pct(t.share) + '%').join(', ') || 'взгляд не задержался'} (${src === 'gaze' ? 'по взгляду' : 'по указателю'})` : 'первые 5 секунд: сигнала нет');
 }
+/* a viewer who only watches does not touch the screen: ask the device not to dim it (it may refuse — then nothing changes) */
+let wake = null; const stayAwake = () => { if (navigator.wakeLock && !document.hidden && S.mode === 'feed') navigator.wakeLock.request('screen').then(w => { wake = w; }, () => {}); };
 function startFeed() {
-  S.mode = 'feed'; over(null); habits.startSession(); S.lastTick = performance.now();
+  S.mode = 'feed'; over(null); habits.startSession(); S.lastTick = performance.now(); stayAwake();
   for (const id of ['teasers', 'controls', 'btn-pause']) $(id).hidden = false;
   think(); show(S.queue.shift() || { item: styleCard(rand), how: 'explore' }); fill(); if (profile.total >= 3) rebuildPage(); saveSoon();
 }
@@ -340,7 +342,7 @@ function tab(name) {
   if (name === 'profile') renderProfile($('view-profile'), ctx); if (name === 'page') { if (!ctx.page.plan) ctx.page.plan = B.pagePlan(profile, habits, catalog); renderPage($('view-page'), ctx); }
   if (name === 'calc') renderCalc($('view-calc'), ctx); if (name === 'data') renderData($('view-data'), ctx);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (S.mode === 'feed' && !S.paused) pause('tab'); } else if (S.pauseWhy === 'tab' && S.tab === 'feed') resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (S.mode === 'feed' && !S.paused) pause('tab'); } else { stayAwake(); if (S.pauseWhy === 'tab' && S.tab === 'feed') resume(); } });
 addEventListener('pagehide', save);
 
 over('welcome'); drawAgents();

@@ -91,6 +91,13 @@ jobs:
         continue-on-error: true
         run: node seo/render-images.js _site && du -sh _site/og
 
+      - name: Argus GMM — the owner's hidden test page at /argus/ (argus/README.md); a failure here never blocks the deploy of the game
+        continue-on-error: true
+        run: |
+          node argus/test/brain.test.mjs
+          mkdir -p _site/argus && cp argus/index.html argus/argus.css argus/*.js _site/argus/
+          bash argus/fetch-vendor.sh _site/argus/vendor  # face-tracking library + model, fixed versions, SHA-256 checked
+
       - name: Own domain — publish the app and the website at mafiapro.app (Cloudflare, site/wrangler.toml)
         id: cf
         continue-on-error: true
