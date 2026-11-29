@@ -20,7 +20,7 @@ const norm = s => s.replace(/\s+/g, ' ');
 
 async function diff(dir, outFile) {
   const SITE = siteUrl(); const pages = [];
-  (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (!['cards', 'og'].includes(f.name)) walk(p); } else if (f.name === 'index.html' && d !== dir) pages.push(p); } })(dir);
+  (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (!['cards', 'og', 'argus'].includes(f.name)) walk(p); /* argus: the hidden test page, never announced to search engines */ } else if (f.name === 'index.html' && d !== dir) pages.push(p); } })(dir);
   const changed = []; let live = 0, i = 0;
   async function one(f) {
     const rel = path.relative(dir, path.dirname(f)).split(path.sep).join('/') + '/'; const url = SITE + rel;

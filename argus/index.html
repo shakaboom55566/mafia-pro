@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="color-scheme" content="dark">
+<title>Argus GMM</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="argus.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand" aria-label="Argus GMM">
+    <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><path d="M2 20C8 9 14 5 20 5s12 4 18 15c-6 11-12 15-18 15S8 31 2 20Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="8.5" fill="var(--accent)"/><circle cx="20" cy="20" r="3.6" fill="var(--bg)"/><circle cx="23.2" cy="16.8" r="1.5" fill="var(--gold)"/></svg>
+    <span><b>Argus</b> GMM</span>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Разделы">
+    <button role="tab" data-tab="feed" aria-selected="true">Лента</button>
+    <button role="tab" data-tab="profile" aria-selected="false">Профиль</button>
+    <button role="tab" data-tab="page" aria-selected="false">Страница</button>
+    <button role="tab" data-tab="calc" aria-selected="false">Расчёт</button>
+    <button role="tab" data-tab="data" aria-selected="false">Данные</button>
+  </nav>
+  <div class="status">
+    <span class="chip" id="chip-cam">камера выключена</span>
+    <button class="ghost small" id="btn-cam-toggle" type="button" hidden>Выключить камеру</button>
+    <button class="ghost small" id="btn-pause" type="button" hidden>Пауза</button>
+  </div>
+</header>
+
+<main>
+  <!-- Лента -->
+  <section class="view" id="view-feed">
+    <div class="stage" id="stage">
+      <article class="card" id="card" hidden>
+        <div class="media" id="media"></div>
+        <div class="cap">
+          <div class="kicker"><span id="c-kicker"></span><span class="how" id="c-how"></span></div>
+          <h2 id="c-title"></h2>
+          <p id="c-text"></p>
+          <a class="src" id="c-src" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+        <div class="heat" title="Интерес к этому материалу прямо сейчас"><i id="heat"></i></div>
+        <aside class="offer" id="offer" hidden>
+          <button class="x" id="offer-x" type="button" aria-label="Закрыть">×</button>
+          <div class="offer-why" id="offer-why"></div>
+          <div class="offer-row">
+            <div class="offer-media" id="offer-media" hidden></div>
+            <div>
+              <div class="offer-name" id="offer-name"></div>
+              <div class="offer-note">демо-предложение · так сработал бы показ товара или ролика</div>
+              <button class="mini gold" id="offer-yes" type="button">Хочу такое</button>
+            </div>
+          </div>
+        </aside>
+      </article>
+
+      <div class="teasers" id="teasers" hidden></div>
+
+      <div class="controls" id="controls" hidden>
+        <button class="ghost" id="btn-more" type="button">Подробнее</button>
+        <button class="ghost" id="btn-sound" type="button" hidden>Включить звук</button>
+        <div class="fix"><span id="hint-nocam" hidden>Без камеры лента не листается сама — листайте, когда насмотритесь. </span>Аргус считает: интерес <b id="fix-score">—</b>
+          <button class="mini" id="fix-yes" type="button">верно</button><button class="mini" id="fix-no" type="button">мимо</button>
+        </div>
+        <button class="primary" id="btn-next" type="button">Дальше →</button>
+      </div>
+
+      <!-- поверх сцены: знакомство, загрузка, калибровка, первые 5 секунд, пауза -->
+      <div class="over" id="over-welcome">
+        <div class="hello">
+          <h1>Argus смотрит, что вас цепляет</h1>
+          <p>Лента показывает статьи, ролики, фото, людей, стили и темы. Вы просто смотрите. Аргус читает лицо и взгляд, считает интерес к каждому материалу и подбирает следующее — в том числе то, о чём вы сами бы не подумали.</p>
+          <ul class="facts">
+            <li><b>Что читается:</b> есть ли лицо перед экраном, поворот головы, куда направлен взгляд, улыбка, брови, моргание.</li>
+            <li><b>Где это остаётся:</b> на этом устройстве. Видео с камеры не записывается и никуда не отправляется — в сеть уходят только запросы статей и фото по теме следующей карточки.</li>
+            <li><b>Что не определяется:</b> личность, пол, возраст, национальность, здоровье.</li>
+          </ul>
+          <div class="row">
+            <button class="primary big" id="btn-cam" type="button">Включить камеру и начать</button>
+            <button class="ghost big" id="btn-nocam" type="button">Без камеры</button>
+          </div>
+          <p class="fine" id="hello-note">Без камеры Аргус видит только время просмотра и нажатия — это намного грубее. Камеру можно выключить в любой момент кнопкой наверху.</p>
+        </div>
+      </div>
+      <div class="over" id="over-load" hidden><div class="center"><div class="spin"></div><p id="load-text">Спрашиваю разрешение на камеру…</p></div></div>
+      <div class="over" id="over-calib" hidden><p class="calib-text" id="calib-text">Смотрите на точку, голову не поворачивайте</p><i class="dot" id="calib-dot"></i></div>
+      <div class="over" id="over-cold" hidden>
+        <div class="cold-head"><b>Первые 5 секунд.</b> <span id="cold-text">Просто смотрите — что притягивает взгляд?</span><span class="cold-bar"><i id="cold-bar"></i></span></div>
+        <div class="mosaic" id="mosaic"></div>
+      </div>
+      <div class="over soft" id="over-pause" hidden><div class="center"><p id="pause-text">Пауза</p><button class="primary" id="btn-resume" type="button">Продолжить</button></div></div>
+      <div class="toast" id="toast" hidden></div>
+    </div>
+
+    <aside class="live" id="live">
+      <div class="cam" id="cam-box" hidden>
+        <video id="cam" playsinline muted></video><canvas id="cam-ov"></canvas>
+      </div>
+      <p class="cam-note" id="cam-note">Видео с камеры не покидает устройство.</p>
+      <div class="meters" id="meters"></div>
+      <h3>Агенты</h3>
+      <ul class="agents" id="agents"></ul>
+      <h3>Что Аргус думает</h3>
+      <p class="think" id="think">Ещё не знаком с вами.</p>
+    </aside>
+  </section>
+
+  <section class="view doc" id="view-profile" hidden></section>
+  <section class="view doc" id="view-page" hidden></section>
+  <section class="view doc" id="view-calc" hidden></section>
+  <section class="view doc" id="view-data" hidden></section>
+</main>
+<i class="gaze" id="gaze" hidden></i>
+<script type="module" src="app.js"></script>
+</body>
+</html>

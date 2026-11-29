@@ -23,7 +23,7 @@ let n = 0;
 (function walk(d) {
   for (const f of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, f.name); const rel = path.relative(src, p).split(path.sep).join('/');
-    if (f.isDirectory()) { if (/^(cards|og)$/.test(rel)) fs.cpSync(p, path.join(out, rel), { recursive: true }); else walk(p); continue; }
+    if (f.isDirectory()) { if (rel === 'argus') continue; /* the hidden test page (argus/README.md) lives only at the own domain */ if (/^(cards|og)$/.test(rel)) fs.cpSync(p, path.join(out, rel), { recursive: true }); else walk(p); continue; }
     if (f.name === 'index.html' && d !== path.resolve(src) && path.resolve(d) !== path.resolve(src)) { fs.mkdirSync(path.join(out, path.dirname(rel)), { recursive: true }); fs.writeFileSync(path.join(out, rel), page(NEW + rel.replace(/index\.html$/, ''))); n++; }
     else if (rel === 'favicon.png') fs.copyFileSync(p, path.join(out, rel));
   }

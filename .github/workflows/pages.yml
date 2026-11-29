@@ -91,6 +91,14 @@ jobs:
         continue-on-error: true
         run: node seo/render-images.js _site && du -sh _site/og
 
+      - name: Argus GMM — the owner's hidden test page at /argus/ (argus/README.md); a failure here never blocks the deploy of the game
+        id: argus
+        continue-on-error: true
+        run: |
+          node argus/test/brain.test.mjs
+          mkdir -p _site/argus && cp argus/index.html argus/argus.css argus/*.js _site/argus/
+          bash argus/fetch-vendor.sh _site/argus/vendor  # face-tracking library + model, fixed versions, SHA-256 checked
+
       - name: Own domain — publish the app and the website at mafiapro.app (Cloudflare, site/wrangler.toml)
         id: cf
         continue-on-error: true
@@ -156,6 +164,7 @@ jobs:
           META=$(grep -o '<meta name="mafia-api" content="[^"]*">' _site/index.html || echo '(no meta)')
           SITE=$(tr -d '[:space:]' < seo/site-url.txt 2>/dev/null)
           CF="own domain: ${SITE:-—} — ${{ steps.cf.outputs.moved == 'true' && 'live, GitHub Pages is the bridge' || 'not live, GitHub Pages serves the full site' }}"
+          ARGUS="Argus GMM page (/argus/): ${{ steps.argus.outcome == 'success' && 'published' || 'NOT published — the step failed, see its log' }}"
           CFLOG=$(grep -E "Uploaded|Deployed|custom domain|Current Version|ERROR|✘|headers:" /tmp/cf-site.log 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tail -12)
-          jq -n --arg body "**Deploy to GitHub Pages** run $GITHUB_RUN_NUMBER — **${{ job.status }}** · ${{ steps.deployment.outputs.page_url }}"$'\n\n'"\`$META\`"$'\n\n'"$CF"$'\n```\n'"$CFLOG"$'\n```' '{body: $body}' > /tmp/c.json
+          jq -n --arg body "**Deploy to GitHub Pages** run $GITHUB_RUN_NUMBER — **${{ job.status }}** · ${{ steps.deployment.outputs.page_url }}"$'\n\n'"\`$META\`"$'\n\n'"$CF"$'\n\n'"$ARGUS"$'\n```\n'"$CFLOG"$'\n```' '{body: $body}' > /tmp/c.json
           gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" --method POST --input /tmp/c.json > /dev/null && echo "noted"

@@ -11,3 +11,6 @@ backend/.wrangler/
 backend/*.log
 ops/.usage-state.json
 skins/tools/*.onnx
+
+# Argus GMM: the face-tracking library and model are fetched by argus/fetch-vendor.sh, not stored in git
+argus/vendor/
