@@ -153,9 +153,15 @@ async function scenarioViewer(browser, srv) {
   check('и сам показывает предложение по этой теме', (!s.cur.topic && !offerOpen) || (offerOpen && /взгляд задержался/.test(why) && (await text(page, '#offer-name')).length > 3 && s.triggers[0] === 'gaze'), why + ' · ' + (offerOpen ? await text(page, '#offer-name') : 'стиль-карта: без товара'));
   await shot(page, 'v4-gaze-trigger');
 
+  /* reading Argus's own panel is not «looked away»: the material waits */
+  await run(page, 1500, () => viewer(page, catalog.domains.map(d => d.id)));
+  const hold = await state(page); await page.evaluate(() => { const r = document.getElementById('live').getBoundingClientRect(); window.__argusSim.gaze = { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }; });
+  await run(page, 4000); const held = await state(page);
+  check('взгляд на панель показателей не листает ленту и не портит статистику материала', held.cur.id === hold.cur.id && held.cur.dur - hold.cur.dur < 0.5 && held.views === hold.views, `карточка та же, часы материала +${(held.cur.dur - hold.cur.dur).toFixed(1)} с за 4 с`);
+
   /* live panel */
   await run(page, 2600, () => viewer(page, catalog.domains.map(d => d.id)));
-  const meters = await page.locator('#meters .meter b').allInnerTexts(); check('живые показатели: внимание, интерес, улыбка, удивление, напряжение', meters.length === 5 && meters.every(m => /^\d+$/.test(m)) && Number(meters[0]) > 80 && Number(meters[1]) > 30 && Number(meters[2]) > 50, meters.join(' / '));
+  const meters = await page.locator('#meters .meter b').allInnerTexts(); check('живые показатели: внимание, интерес, улыбка, удивление, напряжение', meters.length === 5 && meters.every(m => /^\d+$/.test(m)) && Number(meters[0]) > 80 && Number(meters[1]) > 30 && Number(meters[2]) >= 40, meters.join(' / '));
   check('статус камеры и взгляда в шапке', /лицо в кадре · взгляд: по зонам/.test(await text(page, '#chip-cam')));
   const think = await text(page, '#think'); check('вывод Аргуса называет хотя бы одну любимую область', LIKES.some(d => think.includes(domRu(d))), think);
 

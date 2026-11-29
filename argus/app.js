@@ -208,9 +208,15 @@ function tick() {
     }
     const c = S.cur;
     if (c && !S.paused) {
-      const fine = S.gazeQ === 'fine' && S.pt, onCard = fine ? inRect(S.pt, $('card').getBoundingClientRect(), 0.05) : null;
+      /* where the glance is, when the gaze is precise enough: on the material, on the teasers, or on Argus's own panel and buttons.
+         Reading the panel is neither interest in the material nor loss of it — the material's clock simply waits */
+      const fine = S.gazeQ === 'fine' && S.pt; let zone = null;
+      if (fine) { const p = S.pt, card = $('card').getBoundingClientRect(), strip = $('teasers').getBoundingClientRect(), live = $('live').getBoundingClientRect(), H = innerHeight;
+        zone = inRect(p, live, 0) || p.y < card.top / H ? 'panel' : p.y > strip.top / H - 0.02 ? (p.y < strip.bottom / H + 0.02 ? 'teasers' : 'panel') : inRect(p, card, 0.06) ? 'card' : 'away'; }
+      const onCard = fine ? zone === 'card' : null, reading = zone === 'panel';
       if (!c.started && B.attending(s, baseline, onCard)) c.started = true; // the clock of a material starts at the first look
-      if (c.started) {
+      if (reading) S.att += (0 - S.att) * 0.25;
+      else if (c.started) {
         const att = c.exp.add(s, dt, baseline, { onCard, hover: S.hover });
         S.att += ((S.camera ? (att ? 1 : 0) : S.hover ? 1 : 0.5) - S.att) * 0.25;
         const f = c.exp.features(baseline); if (c.exp.dur > 0.7) S.live = scorer.interest(f);
@@ -226,7 +232,11 @@ function tick() {
         }
       } else S.att += (0 - S.att) * 0.25;
       /* a glance resting on a teaser charges it; a full second switches the feed to it */
-      if (fine && S.cur && now > S.gazeLock) for (const e of S.teasers) { if (!e.node) continue; e.gz = inRect(S.pt, e.node.getBoundingClientRect(), 0.02) ? e.gz + dt : Math.max(0, e.gz - dt * 0.8); e.node.style.setProperty('--gz', Math.min(1, e.gz).toFixed(2)); if (e.gz >= 1) { e.gz = 0; pickTeaser(S.teasers.indexOf(e), 'gaze'); break; } }
+      if (fine && S.cur && now > S.gazeLock) {
+        let near = null, nd = 1; if (zone === 'teasers') for (const e of S.teasers) { if (!e.node) continue; const r = e.node.getBoundingClientRect(), d = Math.abs(S.pt.x - (r.left + r.width / 2) / innerWidth); if (d < nd && d < r.width / innerWidth * 0.75) { nd = d; near = e; } }
+        for (const e of S.teasers) { if (!e.node) continue; e.gz = e === near ? e.gz + dt : Math.max(0, e.gz - dt * 0.8); e.node.style.setProperty('--gz', Math.min(1, e.gz).toFixed(2)); }
+        if (near && near.gz >= 1) { near.gz = 0; pickTeaser(S.teasers.indexOf(near), 'gaze'); }
+      }
     }
   }
 }
@@ -284,7 +294,7 @@ async function calibrate() {
     S.collect = s => samples.push({ f: s.feat, x, y, g }); await wait(950); S.collect = null;
   }
   dot.hidden = true;
-  const m = B.fitGaze(samples); S.gazeErr = m ? m.err : null; S.gazeQ = !m ? 'none' : m.err < 0.2 ? 'fine' : m.err < 0.34 ? 'rough' : 'none'; S.gaze = S.gazeQ === 'none' ? null : m;
+  const m = B.fitGaze(samples); S.gazeErr = m ? m.err : null; S.gazeQ = !m ? 'none' : m.err < 0.15 ? 'fine' : m.err < 0.34 ? 'rough' : 'none'; S.gaze = S.gazeQ === 'none' ? null : m;
   text.textContent = S.gazeQ === 'fine' ? `Взгляд откалиброван: точность около ±${Math.round(m.err * 100)}% экрана. Зоны взгляда включены.` : S.gazeQ === 'rough' ? `Взгляд читается грубо (±${Math.round(m.err * 100)}% экрана): буду следить за общим вниманием.` : 'Направление взгляда на этом устройстве читается плохо: работаю по вниманию и мимике.';
   await wait(1900);
 }
