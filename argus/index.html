@@ -10,6 +10,17 @@
 <link rel="stylesheet" href="argus.css">
 </head>
 <body>
+<!-- вход по коду (gate.js): пока код не введён, программа не загружается -->
+<div class="gate" id="over-gate">
+  <form class="gate-box" id="gate-form" autocomplete="off" hidden>
+    <svg viewBox="0 0 40 40" width="54" height="54" aria-hidden="true"><path d="M2 20C8 9 14 5 20 5s12 4 18 15c-6 11-12 15-18 15S8 31 2 20Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="8.5" fill="var(--accent)"/><circle cx="20" cy="20" r="3.6" fill="var(--bg)"/><circle cx="23.2" cy="16.8" r="1.5" fill="var(--gold)"/></svg>
+    <h1>Argus GMM</h1>
+    <label for="gate-code">Вход по коду</label>
+    <input id="gate-code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required aria-describedby="gate-err">
+    <button class="primary big" type="submit">Войти</button>
+    <p class="fine err" id="gate-err" role="alert"></p>
+  </form>
+</div>
 <header class="top">
   <div class="brand" aria-label="Argus GMM">
     <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><path d="M2 20C8 9 14 5 20 5s12 4 18 15c-6 11-12 15-18 15S8 31 2 20Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="8.5" fill="var(--accent)"/><circle cx="20" cy="20" r="3.6" fill="var(--bg)"/><circle cx="23.2" cy="16.8" r="1.5" fill="var(--gold)"/></svg>
@@ -113,6 +124,6 @@
   <section class="view doc" id="view-data" hidden></section>
 </main>
 <i class="gaze" id="gaze" hidden></i>
-<script type="module" src="app.js"></script>
+<script type="module" src="gate.js"></script>
 </body>
 </html>

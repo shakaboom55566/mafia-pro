@@ -46,7 +46,8 @@ export const S = {
       desc: (n, s) => `${n} — роль в игре «Мафия». ${s} Правила роли и советы.`,
       h1: n => `${n}: роль в игре «Мафия»`,
       team: 'Команда', checks: 'Для проверок', kind: 'Тип', access: 'Доступ', free: 'бесплатно', premium: 'премиум-карта', pack: p => `пак «${p}»`,
-      how: 'Как играть за роль', tip: 'Совет', story: 'История', related: 'Другие роли команды', back: 'Все роли'
+      how: 'Как играть за роль', tip: 'Совет', story: 'История', related: 'Другие роли команды', back: 'Все роли',
+      gaze: 'Взгляд', gazeCode: 'Вход по коду', gazeGo: 'Войти', gazeBad: 'Неверный код'
     },
     rules: {
       title: 'Правила игры в мафию: классика и ролевая | Mafia Pro',
@@ -101,7 +102,8 @@ export const S = {
       desc: (n, s) => `${n} — роль у грі «Мафія». ${s} Правила ролі та поради.`,
       h1: n => `${n}: роль у грі «Мафія»`,
       team: 'Команда', checks: 'Для перевірок', kind: 'Тип', access: 'Доступ', free: 'безкоштовно', premium: 'преміум-карта', pack: p => `пак «${p}»`,
-      how: 'Як грати за роль', tip: 'Порада', story: 'Історія', related: 'Інші ролі команди', back: 'Усі ролі'
+      how: 'Як грати за роль', tip: 'Порада', story: 'Історія', related: 'Інші ролі команди', back: 'Усі ролі',
+      gaze: 'Погляд', gazeCode: 'Вхід за кодом', gazeGo: 'Увійти', gazeBad: 'Невірний код'
     },
     rules: {
       title: 'Правила гри в мафію: класика та рольова | Mafia Pro',
@@ -156,7 +158,8 @@ export const S = {
       desc: (n, s) => `${n} — a role in the Mafia party game. ${s} Role rules and tips.`,
       h1: n => `${n}: a Mafia game role`,
       team: 'Team', checks: 'Checks as', kind: 'Type', access: 'Access', free: 'free', premium: 'premium card', pack: p => `“${p}” pack`,
-      how: 'How the role plays', tip: 'Tip', story: 'Story', related: 'Other roles of the team', back: 'All roles'
+      how: 'How the role plays', tip: 'Tip', story: 'Story', related: 'Other roles of the team', back: 'All roles',
+      gaze: 'Gaze', gazeCode: 'Enter the code', gazeGo: 'Enter', gazeBad: 'Wrong code'
     },
     rules: {
       title: 'How to play Mafia: rules of the party game | Mafia Pro',
@@ -211,7 +214,8 @@ export const S = {
       desc: (n, s) => `${n} — rola w grze Mafia. ${s} Zasady roli i porady.`,
       h1: n => `${n}: rola w grze Mafia`,
       team: 'Drużyna', checks: 'Przy sprawdzeniu', kind: 'Typ', access: 'Dostęp', free: 'za darmo', premium: 'karta premium', pack: p => `pakiet „${p}”`,
-      how: 'Jak grać tą rolą', tip: 'Porada', story: 'Historia', related: 'Inne role drużyny', back: 'Wszystkie role'
+      how: 'Jak grać tą rolą', tip: 'Porada', story: 'Historia', related: 'Inne role drużyny', back: 'Wszystkie role',
+      gaze: 'Spojrzenie', gazeCode: 'Wejście na kod', gazeGo: 'Wejdź', gazeBad: 'Zły kod'
     },
     rules: {
       title: 'Zasady gry w Mafię: klasyka i role | Mafia Pro',
@@ -266,7 +270,8 @@ export const S = {
       desc: (n, s) => `${n} — դեր Մաֆիա խաղում։ ${s} Դերի կանոններ և խորհուրդներ։`,
       h1: n => `${n}. դեր Մաֆիա խաղում`,
       team: 'Թիմ', checks: 'Ստուգման ժամանակ', kind: 'Տեսակ', access: 'Հասանելիություն', free: 'անվճար', premium: 'պրեմիում քարտ', pack: p => `«${p}» փաթեթ`,
-      how: 'Ինչպես խաղալ այս դերով', tip: 'Խորհուրդ', story: 'Պատմություն', related: 'Թիմի մյուս դերերը', back: 'Բոլոր դերերը'
+      how: 'Ինչպես խաղալ այս դերով', tip: 'Խորհուրդ', story: 'Պատմություն', related: 'Թիմի մյուս դերերը', back: 'Բոլոր դերերը',
+      gaze: 'Հայացք', gazeCode: 'Մուտք կոդով', gazeGo: 'Մտնել', gazeBad: 'Սխալ կոդ'
     },
     rules: {
       title: 'Մաֆիա խաղի կանոնները | Mafia Pro',

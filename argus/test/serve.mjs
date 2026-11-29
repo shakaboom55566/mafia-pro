@@ -32,14 +32,19 @@ export function headersFor(rules, pathname) {
   return h;
 }
 
-export function serve(port = 0) {
+/* site: a folder with the built website (node seo/build-site.mjs <folder>) — its pages are then served too, under the same headers */
+export function serve(port = 0, { site = null } = {}) {
   const rules = parseHeaders(fs.readFileSync(path.join(ROOT, 'site/_headers'), 'utf8'));
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x'); let p = decodeURIComponent(u.pathname);
     const head = headersFor(rules, p);
     if (p === '/') { res.writeHead(200, { ...head, 'content-type': MIME['.html'] }); return res.end('<!doctype html><title>game</title><p>the game page stands here'); }
     if (p === '/argus') { res.writeHead(307, { location: '/argus/' }); return res.end(); }
-    if (!p.startsWith('/argus/')) { res.writeHead(404, head); return res.end('not found'); }
+    if (!p.startsWith('/argus/')) {
+      const f = site && path.join(site, path.normalize(p.endsWith('/') ? p + 'index.html' : p));
+      if (!f || !f.startsWith(path.resolve(site) + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404, head); return res.end('not found'); }
+      res.writeHead(200, { ...head, 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); return fs.createReadStream(f).pipe(res);
+    }
     if (p.endsWith('/')) p += 'index.html';
     const f = path.join(ROOT, 'argus', path.normalize(p.slice(7)));
     if (!f.startsWith(path.join(ROOT, 'argus') + path.sep) || /[\\/]test[\\/]/.test(f) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404, head); return res.end('not found'); }

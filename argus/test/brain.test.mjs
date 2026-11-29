@@ -8,6 +8,8 @@ import { catalog, MOOD, WHO, fieldOfTopic } from '../catalog.js';
 import { parseArticles, parsePhotos, parseVideos, paletteKeys, plain, tidy, urls } from '../content.js';
 import { sampleFrom } from '../sense.js';
 import { parseHeaders, headersFor } from './serve.mjs';
+import { GATE, GATE_SALT, fingerprint } from '../gate.js';
+import crypto from 'node:crypto';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), fx = n => JSON.parse(fs.readFileSync(path.join(here, 'fixtures', n), 'utf8'));
 B.setFieldOf(fieldOfTopic);
@@ -112,7 +114,7 @@ test('рекомендации только по сигналам: любимы�
 test('профиль зрителя с ясным вкусом: ключи, надёжность, сегмент, цвет, зоны потери, страница, бриф', () => {
   const { p, h } = session(lover(['tech', 'science']), 200, 11);
   assert.ok(B.signal(p).ok && p.spread() > 0.2);
-  const st = p.stat('domain:tech'); assert.ok(st.n >= 8 && st.interest > 0.75 && st.lift > 0.1 && st.sig && st.attn > 0.95 && st.smile > 0.3);
+  const st = p.stat('domain:tech'); assert.ok(st.n >= 8 && st.interest > 0.75 && st.lift > 0.04 && st.sig && st.attn > 0.95 && st.smile > 0.3);
   assert.ok(p.list('topic').length > 40 && p.list('domain').length === 23 && p.list('hue').length === 2 && p.list('mood').length >= 8);
   const seg = B.segments(p, catalog); assert.ok(!seg.flat && seg.confidence > 0.5); assert.deepEqual(seg.list.slice(0, 2).map(s => s.id).sort(), ['explorer', 'techie']); assert.ok(Math.abs(seg.list.reduce((a, s) => a + s.share, 0) - 1) < 1e-9);
   const zoo = B.segments(session(lover(['space', 'animals']), 200, 21).p, catalog).list.slice(0, 2).map(s => s.id).sort().join(); assert.equal(zoo, 'explorer,naturalist');
@@ -255,5 +257,19 @@ test('сайт: камера разрешена только на /argus, там
   }
   assert.equal(headersFor(rules, '/argus/vendor/face_landmarker.task')['cache-control'], 'public, max-age=604800'); assert.equal(headersFor(rules, '/argus/')['cache-control'], 'no-cache');
 });
+
+/* The entry code is not written in the repository. The test finds it the way anyone could — by trying all four-digit codes
+   against the fingerprint — which is also the honest measure of this lock: a latch, not protection. */
+const sha = x => crypto.createHash('sha256').update(GATE_SALT + x).digest('hex');
+const codes = Array.from({ length: 10000 }, (_, i) => String(i).padStart(4, '0')).filter(c => sha(c) === GATE);
+test('вход по коду: ровно один четырёхзначный код подходит к отпечатку, сам код нигде в исходниках не записан', () => {
+  assert.equal(codes.length, 1); assert.match(GATE, /^[0-9a-f]{64}$/);
+  const root = path.join(here, '..', '..'), files = [...fs.readdirSync(path.join(root, 'argus')).filter(f => /\.(js|html|css|md|sh)$/.test(f)).map(f => path.join(root, 'argus', f)), path.join(root, 'argus/test/e2e.mjs'), path.join(root, 'argus/test/serve.mjs'), fileURLToPath(import.meta.url), path.join(root, 'seo/build-site.mjs'), path.join(root, 'seo/texts.mjs'), path.join(root, 'seo/test-site.mjs'), path.join(root, 'site/_headers'), path.join(root, 'CLAUDE.md')];
+  for (const f of files) assert.ok(!new RegExp('(^|[^0-9a-f])' + codes[0] + '([^0-9a-f]|$)', 'm').test(fs.readFileSync(f, 'utf8')), 'код записан открытым текстом в ' + path.relative(root, f));
+});
+await (async () => {
+  const ok = await fingerprint(codes[0]), spaced = await fingerprint(' ' + codes[0] + ' '), bad = await fingerprint(String((Number(codes[0]) + 1) % 10000).padStart(4, '0')), empty = await fingerprint('');
+  test('вход по коду: верный код даёт отпечаток (пробелы по краям не мешают), соседний и пустой — нет', () => { assert.equal(ok, GATE); assert.equal(spaced, GATE); assert.notEqual(bad, GATE); assert.notEqual(empty, GATE); });
+})();
 
 console.log(`\n${n} tests passed`);

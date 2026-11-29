@@ -20,6 +20,8 @@ import { T } from '../discord/texts.mjs';
 import { S } from './texts.mjs';
 import { PRIVACY, UPDATED } from './privacy.mjs';
 import { LANDINGS, landingPage } from '../ads/landing.mjs';
+import { GATE, GATE_KEY, GATE_SALT } from '../argus/gate.js';
+const GAZE_ROLE = 'hypnotist';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const LANGS = ['ru', 'uk', 'en', 'pl', 'hy'];
@@ -154,6 +156,15 @@ ${body}
     write(`${l}/roles/index.html`, page({ l, p: `${l}/roles/`, title: s.roles.title, desc: s.roles.desc, h1: s.roles.h1, lead: s.roles.lead, ld: [list_ld], crumbs: [[s.nav.roles, `${l}/roles/`]], body: rolesByTeam(l, app) }));
 
     /* one page per role */
+    /* The Hypnotist's card carries the «Взгляд» button: the owner's door to Argus GMM (argus/gate.js). It asks for a four-digit code,
+       checks its fingerprint in the browser and opens /argus/ — a latch against a chance visitor, not protection. */
+    const gaze = g => `<div class="gaze"><button type="button" class="btn ghost sm" id="gaze-b" aria-expanded="false" aria-controls="gaze-f">${esc(g.gaze)}</button>
+<form id="gaze-f" class="gaze-f" autocomplete="off" hidden><label for="gaze-c">${esc(g.gazeCode)}</label><input id="gaze-c" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required aria-describedby="gaze-e"><button class="btn sm" type="submit">${esc(g.gazeGo)}</button><span id="gaze-e" role="alert"></span></form></div>
+<script>(function(){var G=${JSON.stringify(GATE)},K=${JSON.stringify(GATE_KEY)},S=${JSON.stringify(GATE_SALT)},U=${JSON.stringify(href('argus/'))},B=${JSON.stringify(g.gazeBad).replace(/</g, '\\u003c')},b=document.getElementById('gaze-b'),f=document.getElementById('gaze-f'),c=document.getElementById('gaze-c'),e=document.getElementById('gaze-e');
+b.addEventListener('click',function(){f.hidden=!f.hidden;b.setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)c.focus()});
+f.addEventListener('submit',function(v){v.preventDefault();e.textContent='';if(!(window.crypto&&crypto.subtle)){e.textContent=B;return}
+crypto.subtle.digest('SHA-256',new TextEncoder().encode(S+c.value.trim())).then(function(d){var h=Array.prototype.map.call(new Uint8Array(d),function(x){return('0'+x.toString(16)).slice(-2)}).join('');
+if(h===G){try{localStorage.setItem(K,G)}catch(x){}location.href=U}else{e.textContent=B;c.value='';c.focus()}})})})();</script>`;
     for (const r of app.ROLES) {
       const tr = L.roles[r.id] || {}; const name = tr.name || r.id; const rs = s.role;
       const mates = app.ROLES.filter(x => x.id !== r.id && TEAM_KEY[x.team] === TEAM_KEY[r.team]).slice(0, 12);
@@ -161,7 +172,7 @@ ${body}
       const art_ld = { '@context': 'https://schema.org', '@type': 'Article', headline: rs.h1(name), description: desc, inLanguage: s.html, image: abs(`cards/${l}/${r.id}.png`), mainEntityOfPage: abs(`${l}/roles/${r.id}/`), author: { '@type': 'Organization', name: 'Mafia Pro' }, publisher: { '@type': 'Organization', name: 'Mafia Pro' }, about: { '@type': 'Thing', name } };
       write(`${l}/roles/${r.id}/index.html`, page({ l, p: `${l}/roles/${r.id}/`, title: rs.title(name), desc, h1: rs.h1(name), lead: tr.short, image: abs(`cards/${l}/${r.id}.png`), hero: cardw(l, r.id), ogType: 'article', ld: [art_ld], crumbs: [[s.nav.roles, `${l}/roles/`], [name, `${l}/roles/${r.id}/`]], body: `
 <div class="role t-${r.team}">
-  <img class="cardimg" src="${cardw(l, r.id)}" alt="${esc(name)}" width="340" height="510" fetchpriority="high" onerror="if(this.dataset.f)this.remove();else{this.dataset.f=1;this.src='${card(l, r.id)}'}">
+  ${r.id === GAZE_ROLE ? '<div class="cardcol">' : ''}<img class="cardimg" src="${cardw(l, r.id)}" alt="${esc(name)}" width="340" height="510" fetchpriority="high" onerror="if(this.dataset.f)this.remove();else{this.dataset.f=1;this.src='${card(l, r.id)}'}">${r.id === GAZE_ROLE ? gaze(rs) + '</div>' : ''}
   <div>
     <dl class="facts"><dt>${esc(rs.team)}</dt><dd>${esc(teamName(L, r.team))}</dd>${r.color && L.colors && L.colors[r.color] ? `<dt>${esc(rs.checks)}</dt><dd>${esc(L.colors[r.color])}</dd>` : ''}${tr.kind ? `<dt>${esc(rs.kind)}</dt><dd>${esc(tr.kind)}</dd>` : ''}<dt>${esc(rs.access)}</dt><dd>${esc(access(l, app, r))}</dd></dl>
     ${(tr.rules || []).length ? `<h2>${esc(rs.how)}</h2><ul>${tr.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -256,6 +267,9 @@ p,li{color:var(--fg2)}ul{padding-left:20px}li{margin:6px 0}strong{color:var(--fg
 .t-black{border-left-color:var(--red)}.t-red{border-left-color:var(--gold)}.t-neutral{border-left-color:var(--steel)}.t-ww{border-left-color:var(--violet)}
 .role{display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:28px;align-items:start;margin-top:12px}
 .cardimg{width:100%;height:auto;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.cardcol{display:grid;gap:14px;justify-items:center}.gaze{display:grid;gap:10px;justify-items:center;width:100%}.gaze-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}.gaze-f[hidden]{display:none}
+.gaze-f label{flex-basis:100%;text-align:center;color:var(--mut);font-size:14px}.gaze-f input{font:inherit;font-size:20px;letter-spacing:.35em;text-indent:.35em;text-align:center;width:6.2em;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--fg)}
+#gaze-e{flex-basis:100%;text-align:center;color:var(--red);font-size:14px;min-height:1.3em}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 8px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px}
 .facts dt{color:var(--mut)}.facts dd{margin:0;color:var(--fg);font-weight:600}.role h2{margin-top:24px}.lore{font-style:italic}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--bg2)}

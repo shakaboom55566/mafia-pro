@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { build, LANGS, DEFAULT_SITE } from './build-site.mjs';
 import { LANDINGS } from '../ads/landing.mjs';
+import { GATE } from '../argus/gate.js';
 
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('✗ ' + m); } };
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-site-'));
@@ -45,7 +46,12 @@ for (const f of files) {
   for (const m of h.matchAll(/href="([^"]+)"/g)) if (m[1].startsWith('/')) ok(exists(m[1]), `${rel}: broken link ${m[1]}`);
   ok(!/undefined|\[object |NaN/.test(h.replace(/<script[\s\S]*?<\/script>/g, '')), rel + ': undefined / object in the text');
 }
+/* the «Взгляд» button — the owner's door to Argus GMM: on the Hypnotist's card only, in every language, with the fingerprint of the
+   code (never the code) and the way to /argus/ */
+for (const l of LANGS) { const h = fs.readFileSync(path.join(out, l, 'roles/hypnotist/index.html'), 'utf8'); ok(/<button type="button"[^>]*id="gaze-b"[^>]*>[^<]+<\/button>/.test(h) && /<input id="gaze-c" type="password" inputmode="numeric"[^>]*maxlength="4"/.test(h) && h.includes(`G="${GATE}"`) && h.includes(`U="${BASE}argus/"`) && (h.match(/<div class="cardcol">/g) || []).length === 1, `${l}/roles/hypnotist/: the «Взгляд» button with the code form under the card`); }
+ok(files.filter(f => /id="gaze-b"|<div class="cardcol">|crypto\.subtle/.test(fs.readFileSync(f, 'utf8'))).length === LANGS.length, 'the «Взгляд» button is on the Hypnotist pages only');
 const sm = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
+ok(!/argus/.test(sm) && !/argus/i.test(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')), 'Argus is neither in the sitemap nor in robots.txt');
 ok((sm.match(/<url>/g) || []).length === r.pages + 1, 'sitemap lists every page + the app');
 ok(!/dnipro/.test(sm), 'ad landing pages are not in the sitemap');
 ok(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8').includes('Sitemap: ' + DEFAULT_SITE + 'sitemap.xml'), 'robots.txt points at the sitemap');

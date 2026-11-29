@@ -191,10 +191,11 @@ export class Profile {
   stat(key) {
     const k = this.keys[key]; if (!k) return null; const w = k.w || 1e-9, m = this.mean(key), lift = m - this.ref(key);
     /* is the difference from the viewer's usual level real: at least three showings and clearly above the noise.
-       The noise is taken no smaller than the viewer's overall spread over √n — three identical showings prove little */
-    const sd = k.w > 0 ? Math.sqrt(Math.max(0, k.q / w - (k.s / w) ** 2)) : 0, se = Math.max(sd, this.spread() * 0.6) / Math.sqrt(Math.max(1, k.n));
+       The noise is taken no smaller than the viewer's overall spread over √n — three lucky showings in a row prove little,
+       and with dozens of keys compared at once the bar has to be high, or chance alone will crown a «favourite» */
+    const sd = k.w > 0 ? Math.sqrt(Math.max(0, k.q / w - (k.s / w) ** 2)) : 0, se = Math.max(sd, this.spread()) / Math.sqrt(Math.max(1, k.n));
     const cw = k.cw > 0 ? k.cw : null;
-    return { key, n: k.n, interest: m, attn: cw && k.attn / cw, smile: cw && k.smile / cw, neg: cw && k.neg / cw, away: cw && k.away / cw, cut: k.n ? k.cut / k.n : 0, how: k.how, lift, se, sig: k.n >= 3 && Math.abs(lift) > Math.max(0.06, 1.6 * se) };
+    return { key, n: k.n, interest: m, attn: cw && k.attn / cw, smile: cw && k.smile / cw, neg: cw && k.neg / cw, away: cw && k.away / cw, cut: k.n ? k.cut / k.n : 0, how: k.how, lift, se, sig: k.n >= 3 && Math.abs(lift) > Math.max(0.06, 2.2 * se) };
   }
   /* keys of a facet that were really shown (a hint alone is not a showing) */
   list(prefix, minN = 1) { return Object.keys(this.keys).filter(k => k.startsWith(prefix + ':') && this.keys[k].n >= Math.max(1, minN)).map(k => this.stat(k)); }
@@ -243,11 +244,14 @@ export function chooseTopic(topics, p, { recent = [], rand = rng(), exploreRate,
     const o = p.overall(), unseen = pool.filter(t => !seen(t)).map(t => ({ t, ...predictTopic(t, p) })).filter(x => x.support > 0 && x.pred >= o + 0.05).sort((a, b) => b.pred - a.pred);
     if (unseen.length) return { topic: rand.pick(unseen.slice(0, 3)).t, how: 'probe', pred: unseen[0].pred };
   }
-  /* Thompson sampling: draw a plausible interest for every topic from what is known, take the best draw */
-  let best = null, bs = -1;
+  /* Thompson sampling: draw a plausible interest for every topic from what is known, take the best draw.
+     A topic never shown starts not from «anything is possible» but from what its field, mood and kind of people predict
+     (worth three showings): otherwise, among two hundred unknown topics one lucky draw always beats the known favourites,
+     and «по профилю» turns into one more round of looking around — that is the job of the branches above. */
+  let best = null, bs = -1; const K = 3;
   for (const t of pool) {
-    const [a, b] = p.ab(`topic:${t.id}`), [c, d] = p.ab(`domain:${t.domain}`), [e, g] = p.ab(`mood:${t.mood}`);
-    const s = 0.55 * rand.beta(a, b) + 0.33 * rand.beta(c, d) + 0.12 * rand.beta(e, g);
+    const [a, b] = p.ab(`topic:${t.id}`), [c, d] = p.ab(`domain:${t.domain}`), [e, g] = p.ab(`mood:${t.mood}`), pr = predictTopic(t, p).pred;
+    const s = 0.55 * rand.beta(a - 0.7 + K * pr, b - 0.7 + K * (1 - pr)) + 0.33 * rand.beta(c, d) + 0.12 * rand.beta(e, g);
     if (s > bs) { bs = s; best = t; }
   }
   return { topic: best || rand.pick(topics), how: 'exploit' };
@@ -277,7 +281,10 @@ const label = (cat, key) => cat.label(key);
 
 /* who the viewer is: shares of the audience archetypes. flat = the viewer shows no preference between the fields */
 export function segments(p, cat) {
-  const o = p.overall(), v = {}, sg = signal(p);
+  const v = {}, sg = signal(p);
+  /* a field is measured against the middle of all fields, not against the average showing: the feed shows mostly what the viewer
+     likes, so the average showing is already «a favourite» and would make every field look worse than it is */
+  const ms = cat.domains.map(d => p.mean(`domain:${d.id}`)).filter(m => m != null), o = ms.length ? median(ms) : p.overall();
   for (const d of cat.domains) { const m = p.mean(`domain:${d.id}`); v[d.id] = m == null ? 0 : m - o; }
   /* an archetype is made by what a person is drawn to; what leaves them cold counts against it only lightly */
   const sc = cat.archetypes.map(a => { let num = 0, den = 0; for (const [d, w] of Object.entries(a.domains)) { const x = v[d] || 0; num += w * (x > 0 ? x : 0.3 * x); den += w; } return { id: a.id, ru: a.ru, about: a.about, score: num / den }; });
