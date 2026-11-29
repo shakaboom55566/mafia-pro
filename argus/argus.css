@@ -144,8 +144,9 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .block .sub { font-size: 12.5px; color: var(--mute); margin-top: -4px; }
 .empty { color: var(--mute); font-size: 13.5px; }
 .bars { display: grid; gap: 7px; }
-.bar { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 34px; gap: 9px; align-items: center; font-size: 13.5px; }
-.bar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(56px, 1fr) minmax(34px, auto); gap: 9px; align-items: center; font-size: 13.5px; }
+.bar > span { overflow-wrap: anywhere; line-height: 1.25; }
+.bar > span small.blk { display: block; }
 .bar .track { height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; }
 .bar .track i { display: block; height: 100%; background: var(--accent); }
 .bar.gold .track i { background: var(--gold); } .bar.bad .track i { background: var(--bad); }
@@ -184,18 +185,19 @@ td.t { white-space: normal; min-width: 150px; max-width: 320px; }
 .m-hero { position: relative; border-radius: 16px; overflow: hidden; min-height: clamp(200px, 38vh, 380px); display: grid; align-items: end; background: var(--p-card); }
 .m-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .m-hero div { position: relative; padding: 70px 20px 18px; background: linear-gradient(to top, rgba(0, 0, 0, .82), transparent); color: #fff; display: grid; gap: 6px; }
+.m-hero h2 { color: #fff; opacity: .85; }
 .m-hero h3 { font-size: clamp(24px, 4vw, 40px); line-height: 1.05; text-wrap: balance; }
 .m-hero p { max-width: 62ch; color: #e3e8ee; }
 .m-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.mine.longread .m-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.mine.grid .m-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.mine.lay-longread .m-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.mine.lay-grid .m-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .m-card { background: var(--p-card); border-radius: 13px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; color: inherit; text-decoration: none; }
 .m-card img, .m-card canvas { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: rgba(128, 128, 128, .2); }
 .m-card div { padding: 10px 12px 12px; display: grid; gap: 4px; align-content: start; }
 .m-card em { font-style: normal; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--p-accent); }
 .m-card b { font-size: 15px; line-height: 1.25; }
 .m-card p { font-size: 13px; color: var(--p-mute); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.mine.grid .m-card p { display: none; }
+.mine.lay-grid .m-card p { display: none; }
 .m-offers { display: flex; flex-wrap: wrap; gap: 8px; }
 .m-offer { background: var(--p-accent); color: var(--p-bg); font-weight: 650; padding: 8px 14px; border-radius: 99px; font-size: 14px; }
 .m-why { font-size: 13px; color: var(--p-mute); display: grid; gap: 4px; margin: 0; padding-left: 18px; }

@@ -9,7 +9,7 @@ const sec = v => (v == null ? '—' : v.toFixed(1).replace('.', ',') + ' с');
 const num = v => Math.round(v).toLocaleString('ru-RU');
 const signed = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1).replace('.', ',') + '%';
 const safeUrl = u => (typeof u === 'string' && /^https:\/\/[a-z0-9.-]+\.(wikimedia|wikipedia)\.org\//.test(u) ? u : '');
-const bar = (name, v, right, cls = '', sub = '') => `<div class="bar ${cls}"><span title="${esc(name)}">${esc(name)}${sub ? ` <small>${esc(sub)}</small>` : ''}</span><div class="track"><i style="width:${Math.round(B.clamp(v) * 100)}%"></i></div><b>${esc(right)}</b></div>`;
+const bar = (name, v, right, cls = '', sub = '', below = false) => `<div class="bar ${cls}"><span>${esc(name)}${sub ? ` <small${below ? ' class="blk"' : ''}>${esc(sub)}</small>` : ''}</span><div class="track"><i style="width:${Math.round(B.clamp(v) * 100)}%"></i></div><b>${esc(right)}</b></div>`;
 const swatch = key => { const [f, v] = key.split(':'); const c = f === 'hue' ? (v === 'neutral' ? '#8a8f96' : `hsl(${HUE_DEG[v]} 72% 52%)`) : f === 'tone' ? { dark: '#1d2228', mid: '#7b828a', light: '#e6e9ec' }[v] : f === 'temp' ? { warm: '#e08a3c', cool: '#3c8de0', neutral: '#8a8f96' }[v] : f === 'sat' ? (v === 'vivid' ? '#17c964' : '#8fa39a') : null; return c ? `<i class="sw" style="background:${c}"></i>` : ''; };
 const HOW = { exploit: 'по профилю', explore: 'разведка', probe: 'гипотеза', gaze: 'взгляд', tap: 'выбор' };
 const END = { max: 'досмотрел', away: 'отвёл взгляд', bored: 'интерес упал', skip: 'пролистал', teaser: 'переключился', time: 'время вышло', broken: 'не загрузилось' };
@@ -29,7 +29,7 @@ export function renderProfile(el, ctx) {
   <p class="lead">Собран по ${p.total} показ${p.total % 10 === 1 && p.total % 100 !== 11 ? 'у' : 'ам'} только из того, как вы смотрели: внимание, взгляд, мимика, время. Лайков и анкет здесь нет. Числа интереса — от 0 до 100.${acc != null ? ` По вашим поправкам Аргус читает вас верно в ${pct(acc)}% случаев (${scorer.labels} ответов).` : ''}</p>
   <div class="grid">
     <div class="block"><h2>Кто вы как аудитория</h2><p class="sub">Сегменты по интересам · уверенность ${conf} (${seg.seenDomains} из ${cat.domains.length} областей показано)</p>
-      ${p.total < 4 ? none('Нужно хотя бы несколько просмотров.') : `<div class="bars">${seg.list.slice(0, 4).map(s => bar(s.ru, s.share / (seg.list[0].share || 1), pct(s.share) + '%', 'gold', s.about)).join('')}</div>`}</div>
+      ${p.total < 4 ? none('Нужно хотя бы несколько просмотров.') : `<div class="bars">${seg.list.slice(0, 4).map(s => bar(s.ru, s.share / (seg.list[0].share || 1), pct(s.share) + '%', 'gold', s.about, true)).join('')}</div>`}</div>
     <div class="block"><h2>Что вас держит</h2><p class="sub">Темы и области с самым высоким интересом</p>
       ${topT.length ? `<div class="bars">${topT.map(s => bar(L(s.key), s.interest, pct(s.interest), '', '×' + s.n)).join('')}</div><div class="tags">${topD.map(s => `<span class="tag">${esc(L(s.key))} · ${pct(s.interest)}</span>`).join('')}</div>` : none('Пока пусто.')}</div>
     <div class="block"><h2>Вы ещё не знаете, но хотите</h2><p class="sub">Открытия — Аргус показал сам, а вы смотрели живее обычного. Гипотезы — ещё не показано, ожидаю высокий интерес.</p>
@@ -40,8 +40,8 @@ export function renderProfile(el, ctx) {
     <div class="block"><h2>Цвет и стиль</h2><p class="sub">Радует — интерес и улыбка выше вашего обычного. Теряем — взгляд уходит.</p>
       ${pal.joy.length ? `<div class="tags">${pal.joy.map(s => `<span class="tag gold">${swatch(s.key)}${esc(FACET[s.key.split(':')[0]])}: ${esc(L(s.key))} · ${signed(s.lift)}</span>`).join('')}</div>` : none(pal.known ? 'Явных любимых цветов пока нет.' : 'Нужно несколько материалов каждого цвета.')}
       ${pal.lose.length ? `<div class="tags">${pal.lose.map(s => `<span class="tag bad">${swatch(s.key)}${esc(FACET[s.key.split(':')[0]])}: ${esc(L(s.key))} · ${signed(s.lift)}</span>`).join('')}</div>` : ''}</div>
-    <div class="block"><h2>Где вас теряем</h2><p class="sub">Зоны потери: взгляд уходит, пролистывание, напряжение</p>
-      ${lz.length ? `<div class="bars">${lz.map(s => bar(`${FACET[s.key.split(':')[0]]}: ${L(s.key)}`, s.loss * 1.6, pct(s.interest), 'bad', s.away != null ? 'уход ' + pct(s.away) + '%' : '')).join('')}</div>` : none('Пока не на чем.')}</div>
+    <div class="block"><h2>Где вас теряем</h2><p class="sub">Зоны потери: взгляд уходит, пролистывание, напряжение. Справа — насколько интерес ниже вашего обычного.</p>
+      ${lz.length ? `<div class="bars">${lz.map(s => bar(`${FACET[s.key.split(':')[0]]}: ${L(s.key)}`, s.loss * 1.6, signed(s.lift), 'bad', s.away != null ? 'взгляд уходит в ' + pct(s.away) + '% случаев' : '', true)).join('')}</div>` : none('Пока не на чем.')}</div>
     <div class="block"><h2>Привычки просмотра</h2><p class="sub">Копятся между сессиями</p>
       <dl class="kv">
         <dt>Сессий · показов · минут</dt><dd>${h.sessions} · ${h.views} · ${Math.round(h.minutes)}</dd>
@@ -87,7 +87,7 @@ export function renderPage(el, ctx) {
   el.innerHTML = `<div class="wrap">
   <h1>Страница, собранная под вас</h1>
   <p class="lead">Сборщик пересобирает её, пока идёт лента: темы, порядок, цвета и плотность берутся из профиля. Основано на ${p.total} показах.</p>
-  <div class="mine ${plan.tone === 'light' ? 'light' : 'dark'} ${plan.layout}" style="--p-h:${hue}">
+  <div class="mine ${plan.tone === 'light' ? 'light' : 'dark'} lay-${plan.layout}" style="--p-h:${hue}">
     <div class="m-meta">Обновлена ${new Date(ctx.page.builtAt || Date.now()).toLocaleTimeString('ru-RU')} · цвета: ${esc([plan.tone && L('tone:' + plan.tone), plan.hue && L('hue:' + plan.hue)].filter(Boolean).join(', ') || 'по умолчанию — данных о цвете мало')} · раскладка: ${{ grid: 'плотная сетка', longread: 'крупные блоки', mixed: 'смешанная' }[plan.layout]}</div>
     <div class="m-hero">${heroImg ? `<img src="${esc(heroImg)}" alt="" referrerpolicy="no-referrer">` : ''}<div><h2>Ваше главное · ${esc(L(plan.hero.key))}</h2><h3>${esc(heroIt ? heroIt.title : L(plan.hero.key))}</h3><p>${esc(heroIt ? heroIt.text : '')}</p></div></div>
     ${sure.length ? `<h2>Вам точно зайдёт</h2><div class="m-grid">${sure.slice(0, 8).map(([it, tag]) => card(it, tag)).join('')}</div>` : ''}

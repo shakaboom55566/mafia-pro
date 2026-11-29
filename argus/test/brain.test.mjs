@@ -39,6 +39,11 @@ test('интерес: живой просмотр выше нейтрально�
   assert.ok(engaged > neutral && neutral > away);
 });
 
+test('долгая улыбка не становится «нейтральным лицом»', () => {
+  const b = base(); for (let i = 0; i < 3000; i++) b.add(face({ smile: i % 10 < 6 ? 0.5 : 0.05 }), 0.1); // five minutes, smiling 60% of the time
+  assert.ok(b.m.smile < 0.15, 'нейтральный уровень улыбки ' + b.m.smile); assert.ok(b.rel(face({ smile: 0.5 }), 'smile') > 0.55);
+});
+
 test('признаки: внимание, уход взгляда, моргания, зона взгляда вне карточки', () => {
   const v = view([[2, face()], [1, face({ yaw: 50 })], [2, face()]]);
   assert.ok(Math.abs(v.f.attn - 0.8) < 0.03); assert.equal(v.e.awayCount, 1); assert.ok(Math.abs(v.e.firstAwayAt - 2) < 0.15);
@@ -82,7 +87,8 @@ test('профиль: ключи, сегмент, скрытые желания,
   const { p, h } = session(['tech', 'science'], 150, 11);
   const st = p.stat('domain:tech'); assert.ok(st.n >= 5 && st.interest > 0.75 && st.lift > 0.2 && st.attn > 0.9 && st.smile > 0.3);
   assert.ok(p.list('topic').length > 30 && p.list('domain').length === 20 && p.list('hue').length === 2 && p.list('mood').length >= 8);
-  const seg = B.segments(p, catalog); assert.ok(['techie', 'explorer'].includes(seg.list[0].id), seg.list[0].id); assert.ok(Math.abs(seg.list.reduce((a, s) => a + s.share, 0) - 1) < 1e-9);
+  const seg = B.segments(p, catalog); assert.ok(['techie', 'explorer'].includes(seg.list[0].id) && ['techie', 'explorer'].includes(seg.list[1].id), seg.list.slice(0, 2).map(s => s.id).join());
+  const zoo = B.segments(session(['space', 'animals'], 150, 21).p, catalog).list.slice(0, 2).map(s => s.id).sort().join(); assert.equal(zoo, 'explorer,naturalist'); assert.ok(Math.abs(seg.list.reduce((a, s) => a + s.share, 0) - 1) < 1e-9);
   const lat = B.latent(p, catalog); assert.ok(lat.found.length > 0 && lat.found.every(s => ['tech', 'science'].includes(catalog.topic(s.key.split(':')[1]).domain)));
   for (const x of lat.next) assert.ok(['tech', 'science'].includes(x.topic.domain) && !p.get('topic:' + x.topic.id));
   const unseenTech = catalog.topics.find(t => t.domain === 'tech' && !p.get('topic:' + t.id)), unseenKids = catalog.topics.find(t => t.domain === 'kids' && !p.get('topic:' + t.id));
@@ -105,6 +111,8 @@ test('первые 5 секунд: плитка, собравшая взгляд
   const p = new B.Profile(), tiles = ['coffee', 'rocket', 'cats', 'chess'].map((id, i) => ({ topic: catalog.topic(id), share: [0.1, 0.6, 0.25, 0.05][i] }));
   const r = B.coldStart(p, tiles, catalog); assert.ok(r.signal); assert.equal(r.top[0].topic.id, 'rocket'); assert.equal(r.top.length, 2);
   assert.ok(p.mean('domain:space') > p.mean('domain:games') + 0.4); assert.equal(p.total, 0);
+  const before = p.mean('domain:space'), cold = view([[1.2, face()], [1.6, face({ yaw: 45 })]]); for (let i = 0; i < 3; i++) p.record(['domain:space'], cold.f, 0.1);
+  assert.ok(before > 0.85 && p.mean('domain:space') < 0.25, 'подсказка первых секунд уступает настоящим просмотрам: ' + p.mean('domain:space'));
   assert.equal(B.coldStart(new B.Profile(), tiles.map(t => ({ ...t, share: 0 })), catalog).signal, false);
 });
 

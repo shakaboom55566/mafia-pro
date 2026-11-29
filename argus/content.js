@@ -98,8 +98,10 @@ export function styleCard(rand) {
 
 /* ───────── the pool: fetches pages of results per topic and format, hands out one unseen item at a time ───────── */
 export class Pool {
-  constructor({ rand, fetchJson } = {}) { this.rand = rand; this.cache = new Map(); this.seen = new Set(); this.coolUntil = 0; this.errors = 0; this.requests = 0; this.fetchJson = fetchJson || defaultFetch; }
+  constructor({ rand, fetchJson } = {}) { this.rand = rand; this.cache = new Map(); this.seen = new Set(); this.coolUntil = 0; this.errors = 0; this.requests = 0; this.fetchJson = fetchJson || defaultFetch; this.line = Promise.resolve(); }
   online() { return Date.now() >= this.coolUntil; }
+  /* one request at a time with a short breath between them: a free encyclopedia is not to be hammered */
+  get(url) { const run = () => (this.online() ? this.fetchJson(url) : Promise.reject(new Error('cooling'))), p = this.line.then(run, run), rest = () => new Promise(r => setTimeout(r, 120)); this.line = p.then(rest, rest); return p; }
   async page(t, format) {
     const key = t.id + ':' + format; let c = this.cache.get(key);
     if (!c) { c = { items: [], off: this.rand.pick(format === 'video' ? [0, 0, 8] : [0, 0, 10, 20]), done: false, loading: null }; this.cache.set(key, c); }
@@ -107,10 +109,10 @@ export class Pool {
     if (!c.loading) c.loading = (async () => {
       try {
         this.requests++;
-        const got = PARSE[format](await this.fetchJson(urls[format](t, c.off)), t).filter(i => !this.seen.has(i.id));
+        const got = PARSE[format](await this.get(urls[format](t, c.off)), t).filter(i => !this.seen.has(i.id));
         if (!got.length && c.off > 0) c.off = 0; else { c.items.push(...got); c.off += format === 'video' ? 8 : 10; if (!got.length) c.done = true; }
         this.errors = 0;
-      } catch (e) { this.errors++; this.coolUntil = Date.now() + Math.min(120000, 8000 * this.errors); } // the source is busy or the network is gone: wait, the feed continues with style cards
+      } catch (e) { if (this.online()) { this.errors++; this.coolUntil = Date.now() + Math.min(90000, e && e.retry ? e.retry * 1000 + 500 : 4000 * 2 ** Math.min(4, this.errors - 1)); } } // the source is busy or the network is gone: wait, the feed continues with style cards
       c.loading = null;
     })();
     await c.loading; return c;
@@ -127,7 +129,7 @@ export class Pool {
 }
 async function defaultFetch(url) {
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 9000);
-  try { const r = await fetch(url, { signal: ac.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { clearTimeout(timer); }
+  try { const r = await fetch(url, { signal: ac.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw Object.assign(new Error('http ' + r.status), { retry: Number(r.headers.get('retry-after')) || 0 }); return await r.json(); } finally { clearTimeout(timer); }
 }
 
 /* load the picture of an item and read its colours; resolves false when the picture cannot be shown at all */

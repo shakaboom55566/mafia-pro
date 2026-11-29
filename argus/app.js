@@ -29,13 +29,13 @@ const pool = ctx.pool;
 const S = ctx.S = {
   mode: 'welcome', tab: 'feed', camera: false, paused: false, pauseWhy: null, sample: null, pt: null, gaze: null, gazeQ: 'none', gazeErr: null, smooth: B.smoother(),
   cur: null, queue: [], teasers: [], recent: [], sinceStyle: 0, filling: false, cold: [], coldRun: null, collect: null, hover: false, pointer: null, absent: 0, back: 0,
-  live: 0, att: 0, lastTick: performance.now(), views: 0, sessionAt: Date.now(), trig: null, hypo: null,
+  live: 0, att: 0, lastTick: performance.now(), views: 0, sessionAt: Date.now(), trig: null, hypo: null, offerAt: -1e9, gazeLock: 0,
 };
-let sense = null, saveTimer = 0;
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, profile, habits, scorer, journal: ctx.journal.slice(0, 300), triggers: ctx.triggers.slice(0, 100), best: ctx.best, settings: ctx.settings, savedAt: Date.now() })); } catch (e) {} }
+let sense = null, saveTimer = 0, erased = false;
+function save() { if (erased) return; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, profile, habits, scorer, journal: ctx.journal.slice(0, 300), triggers: ctx.triggers.slice(0, 100), best: ctx.best, settings: ctx.settings, savedAt: Date.now() })); } catch (e) {} }
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 1200); };
 ctx.save = save;
-ctx.erase = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+ctx.erase = () => { erased = true; clearTimeout(saveTimer); try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 
 /* ───────── agents: what each module is doing right now ───────── */
 const AG = { eye: ['Наблюдатель', 'камера выключена', 0], mind: ['Аналитик', 'ждёт первых просмотров', 0], curator: ['Куратор', 'подбирает первые материалы', 0], designer: ['Дизайнер', 'ждёт профиль', 0], builder: ['Сборщик страницы', 'ждёт профиль', 0] };
@@ -69,7 +69,9 @@ async function fill() {
   try {
     while (S.queue.length < 2) S.queue.push(await plan());
     while (S.teasers.length < 3) { S.teasers.push(await plan()); drawTeasers(); }
-    const n = S.queue[0]; if (n) agent('curator', `следующее: «${n.item.title}» — ${HOW[n.how]}`);
+    const n = S.queue[0];
+    if (!pool.online()) agent('curator', `статьи и фото сейчас не отвечают — показываю стиль-карты, попробую снова через ${Math.ceil((pool.coolUntil - Date.now()) / 1000)} с`);
+    else if (n) agent('curator', `следующее: «${n.item.title}» — ${HOW[n.how]}`);
   } finally { S.filling = false; }
 }
 /* the first 5 seconds need eight pictures from eight different fields, ready before the viewer presses the button */
@@ -169,7 +171,7 @@ function offer(kind) {
   $('offer-name').textContent = name; $('offer').hidden = false; $('offer').dataset.kind = kind;
   const om = $('offer-media'); om.hidden = true; om.textContent = '';
   if (c.item.format !== 'video' && pool.online()) pool.take(t, 'video').then(v => { if (!v || !S.cur || S.cur !== c) return; if (v.format === 'video') { const el = document.createElement('video'); Object.assign(el, { muted: true, loop: true, autoplay: true, playsInline: true }); if (v.img) el.poster = v.img; el.src = v.video; om.append(el); el.play().catch(() => {}); om.hidden = false; } });
-  const tr = { t: Date.now(), kind, topic: t.id, offer: name, held: null }; ctx.triggers.unshift(tr); S.trig = { tr, d0: c.exp.dur, a0: c.exp.attT };
+  const tr = { t: Date.now(), kind, topic: t.id, offer: name, held: null }; ctx.triggers.unshift(tr); S.trig = { tr, d0: c.exp.dur, a0: c.exp.attT }; S.offerAt = performance.now();
   agent('curator', `триггер (${kind === 'gaze' ? 'взгляд' : 'интерес'}): показал предложение «${name}»`); saveSoon();
 }
 function pickTeaser(i, by) {
@@ -177,6 +179,7 @@ function pickTeaser(i, by) {
   if (e.node) e.node.classList.add('hit');
   profile.hint(e.item.keys.filter(k => /^(topic|domain|mood|who):/.test(k)), 0.8, 0.5); // the glance itself is a sign of interest
   finish('teaser'); show(e, by); if (by === 'gaze') offer('gaze');
+  S.gazeLock = performance.now() + 1500; for (const x of S.teasers) x.gz = 0; // the eyes need a moment to leave the place where the teaser was
   drawTeasers(); fill();
 }
 
@@ -212,7 +215,7 @@ function tick() {
         S.att += ((S.camera ? (att ? 1 : 0) : S.hover ? 1 : 0.5) - S.att) * 0.25;
         const f = c.exp.features(baseline); if (c.exp.dur > 0.7) S.live = scorer.interest(f);
         $('heat').style.width = Math.round(S.live * 100) + '%'; $('fix-score').textContent = c.exp.dur > 0.7 ? pct(S.live) : '—';
-        if (!c.offer && c.item.topic && c.exp.dur >= 4 && S.live >= 0.75) offer('interest');
+        if (!c.offer && c.item.topic && c.exp.dur >= 4 && S.live >= 0.75 && now - S.offerAt > 15000) offer('interest'); // not more often than once in 15 seconds
         if (S.trig && c.exp.dur - S.trig.d0 >= 3) { const w = S.trig; w.tr.held = S.camera ? (c.exp.attT - w.a0) / (c.exp.dur - w.d0) >= 0.6 : true; S.trig = null; }
         if (ctx.settings.auto) {
           if (c.exp.dur >= c.maxT) next('max');
@@ -223,7 +226,7 @@ function tick() {
         }
       } else S.att += (0 - S.att) * 0.25;
       /* a glance resting on a teaser charges it; a full second switches the feed to it */
-      if (fine && S.cur) for (const e of S.teasers) { if (!e.node) continue; e.gz = inRect(S.pt, e.node.getBoundingClientRect(), 0.02) ? e.gz + dt : Math.max(0, e.gz - dt * 0.8); e.node.style.setProperty('--gz', Math.min(1, e.gz).toFixed(2)); if (e.gz >= 1) { e.gz = 0; pickTeaser(S.teasers.indexOf(e), 'gaze'); break; } }
+      if (fine && S.cur && now > S.gazeLock) for (const e of S.teasers) { if (!e.node) continue; e.gz = inRect(S.pt, e.node.getBoundingClientRect(), 0.02) ? e.gz + dt : Math.max(0, e.gz - dt * 0.8); e.node.style.setProperty('--gz', Math.min(1, e.gz).toFixed(2)); if (e.gz >= 1) { e.gz = 0; pickTeaser(S.teasers.indexOf(e), 'gaze'); break; } }
     }
   }
 }

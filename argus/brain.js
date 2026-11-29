@@ -24,15 +24,15 @@ export function rng(seed = Date.now()) {
 }
 
 /* ───────── the viewer's own neutral face: every expression is measured against it ───────── */
-const EXPR = ['smile', 'browUp', 'browDown', 'eyeWide', 'frown', 'sneer', 'scale', 'yaw', 'pitch'];
+const EXPR = ['smile', 'browUp', 'browDown', 'eyeWide', 'frown', 'sneer', 'scale', 'yaw', 'pitch'], POSE = new Set(['scale', 'yaw', 'pitch']);
 export class Baseline {
   constructor(saved) { this.n = 0; this.m = {}; this.blinkPerMin = 0; this._bt = 0; this._bn = 0; this._closed = false; for (const k of EXPR) this.m[k] = 0; if (saved) Object.assign(this, saved); }
-  /* the first seconds (calibration) set the neutral level; afterwards it follows the face very slowly (minutes) */
+  /* the first seconds (calibration) set the neutral level. Afterwards posture (head angle, distance) is followed over minutes;
+     an expression level goes down quickly and up very slowly — a long smile must not become the new «neutral» */
   add(s, dt) {
     if (!s || !s.present) return;
     this.n += dt;
-    const a = this.n < 4 ? dt / this.n : dt / 180;
-    for (const k of EXPR) if (typeof s[k] === 'number') this.m[k] += (s[k] - this.m[k]) * a;
+    for (const k of EXPR) if (typeof s[k] === 'number') { const a = this.n < 4 ? dt / this.n : POSE.has(k) ? dt / 180 : s[k] < this.m[k] ? dt / 20 : dt / 600; this.m[k] += (s[k] - this.m[k]) * Math.min(1, a); }
     const closed = s.eyesClosed > 0.55; if (closed && !this._closed) this._bn++; this._closed = closed; this._bt += dt;
     if (this._bt >= 20) { const r = this._bn / this._bt * 60; this.blinkPerMin = this.blinkPerMin ? this.blinkPerMin * 0.7 + r * 0.3 : r; this._bt = 0; this._bn = 0; }
   }
@@ -144,9 +144,11 @@ export class Profile {
   /* a glance that was not a full view (cold start tile, a teaser): a light pseudo-observation */
   hint(keys, interest, weight = 0.6) { for (const key of keys) { const k = this.k(key); k.cold += weight; k.coldS += weight * interest; } }
   overall() { return this.wsum > 0 ? this.ssum / this.wsum : 0.5; }
-  mean(key) { const k = this.keys[key]; if (!k) return null; const w = k.w + k.cold; return w > 0 ? (k.s + k.coldS) / w : null; }
+  /* sum of interest and weight behind a key; a hint fades as real viewings arrive (after three of them it weighs a quarter) */
+  sw(key) { const k = this.keys[key]; if (!k) return [0, 0]; const fade = 1 / (1 + k.w); return [k.s + k.coldS * fade, k.w + k.cold * fade]; }
+  mean(key) { const [s, w] = this.sw(key); return w > 0 ? s / w : null; }
   /* Beta posterior of the interest in this key (flat prior) */
-  ab(key) { const k = this.keys[key]; if (!k) return [1, 1]; const s = k.s + k.coldS, w = k.w + k.cold; return [1 + s, 1 + (w - s)]; }
+  ab(key) { const [s, w] = this.sw(key); return [1 + s, 1 + (w - s)]; }
   stat(key) {
     const k = this.keys[key]; if (!k) return null; const w = k.w || 1e-9;
     return { key, n: k.n, interest: this.mean(key), attn: k.w ? k.attn / w : null, smile: k.w ? k.smile / w : null, neg: k.w ? k.neg / w : null, away: k.w ? k.away / w : null, skip: k.n ? k.skip / k.n : 0, how: k.how, lift: this.mean(key) - this.overall() };
@@ -160,7 +162,7 @@ export class Profile {
 export function predictTopic(t, p) {
   const parts = [[`domain:${t.domain}`, 3], [`mood:${t.mood}`, 1], t.who ? [`who:${t.who}`, 1.5] : null].filter(Boolean);
   let num = 0, den = 0, support = 0;
-  for (const [key, wt] of parts) { const k = p.get(key); if (!k) continue; const w = k.w + k.cold; if (w <= 0) continue; const conf = w / (w + 1.5); num += wt * conf * p.mean(key); den += wt * conf; support += w; }
+  for (const [key, wt] of parts) { const w = p.sw(key)[1]; if (w <= 0) continue; const conf = w / (w + 1.5); num += wt * conf * p.mean(key); den += wt * conf; support += w; }
   const o = p.overall();
   return { pred: den > 0 ? (num + 0.6 * o) / (den + 0.6) : o, support };
 }
@@ -210,7 +212,8 @@ const label = (cat, key) => cat.label(key);
 export function segments(p, cat) {
   const o = p.overall(), v = {};
   for (const d of cat.domains) { const m = p.mean(`domain:${d.id}`); v[d.id] = m == null ? 0 : m - o; }
-  const sc = cat.archetypes.map(a => { let num = 0, den = 0; for (const [d, w] of Object.entries(a.domains)) { num += w * (v[d] || 0); den += w; } return { id: a.id, ru: a.ru, about: a.about, score: num / den }; });
+  /* an archetype is made by what a person is drawn to; what leaves them cold counts against it only lightly */
+  const sc = cat.archetypes.map(a => { let num = 0, den = 0; for (const [d, w] of Object.entries(a.domains)) { const x = v[d] || 0; num += w * (x > 0 ? x : 0.3 * x); den += w; } return { id: a.id, ru: a.ru, about: a.about, score: num / den }; });
   const T = 0.07, mx = Math.max(...sc.map(s => s.score)), ex = sc.map(s => Math.exp((s.score - mx) / T)), sum = ex.reduce((a, b) => a + b, 0);
   sc.forEach((s, i) => { s.share = ex[i] / sum; });
   const seenD = cat.domains.filter(d => (p.get(`domain:${d.id}`) || {}).n).length;
