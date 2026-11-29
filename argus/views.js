@@ -26,11 +26,11 @@ export function renderProfile(el, ctx) {
   const topT = B.liked(p, 'topic', 7), topD = B.liked(p, 'domain', 5, 2), who = B.liked(p, 'who', 6, 2), best = B.topKeys(p, 'topic', 1)[0];
   const conf = seg.confidence < 0.25 ? 'низкая' : seg.confidence < 0.6 ? 'средняя' : 'высокая';
   const rows = p.list(facet).sort((a, b) => b.n - a.n || b.interest - a.interest);
-  const acc = scorer.accuracy(), o = Math.round(p.overall() * 100), cam = ctx.S && ctx.S.camera;
+  const acc = scorer.accuracy(), o = Math.round(p.overall() * 100);
   const quiet = sg.ok ? '' : `<p class="note warn">${esc(sg.text)}</p>`;
   el.innerHTML = `<div class="wrap">
   <h1>Профиль зрителя</h1>
-  <p class="lead">Собран по ${B.plural(p.total, 'засчитанному показу', 'засчитанным показам', 'засчитанным показам')} из того, как вы смотрели: ${cam || p.list('hue').some(s => s.attn != null) ? 'внимание, взгляд, мимика и сколько материала досмотрено' : 'сколько материала досмотрено и что вы нажимали (камера выключена)'}. Лайков и анкет здесь нет. Интерес — число от 0 до 100; ваш обычный уровень сейчас ${o}. «п.» — пункты этой шкалы.${scorer.lessons ? ` Аргус подстроил чтение вашей мимики по ${B.plural(scorer.lessons, 'вашему действию', 'вашим действиям', 'вашим действиям')}: что делало лицо перед тем, как вы досматривали или уходили.` : ''}${acc != null ? ` По вашим поправкам он читает вас верно в ${pct(acc)}% случаев (${B.plural(scorer.labels, 'ответ', 'ответа', 'ответов')}).` : ''}</p>
+  <p class="lead">Собран по ${B.plural(p.total, 'засчитанному показу', 'засчитанным показам', 'засчитанным показам')} из того, как вы смотрели: ${ctx.journal.some(x => x.attn != null) ? 'внимание, взгляд, мимика и сколько материала досмотрено' + (ctx.journal.some(x => x.attn == null) ? ' (а в показах без камеры — время и нажатия)' : '') : 'сколько материала досмотрено и что вы нажимали (камера была выключена)'}. Лайков и анкет здесь нет. Интерес — число от 0 до 100; ваш обычный уровень сейчас ${o}. «п.» — пункты этой шкалы.${scorer.lessons ? ` Аргус подстроил чтение вашей мимики по ${B.plural(scorer.lessons, 'вашему действию', 'вашим действиям', 'вашим действиям')}: что делало лицо перед тем, как вы досматривали или уходили.` : ''}${acc != null ? ` По вашим поправкам он читает вас верно в ${pct(acc)}% случаев (${B.plural(scorer.labels, 'ответ', 'ответа', 'ответов')}).` : ''}</p>
   ${quiet}
   <div class="grid">
     <div class="block"><h2>Кто вы как аудитория</h2><p class="sub">Сегменты по интересам${seg.flat ? '' : ` · уверенность ${conf}`} · показано областей: ${seg.seenDomains} из ${cat.domains.length}</p>

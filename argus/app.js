@@ -283,7 +283,7 @@ function panel() {
   if (!S.camera) { chip.textContent = S.mode === 'welcome' ? 'камера выключена' : 'без камеры: только поведение'; chip.className = 'chip'; }
   else { chip.textContent = cam ? `лицо в кадре · взгляд: ${{ fine: 'по зонам', rough: 'грубо', none: 'общее внимание' }[S.gazeQ]}` : 'лица нет в кадре'; chip.className = 'chip ' + (cam ? 'on' : 'warn'); }
   tog.hidden = S.mode !== 'feed' || SIM; tog.textContent = S.camera ? 'Выключить камеру' : 'Включить камеру';
-  $('hint-nocam').hidden = S.camera || S.mode !== 'feed';
+  $('hint-nocam').hidden = S.camera || S.mode !== 'feed'; $('fix-yes').hidden = $('fix-no').hidden = !S.camera; // corrections teach the reading of the face: without a camera there is nothing to correct
   if (S.camera && sense) agent('eye', cam ? `лицо в кадре · ${B.plural(Math.round(sense.fps || 0), 'кадр', 'кадра', 'кадров')} в секунду · голова ${Math.round(s.yaw - baseline.m.yaw)}°/${Math.round(s.pitch - baseline.m.pitch)}°${S.gazeErr != null && S.gazeQ !== 'none' ? ' · взгляд ±' + Math.round(S.gazeErr * 100) + '% экрана' : ''}${scorer.lessons ? ' · чтение мимики подстроено по ' + B.plural(scorer.lessons, 'вашему действию', 'вашим действиям', 'вашим действиям') : ''}` : 'лица нет в кадре');
   drawAgents();
   const ov = $('cam-ov'), box = $('cam-box'); box.hidden = !(S.camera && ctx.settings.showCam && !SIM); $('live').classList.toggle('with-cam', !box.hidden); $('cam-note').hidden = box.hidden;

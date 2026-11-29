@@ -156,7 +156,7 @@ export class Scorer {
 
 /* ───────── statistics per key ─────────
    key = "<facet>:<value>": topic:coffee, domain:food, format:video, who:masters, mood:calm, hue:blue, tone:dark, sat:vivid, temp:warm, style:neon */
-const blank = () => ({ n: 0, w: 0, s: 0, q: 0, attn: 0, smile: 0, neg: 0, away: 0, cut: 0, cold: 0, coldS: 0, how: null, last: 0 });
+const blank = () => ({ n: 0, w: 0, s: 0, q: 0, cw: 0, attn: 0, smile: 0, neg: 0, away: 0, cut: 0, cold: 0, coldS: 0, how: null, last: 0 });
 const OWN = new Set(['hue', 'tone', 'sat', 'temp', 'style']);
 export class Profile {
   constructor(saved) { this.keys = {}; this.total = 0; this.wsum = 0; this.ssum = 0; this.qsum = 0; if (saved) { this.keys = saved.keys || {}; for (const k of Object.values(this.keys)) for (const [f, v] of Object.entries(blank())) if (k[f] === undefined) k[f] = v; this.total = saved.total || 0; this.wsum = saved.wsum || 0; this.ssum = saved.ssum || 0; this.qsum = saved.qsum || 0; } }
@@ -171,7 +171,7 @@ export class Profile {
       const k = this.k(key);
       if (!k.n) k.how = how;
       k.n++; k.w += c; k.s += c * interest; k.q += c * interest * interest; k.last = at;
-      if (f.attn != null) { k.attn += c * f.attn; k.smile += c * f.smile; k.neg += c * f.neg; k.away += c * f.away; }
+      if (f.attn != null) { k.cw += c; k.attn += c * f.attn; k.smile += c * f.smile; k.neg += c * f.neg; k.away += c * f.away; } // what the camera saw — only for showings with a camera
       if (f.part < 0.4) k.cut += 1;
     }
   }
@@ -193,7 +193,8 @@ export class Profile {
     /* is the difference from the viewer's usual level real: at least three showings and clearly above the noise.
        The noise is taken no smaller than the viewer's overall spread over √n — three identical showings prove little */
     const sd = k.w > 0 ? Math.sqrt(Math.max(0, k.q / w - (k.s / w) ** 2)) : 0, se = Math.max(sd, this.spread() * 0.6) / Math.sqrt(Math.max(1, k.n));
-    return { key, n: k.n, interest: m, attn: k.w ? k.attn / w : null, smile: k.w ? k.smile / w : null, neg: k.w ? k.neg / w : null, away: k.w ? k.away / w : null, cut: k.n ? k.cut / k.n : 0, how: k.how, lift, se, sig: k.n >= 3 && Math.abs(lift) > Math.max(0.06, 1.6 * se) };
+    const cw = k.cw > 0 ? k.cw : null;
+    return { key, n: k.n, interest: m, attn: cw && k.attn / cw, smile: cw && k.smile / cw, neg: cw && k.neg / cw, away: cw && k.away / cw, cut: k.n ? k.cut / k.n : 0, how: k.how, lift, se, sig: k.n >= 3 && Math.abs(lift) > Math.max(0.06, 1.6 * se) };
   }
   /* keys of a facet that were really shown (a hint alone is not a showing) */
   list(prefix, minN = 1) { return Object.keys(this.keys).filter(k => k.startsWith(prefix + ':') && this.keys[k].n >= Math.max(1, minN)).map(k => this.stat(k)); }
