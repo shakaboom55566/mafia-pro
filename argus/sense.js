@@ -18,18 +18,30 @@ export function sampleFrom(res, t, aspect = 4 / 3) {
   const [u1, v1] = eye(33, 133, 468), [u2, v2] = eye(362, 263, 473);
   const lookH = ((b.eyeLookOutLeft || 0) - (b.eyeLookInLeft || 0) + (b.eyeLookInRight || 0) - (b.eyeLookOutRight || 0)) / 2;
   const lookV = ((b.eyeLookUpLeft || 0) + (b.eyeLookUpRight || 0) - (b.eyeLookDownLeft || 0) - (b.eyeLookDownRight || 0)) / 2;
+  const dif = (a, c) => Math.abs((b[a] || 0) - (b[c] || 0));
   return {
     t, present: true, yaw, pitch, roll,
     feat: [(u1 + u2) / 2 - 0.5, (v1 + v2) / 2, lookH, lookV, yaw / 30, pitch / 30],
     lookMax: Math.max(b.eyeLookOutLeft || 0, b.eyeLookOutRight || 0, b.eyeLookUpLeft || 0, b.eyeLookDownLeft || 0),
-    smile: avg(b, 'mouthSmileLeft', 'mouthSmileRight'),
+    /* forehead and brows (the forehead has no movement of its own: it is lifted and creased by the brows) */
+    browInner: b.browInnerUp || 0, browOuter: avg(b, 'browOuterUpLeft', 'browOuterUpRight'),
     browUp: Math.max(b.browInnerUp || 0, avg(b, 'browOuterUpLeft', 'browOuterUpRight')),
     browDown: avg(b, 'browDownLeft', 'browDownRight'),
-    eyeWide: avg(b, 'eyeWideLeft', 'eyeWideRight'),
-    frown: avg(b, 'mouthFrownLeft', 'mouthFrownRight'),
-    sneer: avg(b, 'noseSneerLeft', 'noseSneerRight'),
+    browAsym: Math.max(dif('browOuterUpLeft', 'browOuterUpRight'), dif('browDownLeft', 'browDownRight')),
+    /* lids */
+    eyeWide: avg(b, 'eyeWideLeft', 'eyeWideRight'), eyeSquint: avg(b, 'eyeSquintLeft', 'eyeSquintRight'),
     eyesClosed: avg(b, 'eyeBlinkLeft', 'eyeBlinkRight'),
-    jawOpen: b.jawOpen || 0,
+    /* cheeks and nose */
+    cheekRaise: avg(b, 'cheekSquintLeft', 'cheekSquintRight'), cheekPuff: b.cheekPuff || 0,
+    sneer: avg(b, 'noseSneerLeft', 'noseSneerRight'),
+    /* lips */
+    smile: avg(b, 'mouthSmileLeft', 'mouthSmileRight'), smileAsym: dif('mouthSmileLeft', 'mouthSmileRight'),
+    frown: avg(b, 'mouthFrownLeft', 'mouthFrownRight'),
+    lipPress: avg(b, 'mouthPressLeft', 'mouthPressRight'), lipPucker: b.mouthPucker || 0, lipFunnel: b.mouthFunnel || 0,
+    lipStretch: avg(b, 'mouthStretchLeft', 'mouthStretchRight'), upperLipUp: avg(b, 'mouthUpperUpLeft', 'mouthUpperUpRight'), lowerLipDown: avg(b, 'mouthLowerDownLeft', 'mouthLowerDownRight'),
+    lipRoll: avg(b, 'mouthRollLower', 'mouthRollUpper'), dimple: avg(b, 'mouthDimpleLeft', 'mouthDimpleRight'),
+    /* jaw and tongue */
+    jawOpen: b.jawOpen || 0, jawSide: dif('jawLeft', 'jawRight'), tongue: b.tongueOut || 0,
     scale: Math.hypot((lm[263].x - lm[33].x) * aspect, lm[263].y - lm[33].y),
     cx: lm[1].x, cy: lm[1].y,
     box: [Math.min(lm[234].x, lm[454].x), lm[10].y, Math.max(lm[234].x, lm[454].x), lm[152].y], // left, top, right, bottom of the face in the picture, 0..1

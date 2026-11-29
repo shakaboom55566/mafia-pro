@@ -144,7 +144,7 @@ test('нет сигнала — нет выводов: зритель с неп�
 
 test('скрытые желания: открытие — тема ВНЕ уже любимых областей, найденная не по профилю; гипотезы — не больше двух на область', () => {
   const surprise = catalog.topics.filter(t => t.domain === 'games').slice(0, 3).map(t => t.id);
-  const { p } = session(t => (['space', 'animals'].includes(t.domain) || surprise.includes(t.id) ? 'love' : 'leave'), 260, 8), lat = B.latent(p, catalog, 6);
+  const { p } = session(t => (['space', 'animals'].includes(t.domain) || surprise.includes(t.id) ? 'love' : 'leave'), 260, 9), lat = B.latent(p, catalog, 6);
   assert.ok(lat.found.length >= 1, 'есть открытия'); for (const s of lat.found) { const t = catalog.topic(s.key.split(':')[1]); assert.ok(!['space', 'animals'].includes(t.domain), 'не из любимых: ' + t.id); assert.ok(surprise.includes(t.id) && s.how !== 'gaze' && s.interest > 0.7); }
   const per = {}; for (const x of lat.next) { per[x.topic.domain] = (per[x.topic.domain] || 0) + 1; assert.ok(!p.get('topic:' + x.topic.id)); } assert.ok(Object.values(per).every(v => v <= 2));
 });

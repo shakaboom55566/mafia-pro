@@ -41,18 +41,27 @@
 </header>
 
 <main inert>
-  <!-- Лента -->
+  <!-- Лента: один ролик на весь экран, свайп вверх — следующий, вниз — предыдущий -->
   <section class="view" id="view-feed">
     <div class="stage" id="stage">
       <article class="card" id="card" hidden>
         <div class="media" id="media"></div>
+        <div class="heat" title="Интерес к этому ролику прямо сейчас"><i id="heat"></i></div>
+        <div class="fix" id="fix"><span id="hint-nocam" hidden>Без камеры листайте сами: свайп вверх.</span><span id="fix-box">интерес <b id="fix-score">—</b><button class="mini" id="fix-yes" type="button">верно</button><button class="mini" id="fix-no" type="button">мимо</button></span></div>
         <div class="cap">
           <div class="kicker"><span id="c-kicker"></span><span class="how" id="c-how"></span></div>
           <h2 id="c-title"></h2>
           <p id="c-text"></p>
           <a class="src" id="c-src" target="_blank" rel="noopener noreferrer"></a>
+          <button class="pin-offer" id="pin" type="button" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span id="pin-name"></span></button>
         </div>
-        <div class="heat" title="Интерес к этому материалу прямо сейчас"><i id="heat"></i></div>
+        <div class="rail" id="rail">
+          <button id="btn-prev" type="button" aria-label="Предыдущий ролик" title="Предыдущий (свайп вниз)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button id="btn-next" type="button" aria-label="Следующий ролик" title="Следующий (свайп вверх)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button id="btn-sound" type="button" aria-label="Включить звук" title="Звук" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10H4Z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></button>
+          <button id="btn-more" type="button" aria-label="Подробнее" title="Подробнее" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button>
+          <button id="btn-face" type="button" aria-label="Что читает Аргус" title="Что читает Аргус"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 15c1 1 2.2 1.5 3.5 1.5s2.500-.5 3.500-1.500"/></svg></button>
+        </div>
         <aside class="offer" id="offer" hidden>
           <button class="x" id="offer-x" type="button" aria-label="Закрыть">×</button>
           <div class="offer-why" id="offer-why"></div>
@@ -67,32 +76,21 @@
         </aside>
       </article>
 
-      <div class="teasers" id="teasers" hidden></div>
-
-      <div class="controls" id="controls" hidden>
-        <button class="ghost" id="btn-more" type="button">Подробнее</button>
-        <button class="ghost" id="btn-sound" type="button" hidden>Включить звук</button>
-        <div class="fix"><span id="hint-nocam" hidden>Без камеры лента не листается сама — листайте, когда насмотритесь. </span>Аргус считает: интерес <b id="fix-score">—</b>
-          <button class="mini" id="fix-yes" type="button">верно</button><button class="mini" id="fix-no" type="button">мимо</button>
-        </div>
-        <button class="primary" id="btn-next" type="button">Дальше →</button>
-      </div>
-
       <!-- поверх сцены: знакомство, загрузка, калибровка, первые 5 секунд, пауза -->
       <div class="over" id="over-welcome">
         <div class="hello">
           <h1>Argus смотрит, что вас цепляет</h1>
-          <p>Лента показывает статьи, ролики, фото, людей, стили и темы. Вы просто смотрите. Аргус читает лицо и взгляд, считает интерес к каждому материалу и подбирает следующее — в том числе то, о чём вы сами бы не подумали.</p>
+          <p>Лента роликов, как в Reels: один на весь экран, свайп вверх — следующий, вниз — предыдущий. Вы просто смотрите. Аргус читает лицо и взгляд, считает интерес к каждому ролику и подбирает следующее — в том числе то, о чём вы сами бы не подумали.</p>
           <ul class="facts">
-            <li><b>Что читается:</b> есть ли лицо перед экраном, поворот головы, куда направлен взгляд, улыбка, брови, моргание.</li>
-            <li><b>Где это остаётся:</b> на этом устройстве. Видео с камеры не записывается и никуда не отправляется — в сеть уходят только запросы статей и фото по теме следующей карточки.</li>
-            <li><b>Что не определяется:</b> личность, пол, возраст, национальность, здоровье.</li>
+            <li><b>Что читается:</b> есть ли лицо перед экраном, куда направлен взгляд и вся мимика — лоб и брови, веки, щёки, нос, губы, челюсть, наклоны и кивки головы.</li>
+            <li><b>Где это остаётся:</b> на этом устройстве. Видео с камеры не записывается и никуда не отправляется — в сеть уходят только запросы роликов по теме следующей карточки.</li>
+            <li><b>Что не определяется:</b> личность, пол, возраст, национальность, здоровье; характер «по форме лица» не угадывается.</li>
           </ul>
           <div class="row">
             <button class="primary big" id="btn-cam" type="button">Включить камеру и начать</button>
             <button class="ghost big" id="btn-nocam" type="button">Без камеры</button>
           </div>
-          <p class="fine" id="hello-note">Без камеры Аргус видит только время просмотра и нажатия — это намного грубее. Камеру можно выключить в любой момент кнопкой наверху.</p>
+          <p class="fine" id="hello-note">Без камеры Аргус видит только время просмотра и свайпы — это намного грубее. Камеру можно выключить в любой момент кнопкой наверху.</p>
         </div>
       </div>
       <div class="over" id="over-load" hidden><div class="center"><div class="spin"></div><p id="load-text">Спрашиваю разрешение на камеру…</p></div></div>
@@ -106,11 +104,16 @@
     </div>
 
     <aside class="live" id="live">
+      <button class="x" id="live-x" type="button" aria-label="Закрыть">×</button>
       <div class="cam" id="cam-box" hidden>
         <video id="cam" playsinline muted></video><canvas id="cam-ov"></canvas>
       </div>
-      <p class="cam-note" id="cam-note">Видео с камеры не покидает устройство.</p>
+      <p class="cam-note" id="cam-note" hidden>Видео с камеры не покидает устройство.</p>
       <div class="meters" id="meters"></div>
+      <h3>Лицо по зонам</h3>
+      <div class="zones" id="zones"><p class="empty">Появится, когда камера увидит лицо.</p></div>
+      <h3>Выражение</h3>
+      <div class="tags" id="faces"><span class="empty">—</span></div>
       <h3>Агенты</h3>
       <ul class="agents" id="agents"></ul>
       <h3>Что Аргус думает</h3>

@@ -1,4 +1,6 @@
 /* Argus GMM — the page: the feed, the reading of the viewer, the triggers. Profile / my page / calculator / data are in views.js.
+   The feed is one clip on the whole screen: a swipe up brings the next one, a swipe down the previous one (wheel, arrows and the
+   round buttons do the same). With a camera the feed also turns its own pages — when the clip ends or the eyes leave it.
    Five modules work at the same time and report in the «Агенты» list:
    Наблюдатель (camera → samples) · Аналитик (samples → interest → keys) · Куратор (what to show next)
    · Дизайнер (colours and layout of the personal page) · Сборщик страницы (builds the page while the feed goes on). */
@@ -30,7 +32,7 @@ const pool = ctx.pool;
 
 const S = ctx.S = {
   mode: 'welcome', tab: 'feed', camera: false, paused: false, pauseWhy: null, sample: null, pt: null, gaze: null, gazeQ: 'none', gazeErr: null, smooth: B.smoother(),
-  cur: null, queue: [], teasers: [], recent: [], sinceStyle: 0, filling: false, cold: [], coldRun: null, collect: null, hover: false, pointer: null,
+  cur: null, queue: [], hist: [], pos: -1, noVideo: new Set(), recent: [], sinceStyle: 0, filling: false, cold: [], coldRun: null, collect: null, hover: false, pointer: null, sound: false,
   noAtt: 0, backAtt: 0, closedFor: 0, live: 0, att: 0, lastTick: performance.now(), views: 0, trig: null, hypo: null, offerAt: -1e9, gazeLock: 0, badPicks: 0, lastAct: performance.now(), busy: false,
 };
 let sense = null, saveTimer = 0, erased = false;
@@ -40,30 +42,34 @@ ctx.save = save;
 ctx.erase = () => { erased = true; clearTimeout(saveTimer); try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 
 /* ───────── agents: what each module is doing right now ───────── */
-const AG = { eye: ['Наблюдатель', 'камера выключена', 0], mind: ['Аналитик', 'ждёт первых просмотров', 0], curator: ['Куратор', 'подбирает первые материалы', 0], designer: ['Дизайнер', 'ждёт профиль', 0], builder: ['Сборщик страницы', 'ждёт профиль', 0] };
+const AG = { eye: ['Наблюдатель', 'камера выключена', 0], mind: ['Аналитик', 'ждёт первых просмотров', 0], curator: ['Куратор', 'подбирает первые ролики', 0], designer: ['Дизайнер', 'ждёт профиль', 0], builder: ['Сборщик страницы', 'ждёт профиль', 0] };
 const agent = (id, text) => { AG[id][1] = text; AG[id][2] = Date.now(); };
 function drawAgents() {
   const el = $('agents'), now = Date.now();
   if (!el.children.length) el.innerHTML = Object.keys(AG).map(k => `<li data-a="${k}"><i></i><div><b></b><span></span></div></li>`).join('');
   for (const li of el.children) { const a = AG[li.dataset.a]; li.classList.toggle('busy', now - a[2] < 1600); li.querySelector('b').textContent = a[0]; li.querySelector('span').textContent = a[1]; }
 }
-const METERS = [['att', 'Внимание', ''], ['int', 'Интерес', 'gold'], ['smile', 'Улыбка', ''], ['sur', 'Удивление', ''], ['neg', 'Напряжение', 'bad']];
+const METERS = [['att', 'Внимание', ''], ['int', 'Интерес', 'gold']];
 $('meters').innerHTML = METERS.map(([k, n, c]) => `<div class="meter ${c}" data-m="${k}"><span>${n}</span><div class="track"><i></i></div><b>—</b></div>`).join('');
 function meter(k, v) { const m = $('meters').querySelector(`[data-m="${k}"]`); m.querySelector('i').style.width = (v == null ? 0 : Math.round(B.clamp(v) * 100)) + '%'; m.querySelector('b').textContent = pct(v); }
 function toast(text, ms = 4200) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
-const HOW = { exploit: 'по вашему профилю', explore: 'разведка: новое для вас', probe: 'проверяю гипотезу', random: 'контрольный показ: случайная тема', gaze: 'вы посмотрели — показываю', tap: 'вы выбрали' };
+const HOW = { exploit: 'по вашему профилю', explore: 'разведка: новое для вас', probe: 'проверяю гипотезу', random: 'контрольный показ: случайная тема', gaze: 'вы посмотрели — показываю', tap: 'вы выбрали', back: 'вы вернулись к ролику', again: 'вы это уже видели' };
 const label = it => (it.sub ? `${it.title} — ${it.sub}` : it.title);
+const PHONE = matchMedia('(max-width: 900px)');
 
 /* ───────── Куратор: what comes next ───────── */
 function style() { const item = styleCard(rand, profile); prepare(item); return { item, how: 'explore' }; } // a style card with its colours already read
 async function plan(forceTopic) {
-  const queued = [...S.queue, ...S.teasers].map(e => e.item.topic && e.item.topic.id).filter(Boolean);
-  for (let tries = 0; tries < 3; tries++) {
-    const fmt = B.chooseFormat(profile, { rand, sinceStyle: S.sinceStyle });
+  const queued = S.queue.map(e => e.item.topic && e.item.topic.id).filter(Boolean);
+  for (let tries = 0; tries < 4; tries++) {
+    const fmt = forceTopic ? 'video' : B.chooseFormat(profile, { rand, sinceStyle: S.sinceStyle });
     if (!forceTopic && (fmt === 'style' || !pool.online())) { S.sinceStyle = 0; return style(); }
-    const pick = forceTopic ? { topic: forceTopic, how: 'probe' } : B.chooseTopic(catalog.topics, profile, { recent: [...S.recent, ...queued], rand });
-    const item = await pool.take(pick.topic, fmt === 'style' ? 'article' : fmt);
-    if (item && await prepare(item, ctx.faces)) { S.sinceStyle++; return { item, how: pick.how }; }
+    /* a clip is wanted: a topic already known to have none waits for its turn as a photo or an article; the last try takes whatever the topic has */
+    const strict = fmt === 'video' && !forceTopic && tries < 3, withVideo = strict ? catalog.topics.filter(t => !S.noVideo.has(t.id)) : catalog.topics;
+    const pick = forceTopic ? { topic: forceTopic, how: 'probe' } : B.chooseTopic(withVideo.length >= 20 ? withVideo : catalog.topics, profile, { recent: [...S.recent, ...queued], rand });
+    const item = await pool.take(pick.topic, fmt, { strict });
+    if (!item) { if (strict && pool.online()) S.noVideo.add(pick.topic.id); if (forceTopic) break; continue; }
+    if (await prepare(item, ctx.faces)) { S.sinceStyle++; return { item, how: pick.how }; }
     if (forceTopic) break;
   }
   S.sinceStyle = 0; return style(); // the sources are silent: the feed does not stop
@@ -72,9 +78,8 @@ async function fill() {
   if (S.filling) return; S.filling = true;
   try {
     while (S.queue.length < 3) S.queue.push(await plan());
-    while (S.teasers.length < 3) { S.teasers.push(await plan()); drawTeasers(); }
     const n = S.queue[0];
-    if (!pool.online()) agent('curator', `статьи и фото сейчас не отвечают — показываю стиль-карты, попробую снова через ${Math.ceil((pool.coolUntil - Date.now()) / 1000)} с`);
+    if (!pool.online()) agent('curator', `ролики и фото сейчас не отвечают — показываю стиль-карты, попробую снова через ${Math.ceil((pool.coolUntil - Date.now()) / 1000)} с`);
     else if (n) agent('curator', `следующее: «${label(n.item)}» — ${HOW[n.how]}`);
   } finally { S.filling = false; }
 }
@@ -84,48 +89,48 @@ function takeNext() {
   let bi = 0, bs = -1; S.queue.forEach((e, i) => { const s = B.colourFit(profile, e.item.keys) - i * 0.03; if (s > bs) { bs = s; bi = i; } });
   return S.queue.splice(bs > 0.05 ? bi : 0, 1)[0];
 }
-/* the first 5 seconds need eight pictures from eight different fields, ready before the viewer presses the button */
+/* the first 5 seconds need eight pictures from eight different fields, ready before the viewer presses the button:
+   the opening frames of eight clips — the ones that draw the eye then open the feed */
 async function prepareCold() {
   const doms = [...catalog.domains].sort(() => rand() - 0.5).slice(0, 10);
-  await Promise.all(doms.map(async d => { const t = rand.pick(catalog.topics.filter(x => x.domain === d.id)); if (!t) return; const it = await pool.take(t, 'article'); if (it && it.img && await prepare(it) && S.cold.length < 8) S.cold.push({ topic: t, item: it }); }));
+  await Promise.all(doms.map(async d => { const t = rand.pick(catalog.topics.filter(x => x.domain === d.id)); if (!t) return; const it = await pool.take(t, 'video', { quick: true }); if (it && it.img && await prepare(it) && S.cold.length < 8) S.cold.push({ topic: t, item: it }); }));
 }
 
-/* ───────── the card on the stage ───────── */
+/* ───────── the clip on the stage ───────── */
+const tall = el => !!el && el.naturalHeight > el.naturalWidth * 1.15;
 function drawMedia(item) {
   const m = $('media'); m.textContent = '';
-  if (item.format === 'style') { const c = document.createElement('canvas'); c.width = 1280; c.height = 800; item.draw(c); m.append(c); return; }
+  if (item.format === 'style') { const c = document.createElement('canvas'); c.width = 720; c.height = 1280; item.draw(c); m.append(c); return; }
   const pic = cls => { const i = new Image(); if (item.el && item.el.crossOrigin) i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer'; i.alt = ''; i.className = cls; i.src = item.img; return i; };
+  const still = () => pic('fit' + (tall(item.el) ? ' fill' : '')); // a tall picture fills the screen; a wide one is shown whole over its own blurred copy
   if (item.img) m.append(pic('back'));
   if (item.format === 'video' && item.video) {
-    const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, preload: 'auto' }); v.className = 'fit'; if (item.img) v.poster = item.img;
-    v.addEventListener('error', () => { v.remove(); $('btn-sound').hidden = true; if (item.img) m.append(pic('fit')); else if (S.cur && S.cur.item === item) next('broken'); }, { once: true });
-    v.src = item.video; m.append(v); v.play().catch(() => {});
-  } else if (item.img) m.append(pic('fit'));
+    const v = document.createElement('video'); Object.assign(v, { muted: !S.sound, loop: true, autoplay: true, playsInline: true, preload: 'auto' }); v.setAttribute('playsinline', ''); v.className = 'fit' + (item.tall ? ' fill' : ''); if (item.img) v.poster = item.img;
+    /* this browser plays none of the copies: the opening frame stays as a photo — and is counted as a photo */
+    const broken = () => { if (!v.isConnected) return; v.remove(); $('btn-sound').hidden = true; if (!item.img) { if (S.cur && S.cur.item === item) next('broken'); return; } item.format = 'photo'; item.video = null; item.keys = item.keys.map(k => (k === 'format:video' ? 'format:photo' : k)); m.append(still()); if (S.cur && S.cur.item === item) kicker(item); };
+    const list = item.sources && item.sources.length ? item.sources : [{ src: item.video }];
+    list.forEach((s, i) => { const el = document.createElement('source'); el.src = s.src; if (s.type) el.type = s.type; if (i === list.length - 1) el.addEventListener('error', broken, { once: true }); v.append(el); });
+    v.addEventListener('error', broken, { once: true });
+    m.append(v); const p = v.play(); if (p) p.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }); // sound without a touch may be refused: then silently
+  } else if (item.img) m.append(still());
 }
-function show(entry, how) {
+const kicker = item => { $('c-kicker').textContent = [item.topic ? catalog.domain(item.topic.domain).ru : 'Цвет и стиль', FORMAT[item.format]].join(' · '); $('card').dataset.format = item.format; };
+function soundButton() { const b = $('btn-sound'); b.classList.toggle('on', S.sound); b.setAttribute('aria-label', S.sound ? 'Выключить звук' : 'Включить звук'); b.title = S.sound ? 'Звук включён' : 'Звук выключен'; }
+/* dir: 'up' — the clip comes from below (the next one), 'down' — from above (the previous one) */
+function show(entry, how, dir = 'up') {
   const item = entry.item; how = how || entry.how;
   const caps = S.camera ? B.CAP : B.CAP_MANUAL, cap = item.format === 'video' ? Math.min((item.duration || 20) + 0.5, caps.video) : caps[item.format];
-  S.cur = { item, how, exp: new B.Exposure({ camera: S.camera, cap }), started: !S.camera, offer: false, labeled: false, idle: false, cap, pick: !!entry.pick };
+  S.cur = { entry, item, how, exp: new B.Exposure({ camera: S.camera, cap }), started: !S.camera, offer: false, labeled: false, idle: false, cap, product: item.topic ? rand.pick(item.topic.offers) : null, gz: 0, judged: false };
   drawMedia(item);
-  const card = $('card'); card.hidden = false; card.classList.remove('open', 'in'); void card.offsetWidth; card.classList.add('in'); card.dataset.format = item.format; card.dataset.how = how; card.dataset.id = item.id;
-  $('c-kicker').textContent = [item.topic ? catalog.domain(item.topic.domain).ru : 'Цвет и стиль', FORMAT[item.format]].join(' · ');
+  const card = $('card'); card.hidden = false; card.style.transform = ''; card.classList.remove('open', 'settle', 'from-below', 'from-above'); void card.offsetWidth; card.classList.add(dir === 'down' ? 'from-above' : 'from-below'); card.dataset.how = how; card.dataset.id = item.id;
+  kicker(item);
   $('c-how').textContent = HOW[how] || ''; $('c-title').textContent = item.title; $('c-text').textContent = item.text || item.sub || '';
   const a = $('c-src'); a.textContent = [item.sub && item.text ? item.sub : null, item.credit].filter(Boolean).join(' · ') + (item.url ? ' ↗' : ''); if (item.url) a.href = item.url; else a.removeAttribute('href');
-  $('offer').hidden = true; $('heat').style.width = '0%'; $('fix-score').textContent = '—';
-  $('btn-more').hidden = !(item.full && item.full.length > (item.text || '').length + 40); $('btn-sound').hidden = !(item.format === 'video' && item.video); $('btn-sound').textContent = 'Включить звук';
+  $('offer').hidden = true; $('pin').hidden = true; $('pin').style.setProperty('--gz', 0); $('heat').style.width = '0%'; $('fix-score').textContent = '—';
+  $('btn-more').hidden = !(item.full && item.full.length > (item.text || '').length + 40); $('btn-sound').hidden = !(item.format === 'video' && item.video); soundButton();
+  $('btn-prev').disabled = S.pos <= 0;
   if (item.topic) { S.recent.push(item.topic.id); if (S.recent.length > 14) S.recent.shift(); }
   S.live = 0;
-}
-function drawTeasers() {
-  const box = $('teasers'); box.textContent = '';
-  S.teasers.forEach((e, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'teaser'; b.dataset.i = i; e.gz = e.gz || 0;
-    if (e.item.format === 'style') { const c = document.createElement('canvas'); c.width = 320; c.height = 200; e.item.draw(c); b.append(c); }
-    else if (e.item.img) { const im = new Image(); if (e.item.el && e.item.el.crossOrigin) im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.alt = ''; im.src = e.item.img; b.append(im); }
-    const s = document.createElement('span'); s.textContent = e.item.title; b.append(s);
-    b.addEventListener('click', () => pickTeaser(S.teasers.indexOf(e), 'tap'));
-    e.node = b; box.append(b);
-  });
 }
 
 /* ───────── Аналитик: the end of one showing ───────── */
@@ -133,18 +138,20 @@ function finish(reason) {
   const c = S.cur; if (!c) return; S.cur = null;
   const e = c.exp, it = c.item; e.endedBy = reason; if (reason === 'skip') e.skipped = true;
   if (S.trig) { const w = S.trig, d = e.dur - w.d0; w.tr.held = d >= 1 ? (S.camera ? (e.attT - w.a0) / d >= 0.6 : true) : null; S.trig = null; }
-  /* a choice «by the glance» that the viewer then did not look at was a false alarm; two in a row switch the choosing off */
-  if (c.pick && reason !== 'camoff') { S.badPicks = e.attT < 1.5 ? S.badPicks + 1 : 0; if (S.badPicks >= 2) zonesOff(); }
+  if (reason !== 'camoff') judge(c, reason === 'skip' && performance.now() - S.offerAt < 1500);
   e.trim(); const f = e.features(baseline);
   /* a showing the viewer never looked at says nothing about the material */
-  if (reason === 'camoff' || !c.started || c.idle || e.dur < 0.8 || (S.camera && (f.conf < 0.12 || e.attT < 0.6))) { agent('mind', 'показ не засчитан: на материал не смотрели'); return; }
+  if (reason === 'camoff' || !c.started || c.idle || e.dur < 0.8 || (S.camera && (f.conf < 0.12 || e.attT < 0.6))) { agent('mind', 'показ не засчитан: на ролик не смотрели'); return; }
   const interest = scorer.interest(f), how = c.how === 'tap' ? 'gaze' : c.how, col = it.keys.filter(k => /^(hue|tone|sat|temp):/.test(k));
   profile.record(it.keys.filter(k => !col.includes(k)), f, interest, { how });
   profile.record(col, f, B.colourValue(profile, it.topic ? `domain:${it.topic.domain}` : 'format:style', interest), { how, count: false }); // colour: with the subject's effect taken out
   habits.record(e, interest, it.format);
   /* learning this person's habits: what the face did before they stayed to the end, and before they left early */
   if (S.camera) { if (reason === 'max' && f.attn >= 0.85) scorer.tune(f, true); else if (['skip', 'away', 'bored'].includes(reason) && f.part < 0.4) scorer.tune(f, false); }
-  ctx.journal.unshift({ t: Date.now(), id: it.id, title: label(it), topic: it.topic ? it.topic.id : null, format: it.format, how: c.how, interest: +interest.toFixed(3), attn: f.attn == null ? null : +f.attn.toFixed(2), smile: f.smile == null ? null : +f.smile.toFixed(2), neg: f.neg == null ? null : +f.neg.toFixed(2), dur: +e.dur.toFixed(1), part: +f.part.toFixed(2), end: reason, keys: it.keys });
+  const r2 = v => (v == null ? null : +v.toFixed(2));
+  ctx.journal.unshift({ t: Date.now(), id: it.id, title: label(it), topic: it.topic ? it.topic.id : null, format: it.format, how: c.how, interest: +interest.toFixed(3), attn: r2(f.attn), smile: r2(f.smile), neg: r2(f.neg), dur: +e.dur.toFixed(1), part: +f.part.toFixed(2), end: reason,
+    /* what the face did on this showing — every sign, for «как отвечает ваше лицо» */
+    face: f.attn == null ? null : Object.fromEntries(['smile', ...B.XF].map(k => [k, r2(f[k]) || 0])), keys: it.keys });
   if (ctx.journal.length > 400) ctx.journal.length = 400;
   if (it.topic && interest >= 0.45) { const b = ctx.best[it.topic.id] || (ctx.best[it.topic.id] = []); if (!b.some(x => x.id === it.id)) { b.push({ id: it.id, title: it.title, sub: it.sub || null, text: it.text, img: it.img || null, url: it.url || null, credit: it.credit, format: it.format, interest: +interest.toFixed(2) }); b.sort((x, y) => y.interest - x.interest); b.length = Math.min(b.length, 3); } }
   S.views++;
@@ -153,11 +160,28 @@ function finish(reason) {
   if (S.views % 3 === 0 || S.views === 1) rebuildPage();
   saveSoon();
 }
-function zonesOff() { if (S.gazeQ !== 'fine') return; S.gazeQ = 'rough'; toast('Выбор взглядом отключён: он дважды сработал, когда вы на тизер не смотрели. Точности камеры для этого не хватает — выбирайте нажатием.', 8000); agent('eye', 'зоны взгляда отключены: ложные срабатывания'); }
+/* a product opened «by the glance» that the viewer then did not look at (or shut at once) was a false alarm; two in a row switch it off */
+function judge(c, shut) {
+  if (!c.tr || c.tr.kind !== 'gaze' || c.judged) return; c.judged = true;
+  S.badPicks = shut || !(c.tr.looked || c.tr.tapped) ? S.badPicks + 1 : 0; if (S.badPicks >= 2) zonesOff();
+}
+function zonesOff() { if (S.gazeQ !== 'fine') return; S.gazeQ = 'rough'; toast('Показ товара по взгляду отключён: он дважды сработал, когда вы на товар не смотрели. Точности камеры для этого не хватает — открывайте товар нажатием.', 8000); agent('eye', 'зоны взгляда отключены: ложные срабатывания'); }
+/* The feed keeps what was shown: a swipe down goes back through it, a swipe up — forward again and then on to new clips.
+   When the feed turns the page itself (the clip ended, the eyes left), it always brings a new one. */
 function next(reason) {
   if (S.mode !== 'feed') return;
   finish(reason);
-  show(takeNext()); fill();
+  if (reason === 'skip' && S.pos < S.hist.length - 1) { S.pos++; show(S.hist[S.pos], 'again', 'up'); return; }
+  const e = takeNext(); S.hist.push(e); if (S.hist.length > 40) S.hist.shift(); S.pos = S.hist.length - 1;
+  show(e, null, 'up'); fill();
+}
+function prev() {
+  if (S.mode !== 'feed') return;
+  if (S.pos <= 0) { settle(); toast('Это первый ролик — раньше ничего не было.', 2200); return; }
+  finish('skip'); S.pos--; const e = S.hist[S.pos];
+  /* coming back to a clip is the viewer's own choice — without a camera it is one of the few signs there are; with one the face speaks for itself */
+  if (!S.camera) profile.hint(e.item.keys.filter(k => /^(topic|domain|mood|who):/.test(k)), 0.8, 0.5);
+  show(e, 'back', 'down');
 }
 function think() {
   const el = $('think'), sg = B.signal(profile);
@@ -177,33 +201,26 @@ function rebuildPage() {
   /* fresh materials for what the viewer has not seen yet but should like */
   for (const t of [...p.found.map(s => catalog.topic(s.key.split(':')[1])), ...p.next.map(x => x.topic)].filter(Boolean).slice(0, 4)) {
     if (ctx.page.extra[t.id] || !pool.online()) continue; ctx.page.extra[t.id] = 'loading';
-    pool.take(t, p.format && p.format !== 'style' ? p.format : 'article').then(async it => { ctx.page.extra[t.id] = it && await prepare(it) ? it : null; if (S.tab === 'page') renderPage($('view-page'), ctx); });
+    pool.take(t, p.format && p.format !== 'style' ? p.format : 'article', { quick: true }).then(async it => { ctx.page.extra[t.id] = it && await prepare(it) ? it : null; if (S.tab === 'page') renderPage($('view-page'), ctx); });
   }
   agent('builder', `страница пересобрана по ${B.plural(profile.total, 'показу', 'показам', 'показам')}: главный блок «${catalog.label(p.hero.key)}», ещё блоков: ${p.sections.length + p.found.length + p.next.length}`);
   if (S.tab === 'page') renderPage($('view-page'), ctx);
 }
 
-/* ───────── triggers: the glance asked for it — show it ───────── */
+/* ───────── triggers: the glance asked for it — show it ─────────
+   Every clip with a subject carries a product pin (as shops do in Reels). The product opens when the glance rests on the pin for
+   a second, when the interest in the clip crosses the threshold, or when the viewer taps the pin. */
+const WHY = { gaze: t => `Триггер: взгляд задержался на товаре к «${t.ru}»`, interest: t => `Триггер: интерес к «${t.ru}» выше порога`, tap: t => `Вы открыли товар к «${t.ru}»` };
 function offer(kind) {
   const c = S.cur; if (!c || c.offer || !c.item.topic) return; c.offer = true;
-  const t = c.item.topic, name = rand.pick(t.offers);
-  $('offer-why').textContent = kind === 'gaze' ? `Триггер: взгляд задержался на «${t.ru}»` : `Триггер: интерес к «${t.ru}» выше порога`;
-  $('offer-name').textContent = name; $('offer').hidden = false; $('offer').dataset.kind = kind; $('offer-yes').hidden = false;
+  const t = c.item.topic, name = c.product || rand.pick(t.offers);
+  $('offer-why').textContent = WHY[kind](t);
+  $('offer-name').textContent = name; $('offer').hidden = false; $('offer').dataset.kind = kind; $('offer-yes').hidden = false; $('pin').hidden = true;
   const om = $('offer-media'); om.hidden = true; om.textContent = '';
-  if (c.item.format !== 'video' && pool.online()) pool.take(t, 'video').then(v => { if (!v || !S.cur || S.cur !== c) return; if (v.format === 'video') { const el = document.createElement('video'); Object.assign(el, { muted: true, loop: true, autoplay: true, playsInline: true }); if (v.img) el.poster = v.img; el.src = v.video; om.append(el); el.play().catch(() => {}); om.hidden = false; } });
-  const tr = { t: Date.now(), kind, topic: t.id, offer: name, held: null, looked: false, tapped: false }; ctx.triggers.unshift(tr); S.trig = { tr, d0: c.exp.dur, a0: c.exp.attT }; c.tr = tr; c.look = 0; S.offerAt = performance.now();
-  agent('curator', `триггер (${kind === 'gaze' ? 'взгляд' : 'интерес'}): показал предложение «${name}»`); saveSoon();
-}
-function pickTeaser(i, by) {
-  const e = S.teasers[i]; if (!e || S.mode !== 'feed') return; S.teasers.splice(i, 1);
-  if (e.node) e.node.classList.add('hit');
-  /* a glance resting on a teaser is itself a sign of interest; a tap is a button — with a camera on, buttons are not counted */
-  if (by === 'gaze' || !S.camera) profile.hint(e.item.keys.filter(k => /^(topic|domain|mood|who):/.test(k)), 0.8, 0.5);
-  /* the previous choice «by the glance» was not looked at either: the gaze is off, not the viewer's wishes — stop choosing by it */
-  if (by === 'gaze' && S.cur && S.cur.pick && S.cur.exp.attT < 1.5 && S.badPicks >= 1) { S.teasers.splice(i, 0, e); e.gz = 0; S.badPicks = 2; zonesOff(); return; }
-  e.pick = by === 'gaze'; finish('teaser'); show(e, by); if (by === 'gaze') offer('gaze');
-  S.gazeLock = performance.now() + 1500; for (const x of S.teasers) x.gz = 0; // the eyes need a moment to leave the place where the teaser was
-  drawTeasers(); fill();
+  if (c.item.format !== 'video' && pool.online()) pool.take(t, 'video', { strict: true, quick: true }).then(v => { if (!v || !S.cur || S.cur !== c || v.format !== 'video') return; const el = document.createElement('video'); Object.assign(el, { muted: true, loop: true, autoplay: true, playsInline: true }); el.setAttribute('playsinline', ''); if (v.img) el.poster = v.img; for (const s of v.sources || [{ src: v.video }]) { const so = document.createElement('source'); so.src = s.src; if (s.type) so.type = s.type; el.append(so); } om.append(el); el.play().catch(() => {}); om.hidden = false; });
+  /* a product the viewer opened with their own hand was certainly looked at */
+  const tr = { t: Date.now(), kind, topic: t.id, offer: name, held: null, looked: kind === 'tap', tapped: false }; ctx.triggers.unshift(tr); S.trig = { tr, d0: c.exp.dur, a0: c.exp.attT }; c.tr = tr; c.look = 0; S.offerAt = performance.now();
+  agent('curator', `триггер (${{ gaze: 'взгляд', interest: 'интерес', tap: 'нажатие' }[kind]}): показал предложение «${name}»`); saveSoon();
 }
 
 /* ───────── the loop: ten times a second ───────── */
@@ -238,14 +255,19 @@ function tick() {
     }
     const c = S.cur;
     if (c && !S.paused) {
-      /* where the glance is, when the gaze is precise enough: on the material, on the teasers, or on Argus's own panel and buttons.
-         Reading the panel is neither interest in the material nor loss of it — the material's clock simply waits.
-         The teaser zone starts the deeper below the material, the less precise the gaze is: a false «you looked» is worse than a missed one */
-      const fine = S.gazeQ === 'fine' && S.pt; let zone = null;
-      if (fine) { const p = S.pt, card = $('card').getBoundingClientRect(), strip = $('teasers').getBoundingClientRect(), live = $('live').getBoundingClientRect(), H = innerHeight, pad = B.clamp((S.gazeErr || 0.1) * 0.6, 0.02, 0.09);
-        zone = inRect(p, live, 0) || p.y < card.top / H ? 'panel' : p.y > strip.top / H + pad ? (p.y < strip.bottom / H + 0.04 ? 'teasers' : 'panel') : inRect(p, card, 0.1) ? 'card' : 'away'; }
-      const onCard = fine ? zone === 'card' : null, reading = zone === 'panel';
-      if (!c.started && B.attending(s, baseline, onCard)) c.started = true; // the clock of a material starts at the first look
+      /* where the glance is, when the gaze is precise enough: on the clip, on its product pin, or on Argus's own panel and bars.
+         Reading the panel is neither interest in the clip nor loss of it — the clip's clock simply waits.
+         The pin's zone reaches only down and sideways from the pin (the caption is above it), and the wider, the less precise the gaze */
+      const fine = S.gazeQ === 'fine' && S.pt, pinEl = $('pin'); let zone = null;
+      if (fine) {
+        const p = S.pt, W = innerWidth, H = innerHeight, card = $('card').getBoundingClientRect(), pad = B.clamp((S.gazeErr || 0.1) * 0.6, 0.02, 0.09);
+        const liveOn = !PHONE.matches || $('live').classList.contains('open'), pr = !pinEl.hidden && pinEl.getBoundingClientRect();
+        zone = (liveOn && inRect(p, $('live').getBoundingClientRect(), 0)) || p.y < card.top / H - 0.02 || (card.bottom < H - 30 && p.y > card.bottom / H + 0.02 && p.y <= 1.02) ? 'panel'
+          : pr && p.x >= pr.left / W - pad && p.x <= pr.right / W + pad && p.y >= pr.top / H - pad * 0.3 && p.y <= card.bottom / H + pad ? 'pin'
+          : inRect(p, card, 0.1) ? 'card' : 'away';
+      }
+      const onCard = fine ? zone === 'card' || zone === 'pin' : null, reading = zone === 'panel';
+      if (!c.started && B.attending(s, baseline, onCard)) c.started = true; // the clock of a clip starts at the first look
       if (reading) S.att += (0 - S.att) * 0.25;
       else if (c.started) {
         const idleNow = !S.camera && now - S.lastAct > 30000; // without a camera a viewer who has not touched anything for half a minute may be gone
@@ -253,37 +275,56 @@ function tick() {
         const att = c.exp.add(s, dt, baseline, { onCard, hover: S.hover });
         S.att += ((S.camera ? (att ? 1 : 0) : S.hover ? 1 : 0.5) - S.att) * 0.25;
         const f = c.exp.features(baseline); if (c.exp.dur > 0.7) S.live = scorer.live(f);
-        $('heat').style.width = Math.round(S.live * 100) + '%'; $('fix-score').textContent = c.exp.dur > 0.7 ? pct(S.live) : '—';
+        /* the bar on top and the number are the reading of the face: without a camera there is nothing to show */
+        $('heat').style.width = S.camera ? Math.round(S.live * 100) + '%' : '0%'; $('fix-score').textContent = c.exp.dur > 0.7 ? pct(S.live) : '—';
+        /* the product pin comes to a clip the viewer has been watching for a moment */
+        if (c.product && !c.offer && pinEl.hidden && c.exp.dur >= 2.5) { $('pin-name').textContent = c.product; pinEl.hidden = false; c.gz = 0; S.gazeLock = now + 600; }
         if (!c.offer && c.item.topic && c.exp.dur >= 4 && S.live >= 0.72 && now - S.offerAt > 15000) offer('interest'); // not more often than once in 15 seconds
         if (S.trig && c.exp.dur - S.trig.d0 >= 3) { const w = S.trig; w.tr.held = S.camera ? (c.exp.attT - w.a0) / (c.exp.dur - w.d0) >= 0.6 : true; S.trig = null; }
         /* did the eyes go to the offered product itself */
         if (c.tr && fine && !$('offer').hidden && inRect(S.pt, $('offer').getBoundingClientRect(), 0.02)) { c.look += dt; if (c.look >= 0.6) c.tr.looked = true; }
+        if (c.tr && !c.judged && now - S.offerAt > 4000) judge(c, false);
         /* with a camera the feed turns its own pages; without one the viewer does — otherwise an empty room would «watch» */
-        if (S.camera && ctx.settings.auto) {
+        if (S.camera && ctx.settings.auto && !drag) {
           if (c.exp.dur >= c.cap) next('max');
           else if (c.exp.dur >= 2.2) { if (c.exp.awayRun() >= 1.3) next('away'); else if (c.exp.dur >= 5 && S.live < 0.22) next('bored'); }
         }
       } else S.att += (0 - S.att) * 0.25;
-      /* a glance resting on a teaser charges it; a full second switches the feed to it */
-      if (fine && S.cur && now > S.gazeLock) {
-        let near = null, nd = 1; if (zone === 'teasers') for (const e of S.teasers) { if (!e.node) continue; const r = e.node.getBoundingClientRect(), d = Math.abs(S.pt.x - (r.left + r.width / 2) / innerWidth); if (d < nd && d < r.width / innerWidth * 0.75) { nd = d; near = e; } }
-        for (const e of S.teasers) { if (!e.node) continue; e.gz = e === near ? e.gz + dt : Math.max(0, e.gz - dt * 0.8); e.node.style.setProperty('--gz', Math.min(1, e.gz).toFixed(2)); }
-        if (near && near.gz >= 1) { near.gz = 0; pickTeaser(S.teasers.indexOf(near), 'gaze'); }
-      } else if (!fine) for (const e of S.teasers) if (e.node && e.gz) { e.gz = 0; e.node.style.setProperty('--gz', 0); }
+      /* a glance resting on the pin charges it; a full second opens the product */
+      if (S.cur === c && !pinEl.hidden) {
+        c.gz = fine && now > S.gazeLock ? (zone === 'pin' ? c.gz + dt : Math.max(0, c.gz - dt * 0.8)) : 0;
+        pinEl.style.setProperty('--gz', Math.min(1, c.gz).toFixed(2));
+        if (c.gz >= 1) { c.gz = 0; offer('gaze'); }
+      }
     }
   }
 }
+/* the face by zones and the expressions it adds up to — what the camera reads right now */
+function drawFace(s, cam) {
+  const zs = $('zones'), fs = $('faces');
+  if (!cam || !baseline.ready()) {
+    const why = S.camera ? 'Появится, когда камера увидит лицо.' : S.mode === 'welcome' ? 'Появится, когда камера увидит лицо.' : 'Камера выключена: мимика не читается.';
+    if (zs.dataset.on !== why) { zs.dataset.on = why; zs.innerHTML = '<p class="empty"></p>'; zs.firstChild.textContent = why; fs.innerHTML = '<span class="empty">—</span>'; }
+    return;
+  }
+  const list = B.zones(s, baseline);
+  if (zs.dataset.on !== 'face') { zs.dataset.on = 'face'; zs.innerHTML = list.map(z => `<div class="zone" data-z="${z.id}"><span>${z.ru}</span><div class="what"><div class="track"><i></i></div><span></span></div></div>`).join(''); }
+  for (const z of list) { const el = zs.querySelector(`[data-z="${z.id}"]`); el.querySelector('i').style.width = Math.round(z.v * 100) + '%'; el.querySelector('.what span').textContent = z.text; }
+  const e = B.expressions(s, baseline), c = S.cur, on = Object.entries(e).filter(([k, v]) => k !== 'tilt' && v >= 0.2).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${B.FACE_RU[k]} ${Math.round(v * 100)}`);
+  if (c && c.exp.nods) on.push(`кивок ×${c.exp.nods}`); if (c && c.exp.shakes) on.push(`покачивание головой ×${c.exp.shakes}`); if (c && c.exp.yawns) on.push('зевок');
+  const text = (on.length ? on : ['спокойное лицо']).join('|');
+  if (fs.dataset.t !== text) { fs.dataset.t = text; fs.textContent = ''; for (const t of text.split('|')) { const sp = document.createElement('span'); sp.className = 'tag'; sp.textContent = t; fs.append(sp); } }
+}
 function panel() {
   const s = S.sample, cam = S.camera && s && s.present && performance.now() - s.t < 600;
-  meter('att', S.mode === 'feed' && (S.camera || S.cur) ? S.att : null); meter('int', S.cur && S.cur.exp.dur > 0.7 ? S.live : null);
-  meter('smile', cam && baseline.ready() ? baseline.rel(s, 'smile') : null);
-  meter('sur', cam && baseline.ready() ? Math.max(baseline.rel(s, 'browUp', 0.5), baseline.rel(s, 'eyeWide', 0.45)) : null);
-  meter('neg', cam && baseline.ready() ? Math.max(baseline.rel(s, 'browDown', 0.5), baseline.rel(s, 'frown', 0.45), baseline.rel(s, 'sneer', 0.45)) : null);
+  meter('att', S.mode === 'feed' && (S.camera || S.cur) ? S.att : null); meter('int', S.camera && S.cur && S.cur.exp.dur > 0.7 ? S.live : null);
+  drawFace(s, cam);
   const chip = $('chip-cam'), tog = $('btn-cam-toggle');
   if (!S.camera) { chip.textContent = S.mode === 'welcome' ? 'камера выключена' : 'без камеры: только поведение'; chip.className = 'chip'; }
   else { chip.textContent = cam ? `лицо в кадре · взгляд: ${{ fine: 'по зонам', rough: 'грубо', none: 'общее внимание' }[S.gazeQ]}` : 'лица нет в кадре'; chip.className = 'chip ' + (cam ? 'on' : 'warn'); }
   tog.hidden = S.mode !== 'feed' || SIM; tog.textContent = S.camera ? 'Выключить камеру' : 'Включить камеру';
-  $('hint-nocam').hidden = S.camera || S.mode !== 'feed'; $('fix-yes').hidden = $('fix-no').hidden = !S.camera; // corrections teach the reading of the face: without a camera there is nothing to correct
+  /* corrections teach the reading of the face: without a camera there is nothing to correct — a hint how to turn the pages stands there instead */
+  $('fix-box').hidden = !S.camera; $('hint-nocam').hidden = S.camera || S.views >= 3; $('fix').hidden = $('fix-box').hidden && $('hint-nocam').hidden;
   if (S.camera && sense) agent('eye', cam ? `лицо в кадре · ${B.plural(Math.round(sense.fps || 0), 'кадр', 'кадра', 'кадров')} в секунду · голова ${Math.round(s.yaw - baseline.m.yaw)}°/${Math.round(s.pitch - baseline.m.pitch)}°${S.gazeErr != null && S.gazeQ !== 'none' ? ' · взгляд ±' + Math.round(S.gazeErr * 100) + '% экрана' : ''}${scorer.lessons ? ' · чтение мимики подстроено по ' + B.plural(scorer.lessons, 'вашему действию', 'вашим действиям', 'вашим действиям') : ''}` : 'лица нет в кадре');
   drawAgents();
   const ov = $('cam-ov'), box = $('cam-box'); box.hidden = !(S.camera && ctx.settings.showCam && !SIM); $('live').classList.toggle('with-cam', !box.hidden); $('cam-note').hidden = box.hidden;
@@ -325,7 +366,7 @@ async function calibrate() {
   text.textContent = 'Ищу лицо: сядьте напротив камеры';
   for (let i = 0; i < 80 && !(S.sample && S.sample.present); i++) await wait(100);
   if (!(S.sample && S.sample.present)) { text.textContent = 'Лица не видно — добавьте света или подвиньтесь. Начну без зон взгляда.'; S.gazeQ = 'none'; await wait(2200); return; }
-  text.textContent = 'Смотрите на точку глазами, голову не поворачивайте'; dot.hidden = false;
+  text.textContent = 'Смотрите на точку глазами, голову не поворачивайте, лицо спокойное'; dot.hidden = false;
   const samples = [], pts = [[0.5, 0.5], [0.08, 0.12], [0.92, 0.12], [0.92, 0.88], [0.08, 0.88]];
   for (let g = 0; g < pts.length; g++) {
     dot.style.left = pts[g][0] * 100 + '%'; dot.style.top = pts[g][1] * 100 + '%'; await wait(500);
@@ -334,12 +375,12 @@ async function calibrate() {
   }
   dot.hidden = true;
   const m = B.fitGaze(samples); S.gazeErr = m ? m.err : null; S.gazeQ = !m ? 'none' : m.err < 0.12 ? 'fine' : m.err < 0.34 ? 'rough' : 'none'; S.gaze = S.gazeQ === 'none' ? null : m; S.badPicks = 0;
-  text.textContent = S.gazeQ === 'fine' ? `Взгляд откалиброван: точность около ±${Math.round(m.err * 100)}% экрана. Выбор взглядом включён.` : S.gazeQ === 'rough' ? `Взгляд читается грубо (±${Math.round(m.err * 100)}% экрана): слежу за общим вниманием, выбор взглядом выключен.` : 'Направление взгляда на этом устройстве читается плохо: работаю по вниманию и мимике.';
+  text.textContent = S.gazeQ === 'fine' ? `Взгляд откалиброван: точность около ±${Math.round(m.err * 100)}% экрана. Показ товара по взгляду включён.` : S.gazeQ === 'rough' ? `Взгляд читается грубо (±${Math.round(m.err * 100)}% экрана): слежу за общим вниманием и мимикой, товар открывается нажатием.` : 'Направление взгляда на этом устройстве читается плохо: работаю по вниманию и мимике.';
   await wait(1700);
 }
 async function cold() {
   for (let i = 0; i < 30 && S.cold.length < 8 && pool.online(); i++) await wait(100); // give the pictures a moment
-  if (S.cold.length < 4) { S.hypo = { top: [], signal: false }; toast('Первые 5 секунд пропущены: картинки для них не загрузились. Начинаю с широкой разведки.', 5000); return; }
+  if (S.cold.length < 4) { S.hypo = { top: [], signal: false }; toast('Первые 5 секунд пропущены: кадры для них не загрузились. Начинаю с широкой разведки.', 5000); return; }
   S.mode = 'cold'; over('cold');
   const byGaze = S.camera && S.gazeQ !== 'none';
   $('cold-text').textContent = byGaze ? 'Просто смотрите — что притягивает взгляд?' : 'Наведите указатель или нажмите на то, что цепляет.';
@@ -354,18 +395,19 @@ async function cold() {
   S.coldRun = null;
   const total = all.reduce((a, t) => a + t.dwell, 0);
   S.hypo = B.coldStart(profile, all.map(t => ({ topic: t.topic, share: total > 0.4 ? t.dwell / total : 0 })), catalog); S.hypo.source = src;
-  /* the tiles that drew the eye open the feed: they are already loaded */
+  /* the clips whose opening frames drew the eye open the feed: they are already loaded */
   const ranked = [...all].sort((a, b) => b.dwell - a.dwell);
-  S.queue = (S.hypo.signal ? ranked.slice(0, 2).filter(t => t.dwell > 0) : []).map(t => ({ item: t.item, how: src === 'gaze' ? 'gaze' : 'tap' }));
+  S.queue.unshift(...(S.hypo.signal ? ranked.slice(0, 2).filter(t => t.dwell > 0) : []).map(t => ({ item: t.item, how: src === 'gaze' ? 'gaze' : 'tap' })));
   toast(S.hypo.signal && S.hypo.top.length ? `Первая гипотеза за 5 секунд: вас тянет к «${S.hypo.top.map(t => t.domain.ru).join('» и «')}». Уверенность низкая — проверяю.` : 'За 5 секунд сигнала не хватило — начинаю с широкой разведки.', 6000);
   agent('mind', S.hypo.signal ? `первые 5 секунд: ${S.hypo.top.map(t => t.domain.ru + ' ' + pct(t.share) + '%').join(', ') || 'взгляд не задержался'} (${src === 'gaze' ? 'по взгляду и мимике' : 'по указателю'})` : 'первые 5 секунд: сигнала нет');
 }
 /* a viewer who only watches does not touch the screen: ask the device not to dim it (it may refuse — then nothing changes) */
 const stayAwake = () => { if (navigator.wakeLock && !document.hidden && S.mode === 'feed') navigator.wakeLock.request('screen').catch(() => {}); };
+const first = () => { const e = takeNext(); S.hist.push(e); if (S.hist.length > 40) S.hist.shift(); S.pos = S.hist.length - 1; show(e, null, 'up'); fill(); };
 function startFeed() {
   S.mode = 'feed'; over(null); habits.startSession(); S.lastTick = S.lastAct = performance.now(); S.noAtt = 0; stayAwake();
-  for (const id of ['teasers', 'controls', 'btn-pause']) $(id).hidden = false;
-  think(); show(takeNext()); fill(); if (profile.total >= 3) rebuildPage(); saveSoon();
+  $('btn-pause').hidden = false;
+  think(); first(); if (profile.total >= 3) rebuildPage(); saveSoon();
 }
 /* the camera can be switched off at any moment: the stream is released, the feed goes on by behaviour alone */
 async function toggleCamera() {
@@ -373,52 +415,85 @@ async function toggleCamera() {
   if (S.camera) {
     finish('camoff'); if (sense) sense.stop(); sense = null; ctx.faces = null; Object.assign(S, { camera: false, gaze: null, gazeQ: 'none', gazeErr: null, pt: null, sample: null, noAtt: 0 });
     if (S.paused && S.pauseWhy === 'absent') resume();
-    agent('eye', 'камера выключена'); toast('Камера выключена: поток остановлен. Дальше — только время просмотра и нажатия, листайте сами.', 5000); show(takeNext()); fill(); return;
+    agent('eye', 'камера выключена'); toast('Камера выключена: поток остановлен. Дальше — только время просмотра и свайпы, листайте сами.', 5000); first(); return;
   }
   S.busy = true; finish('camoff'); $('card').hidden = true;
   const err = await startCamera();
   if (err) { over(null); toast(err, 8000); } else { await calibrate(); over(null); }
-  S.mode = 'feed'; S.busy = false; S.noAtt = 0; S.lastTick = performance.now(); show(takeNext()); fill();
+  S.mode = 'feed'; S.busy = false; S.noAtt = 0; S.lastTick = performance.now(); first();
 }
 
 /* ───────── controls ───────── */
 $('btn-cam').addEventListener('click', () => begin(true));
 $('btn-nocam').addEventListener('click', () => begin(false));
 $('btn-next').addEventListener('click', () => next('skip'));
+$('btn-prev').addEventListener('click', prev);
 $('btn-more').addEventListener('click', () => { const c = S.cur; if (!c) return; c.exp.expanded = true; $('c-text').textContent = c.item.full || c.item.text; $('card').classList.add('open'); $('btn-more').hidden = true; });
-$('btn-sound').addEventListener('click', () => { const v = document.querySelector('#media video'); if (!v) return; v.muted = !v.muted; $('btn-sound').textContent = v.muted ? 'Включить звук' : 'Выключить звук'; });
+/* sound is the viewer's choice and stays for the following clips, as in any feed of clips */
+$('btn-sound').addEventListener('click', () => { S.sound = !S.sound; const v = document.querySelector('#media video'); if (v) { v.muted = !S.sound; if (S.sound) v.play().catch(() => {}); } soundButton(); });
+$('pin').addEventListener('click', () => offer('tap'));
+$('btn-face').addEventListener('click', () => $('live').classList.toggle('open'));
+$('live-x').addEventListener('click', () => $('live').classList.remove('open'));
 $('btn-pause').addEventListener('click', () => (S.paused ? resume() : pause('user')));
 $('btn-resume').addEventListener('click', resume);
+$('over-pause').addEventListener('click', e => { if (e.target.closest('button')) return; if (S.pauseWhy === 'user') resume(); });
 $('btn-cam-toggle').addEventListener('click', toggleCamera);
-$('offer-x').addEventListener('click', () => ($('offer').hidden = true));
+$('offer-x').addEventListener('click', () => { const c = S.cur; if (c) judge(c, performance.now() - S.offerAt < 1500); $('offer').hidden = true; });
 $('offer-yes').addEventListener('click', () => { const c = S.cur; if (c && c.tr) { c.tr.tapped = true; saveSoon(); } $('offer-yes').hidden = true; toast('Записал: это вам интересно как покупка.', 2600); });
 /* «верно» / «мимо»: the viewer corrects Argus, Argus adjusts how much each sign weighs — for this person */
-const fix = right => { const c = S.cur; if (!c || c.labeled || c.exp.dur < 1 || !S.camera) return toast(S.camera ? 'Чуть позже: по этому материалу ещё мало данных.' : 'Поправки учат чтение лица — включите камеру.', 2600); c.labeled = true; const f = c.exp.features(baseline), p = scorer.live(f) >= 0.5; scorer.learn(f, right ? p : !p); toast(right ? 'Учёл: чтение было верным.' : 'Учёл: подстраиваю веса под вас.', 2200); saveSoon(); };
+const fix = right => { const c = S.cur; if (!c || c.labeled || c.exp.dur < 1 || !S.camera) return toast(S.camera ? 'Чуть позже: по этому ролику ещё мало данных.' : 'Поправки учат чтение лица — включите камеру.', 2600); c.labeled = true; const f = c.exp.features(baseline), p = scorer.live(f) >= 0.5; scorer.learn(f, right ? p : !p); toast(right ? 'Учёл: чтение было верным.' : 'Учёл: подстраиваю веса под вас.', 2200); saveSoon(); };
 $('fix-yes').addEventListener('click', () => fix(true)); $('fix-no').addEventListener('click', () => fix(false));
-document.addEventListener('keydown', e => { S.lastAct = performance.now(); if (S.mode !== 'feed' || S.tab !== 'feed' || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') next('skip'); else if (e.key === ' ') { e.preventDefault(); S.paused ? resume() : pause('user'); } });
-/* the viewer came back to a material that was left open: its clock starts again */
+const feedOn = () => S.mode === 'feed' && S.tab === 'feed' && !S.busy;
+document.addEventListener('keydown', e => {
+  S.lastAct = performance.now(); if (!feedOn() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === ' ') { e.preventDefault(); S.paused ? resume() : pause('user'); return; }
+  if (S.paused) return;
+  if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); next('skip'); } else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+});
+/* the viewer came back to a clip that was left open: its clock starts again */
 const active = () => { const c = S.cur; if (c && c.idle) { c.idle = false; c.exp = new B.Exposure({ camera: S.camera, cap: c.cap }); } S.lastAct = performance.now(); };
-const stage = $('stage'); let sx = null;
+const stage = $('stage'), card = $('card');
 stage.addEventListener('pointermove', e => { S.pointer = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }; S.hover = !!e.target.closest('#card'); if (S.coldRun) S.coldRun.moves++; active(); });
 stage.addEventListener('pointerleave', () => { S.hover = false; S.pointer = null; });
 stage.addEventListener('pointerdown', active);
-stage.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
-stage.addEventListener('touchend', e => { if (sx != null && sx - e.changedTouches[0].clientX > 70) next('skip'); sx = null; }, { passive: true });
+/* The swipe. The clip follows the finger; let go past a fifth of a hand's travel (or with a quick flick) — and it is the next clip
+   (upwards) or the previous one (downwards). A touch that did not travel is a tap: it pauses, as in any feed of clips. */
+let drag = null;
+const free = t => !t.closest('button, a, .offer, .fix') && !(card.classList.contains('open') && t.closest('.cap'));
+function settle() { card.classList.add('settle'); card.style.transform = ''; }
+card.addEventListener('pointerdown', e => { if (!feedOn() || S.paused || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !free(e.target)) return; drag = { id: e.pointerId, y: e.clientY, t: performance.now(), dy: 0, moved: false }; card.classList.remove('settle', 'from-below', 'from-above'); });
+card.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; drag.dy = e.clientY - drag.y; if (!drag.moved && Math.abs(drag.dy) > 8) { drag.moved = true; try { card.setPointerCapture(e.pointerId); } catch (x) {} } if (drag.moved) card.style.transform = `translateY(${Math.round(drag.dy * 0.85)}px)`; });
+const drop = e => {
+  if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null;
+  if (e.type === 'pointerup') d.dy = e.clientY - d.y;
+  const quick = performance.now() - d.t < 350, far = Math.abs(d.dy) >= (quick ? 28 : 70);
+  if (e.type !== 'pointerup' || !far || !feedOn()) { settle(); if (e.type === 'pointerup' && !d.moved && feedOn()) pause('user'); return; }
+  if (d.dy < 0) next('skip'); else prev();
+};
+card.addEventListener('pointerup', drop); card.addEventListener('pointercancel', drop);
+/* the wheel and the touchpad turn the pages too: one clip per gesture */
+let wheelAt = 0, wheelSum = 0;
+stage.addEventListener('wheel', e => {
+  if (!feedOn() || S.paused || e.target.closest('.over') || (card.classList.contains('open') && e.target.closest('.cap'))) return; e.preventDefault();
+  const now = performance.now(); if (now - wheelAt < 650) return; wheelSum = now - (stage._w || 0) > 300 ? e.deltaY : wheelSum + e.deltaY; stage._w = now;
+  if (Math.abs(wheelSum) < 40) return; wheelAt = now; const up = wheelSum > 0; wheelSum = 0; active(); if (up) next('skip'); else prev();
+}, { passive: false });
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => tab(b.dataset.tab));
 function tab(name) {
   S.tab = name;
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
   for (const v of ['feed', 'profile', 'page', 'calc', 'data']) $('view-' + v).hidden = v !== name;
-  if (name === 'feed') { S.lastTick = performance.now(); if (S.pauseWhy === 'tab') resume(); } else { if (S.mode === 'feed' && !S.paused) pause('tab'); }
+  if (name === 'feed') { S.lastTick = performance.now(); if (S.pauseWhy === 'tab') resume(); } else { $('live').classList.remove('open'); if (S.mode === 'feed' && !S.paused) pause('tab'); }
   if (name === 'profile') renderProfile($('view-profile'), ctx); if (name === 'page') { ctx.page.plan = B.pagePlan(profile, habits, catalog); renderPage($('view-page'), ctx); }
   if (name === 'calc') renderCalc($('view-calc'), ctx); if (name === 'data') renderData($('view-data'), ctx);
   $('view-' + name).scrollTop = 0; document.querySelector('main').scrollTop = 0; scrollTo(0, 0);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (S.mode === 'feed' && !S.paused) pause('tab'); } else { stayAwake(); if (S.pauseWhy === 'tab' && S.tab === 'feed') resume(); } });
 addEventListener('pagehide', save);
-/* the height of the top bar differs between a wide screen and a phone: the stage takes exactly what is left */
-const top = document.querySelector('.top'), setTop = () => document.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px');
-setTop(); if (window.ResizeObserver) new ResizeObserver(setTop).observe(top); addEventListener('resize', setTop);
+/* the bars differ between a wide screen and a phone (where the sections sit at the bottom): the stage takes exactly what is left */
+const top = document.querySelector('.top'), nav = document.querySelector('.tabs'), root = document.documentElement.style;
+const setBars = () => { root.setProperty('--top-h', top.offsetHeight + 'px'); root.setProperty('--nav-h', (PHONE.matches ? nav.offsetHeight : 0) + 'px'); };
+setBars(); if (window.ResizeObserver) { const ro = new ResizeObserver(setBars); ro.observe(top); ro.observe(nav); } addEventListener('resize', setBars);
 
 over('welcome'); drawAgents();
 setInterval(tick, 100); setInterval(panel, 400);
