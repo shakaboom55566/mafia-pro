@@ -24,6 +24,7 @@ b, .num { font-variant-numeric: tabular-nums; }
 .gate-box label { color: var(--mute); }
 .gate-box input { font: inherit; font-size: 30px; letter-spacing: .45em; text-indent: .45em; text-align: center; width: 6.6em; padding: 10px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
 .gate-box .err { min-height: 1.4em; }
+.pin { -webkit-text-security: disc; text-security: disc; }
 
 /* ── top bar ── */
 .top { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: max(8px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); background: var(--panel); }

@@ -269,7 +269,8 @@ test('вход по коду: ровно один четырёхзначный �
 });
 await (async () => {
   const ok = await fingerprint(codes[0]), spaced = await fingerprint(' ' + codes[0] + ' '), bad = await fingerprint(String((Number(codes[0]) + 1) % 10000).padStart(4, '0')), empty = await fingerprint('');
-  test('вход по коду: верный код даёт отпечаток (пробелы по краям не мешают), соседний и пустой — нет', () => { assert.equal(ok, GATE); assert.equal(spaced, GATE); assert.notEqual(bad, GATE); assert.notEqual(empty, GATE); });
+  const longer = await fingerprint(codes[0] + '0'), tail = await fingerprint(codes[0] + ' ');
+  test('вход по коду: подходит только сам код — с пробелом, с лишней цифрой, соседний и пустой не подходят', () => { assert.equal(ok, GATE); for (const x of [spaced, tail, longer, bad, empty]) assert.notEqual(x, GATE); });
 })();
 
 console.log(`\n${n} tests passed`);

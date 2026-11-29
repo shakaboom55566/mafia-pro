@@ -5,9 +5,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { build, LANGS, DEFAULT_SITE } from './build-site.mjs';
+import { build, LANGS, DEFAULT_SITE, GAZE } from './build-site.mjs';
 import { LANDINGS } from '../ads/landing.mjs';
-import { GATE } from '../argus/gate.js';
 
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('✗ ' + m); } };
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-site-'));
@@ -48,8 +47,13 @@ for (const f of files) {
 }
 /* the «Взгляд» button — the owner's door to Argus GMM: on the Hypnotist's card only, in every language, with the fingerprint of the
    code (never the code) and the way to /argus/ */
-for (const l of LANGS) { const h = fs.readFileSync(path.join(out, l, 'roles/hypnotist/index.html'), 'utf8'); ok(/<button type="button"[^>]*id="gaze-b"[^>]*>[^<]+<\/button>/.test(h) && /<input id="gaze-c" type="password" inputmode="numeric"[^>]*maxlength="4"/.test(h) && h.includes(`G="${GATE}"`) && h.includes(`U="${BASE}argus/"`) && (h.match(/<div class="cardcol">/g) || []).length === 1, `${l}/roles/hypnotist/: the «Взгляд» button with the code form under the card`); }
-ok(files.filter(f => /id="gaze-b"|<div class="cardcol">|crypto\.subtle/.test(fs.readFileSync(f, 'utf8'))).length === LANGS.length, 'the «Взгляд» button is on the Hypnotist pages only');
+if (GAZE.gate) {
+  for (const l of LANGS) { const h = fs.readFileSync(path.join(out, l, 'roles/hypnotist/index.html'), 'utf8'); ok(/<button type="button"[^>]*id="gaze-b"[^>]*>[^<]+<\/button>/.test(h) && /<form id="gaze-f"[^>]*novalidate hidden>/.test(h) && /<input id="gaze-c" type="text" inputmode="numeric"/.test(h) && h.includes(`G="${GAZE.gate}"`) && h.includes(`U="${BASE}argus/"`) && (h.match(/<div class="cardcol">/g) || []).length === 1, `${l}/roles/hypnotist/: the «Взгляд» button with the code form under the card`); }
+  /* the button, its script and its styles live on those five pages and nowhere else: one small feature must not touch (and re-announce
+     to search engines) the whole site */
+  ok(files.filter(f => /id="gaze-b"|class="cardcol"|\.gaze-f|crypto\.subtle/.test(fs.readFileSync(f, 'utf8'))).length === LANGS.length, 'the «Взгляд» button, its script and its styles are on the Hypnotist pages only');
+  ok(!/\d{4}/.test(fs.readFileSync(path.join(out, 'ru/roles/hypnotist/index.html'), 'utf8').match(/<div class="gaze">[\s\S]*?<\/script>/)[0].replace(GAZE.gate, '').replace(/SHA-256|u003c/g, '')), 'no four-digit number in the button block: the code itself is not on the page');
+} else console.log('! argus/gate.js is not usable: the «Взгляд» button is not built and not checked');
 const sm = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
 ok(!/argus/.test(sm) && !/argus/i.test(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')), 'Argus is neither in the sitemap nor in robots.txt');
 ok((sm.match(/<url>/g) || []).length === r.pages + 1, 'sitemap lists every page + the app');
