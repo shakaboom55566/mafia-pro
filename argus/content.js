@@ -88,8 +88,12 @@ const DRAW = {
   candy(x, w, h, H, r) { x.fillStyle = hsl(H, 85, 62); x.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { x.fillStyle = hsl(H + 60 + r() * 240, 92, 58); x.beginPath(); x.arc(r() * w, r() * h, 6 + r() * w * 0.035, 0, 7); x.fill(); } },
 };
 let styleN = 0;
-export function styleCard(rand) {
-  const style = rand.pick(Object.keys(DRAW)), hueName = rand.pick(Object.keys(HUE_DEG).filter(k => k !== 'neutral')), H = HUE_DEG[hueName] + (rand() - 0.5) * 14, seed = Math.floor(rand() * 1e9);
+/* which style and which colour to try: half of the time the ones shown least (every style and colour gets its turn),
+   otherwise the ones the viewer reacted to best so far */
+export function styleCard(rand, profile) {
+  const n = k => ((profile && profile.get(k)) || {}).n || 0;
+  const choose = (list, prefix) => { if (!profile || rand() < 0.5) { const mn = Math.min(...list.map(x => n(prefix + x))); return rand.pick(list.filter(x => n(prefix + x) === mn)); } let best = list[0], bs = -1; for (const x of list) { const [a, b] = profile.ab(prefix + x), s = rand.beta(a, b); if (s > bs) { bs = s; best = x; } } return best; };
+  const style = choose(Object.keys(DRAW), 'style:'), hueName = choose(Object.keys(HUE_DEG).filter(k => k !== 'neutral'), 'hue:'), H = HUE_DEG[hueName] + (rand() - 0.5) * 14, seed = Math.floor(rand() * 1e9);
   return {
     id: 's' + (++styleN) + '-' + seed, topic: null, format: 'style', style, title: STYLE[style], text: STYLE_LINE[style], credit: 'Нарисовано Аргусом', keys: ['format:style', `style:${style}`, 'people:no'],
     draw(canvas) { let a = seed; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; const x = canvas.getContext('2d'); x.save(); DRAW[style](x, canvas.width, canvas.height, H, r); x.restore(); },
@@ -135,7 +139,7 @@ async function defaultFetch(url) {
 /* load the picture of an item and read its colours; resolves false when the picture cannot be shown at all */
 export function prepare(item) {
   if (item.ready != null) return Promise.resolve(item.ready);
-  if (item.format === 'style') { item.ready = true; return Promise.resolve(true); }
+  if (item.format === 'style') { const c = document.createElement('canvas'); c.width = 96; c.height = 60; item.draw(c); item.keys.push(...paletteOf(c)); item.ready = true; return Promise.resolve(true); } // its colours are read the same way as a photo's
   if (!item.img) { item.ready = !!item.video; return Promise.resolve(item.ready); }
   return new Promise(res => {
     const done = ok => { item.ready = ok; res(ok); };

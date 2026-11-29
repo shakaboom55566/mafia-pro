@@ -83,6 +83,11 @@ test('рекомендации только по сигналам: любимы�
   assert.ok(shown.slice(-60).some(x => x.how === 'explore'), 'разведка не прекращается');
 });
 
+test('подбор не ломается на крошечном каталоге', () => {
+  const two = catalog.topics.slice(0, 2), p = new B.Profile(), rand = B.rng(2), recent = [];
+  for (let i = 0; i < 40; i++) { const r = B.chooseTopic(two, p, { recent, rand }); assert.ok(r.topic && two.includes(r.topic)); recent.push(r.topic.id); }
+});
+
 test('профиль: ключи, сегмент, скрытые желания, цвета, зоны потери', () => {
   const { p, h } = session(['tech', 'science'], 150, 11);
   const st = p.stat('domain:tech'); assert.ok(st.n >= 5 && st.interest > 0.75 && st.lift > 0.2 && st.attn > 0.9 && st.smile > 0.3);

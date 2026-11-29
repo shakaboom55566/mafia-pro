@@ -56,14 +56,16 @@ async function plan(forceTopic) {
   const queued = [...S.queue, ...S.teasers].map(e => e.item.topic && e.item.topic.id).filter(Boolean);
   for (let tries = 0; tries < 3; tries++) {
     const fmt = B.chooseFormat(profile, { rand, sinceStyle: S.sinceStyle });
-    if (!forceTopic && (fmt === 'style' || !pool.online())) { S.sinceStyle = 0; return { item: styleCard(rand), how: 'explore' }; }
+    if (!forceTopic && (fmt === 'style' || !pool.online())) { S.sinceStyle = 0; return style(); }
     const pick = forceTopic ? { topic: forceTopic, how: 'probe' } : B.chooseTopic(catalog.topics, profile, { recent: [...S.recent, ...queued], rand });
     const item = await pool.take(pick.topic, fmt === 'style' ? 'article' : fmt);
     if (item && await prepare(item)) { S.sinceStyle++; return { item, how: pick.how }; }
     if (forceTopic) break;
   }
-  S.sinceStyle = 0; return { item: styleCard(rand), how: 'explore' }; // the sources are silent: the feed does not stop
+  S.sinceStyle = 0; return style(); // the sources are silent: the feed does not stop
 }
+/* a style card with its colours already read */
+function style() { const item = styleCard(rand, profile); prepare(item); return { item, how: 'explore' }; }
 async function fill() {
   if (S.filling) return; S.filling = true;
   try {
@@ -77,7 +79,7 @@ async function fill() {
 /* the first 5 seconds need eight pictures from eight different fields, ready before the viewer presses the button */
 async function prepareCold() {
   const doms = [...catalog.domains].sort(() => rand() - 0.5).slice(0, 10);
-  await Promise.all(doms.map(async d => { const t = rand.pick(catalog.topics.filter(x => x.domain === d.id)); const it = await pool.take(t, 'article'); if (it && it.img && await prepare(it) && S.cold.length < 8) S.cold.push({ topic: t, item: it }); }));
+  await Promise.all(doms.map(async d => { const t = rand.pick(catalog.topics.filter(x => x.domain === d.id)); if (!t) return; const it = await pool.take(t, 'article'); if (it && it.img && await prepare(it) && S.cold.length < 8) S.cold.push({ topic: t, item: it }); }));
 }
 
 /* ───────── the card on the stage ───────── */
@@ -139,7 +141,7 @@ function finish(reason) {
 function next(reason) {
   if (S.mode !== 'feed') return;
   finish(reason);
-  show(S.queue.shift() || { item: styleCard(rand), how: 'explore' }); fill();
+  show(S.queue.shift() || style()); fill();
 }
 function think() {
   const el = $('think'); if (profile.total < 3) { el.textContent = S.hypo && S.hypo.top.length ? `Первая гипотеза по первым секундам: ${S.hypo.top.map(t => '«' + t.domain.ru + '»').join(' и ')}. Проверяю и смотрю по сторонам.` : 'Знакомлюсь: показываю разное и смотрю на реакцию.'; return; }
@@ -323,7 +325,7 @@ let wake = null; const stayAwake = () => { if (navigator.wakeLock && !document.h
 function startFeed() {
   S.mode = 'feed'; over(null); habits.startSession(); S.lastTick = performance.now(); stayAwake();
   for (const id of ['teasers', 'controls', 'btn-pause']) $(id).hidden = false;
-  think(); show(S.queue.shift() || { item: styleCard(rand), how: 'explore' }); fill(); if (profile.total >= 3) rebuildPage(); saveSoon();
+  think(); show(S.queue.shift() || style()); fill(); if (profile.total >= 3) rebuildPage(); saveSoon();
 }
 
 /* ───────── controls ───────── */

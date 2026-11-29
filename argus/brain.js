@@ -171,7 +171,7 @@ export function predictTopic(t, p) {
 export function chooseTopic(topics, p, { recent = [], rand = rng(), exploreRate, probeRate = 0.16 } = {}) {
   const lastT = new Set(recent.slice(-5)), byId = Object.fromEntries(topics.map(t => [t.id, t]));
   const lastD = recent.slice(-2).map(id => byId[id] && byId[id].domain);
-  const pool = topics.filter(t => !lastT.has(t.id) && !(lastD.length === 2 && lastD[0] === t.domain && lastD[1] === t.domain));
+  const fresh = topics.filter(t => !lastT.has(t.id) && !(lastD.length === 2 && lastD[0] === t.domain && lastD[1] === t.domain)), pool = fresh.length ? fresh : topics;
   const seen = t => (p.get(`topic:${t.id}`) || {}).n || 0;
   /* early in the acquaintance Argus mostly looks around; later it mostly shows what works */
   const eRate = exploreRate != null ? exploreRate : p.total < 8 ? 0.6 : p.total < 20 ? 0.3 : 0.18;
