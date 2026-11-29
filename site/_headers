@@ -24,3 +24,18 @@
 
 /favicon.png
   Cache-Control: public, max-age=86400
+
+# Argus GMM (argus/README.md) — the owner's hidden test page. The only address of the site where the browser may ASK for the camera
+# (the viewer still has to allow it); everywhere else the ban above stays. Its own strict policy: scripts only from this site, pictures
+# and video only from Wikimedia, requests only to Wikipedia / Commons — so the camera picture has nowhere to be sent. Not for search.
+/argus/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'self' blob: https://upload.wikimedia.org; connect-src 'self' https://ru.wikipedia.org https://commons.wikimedia.org; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-cache
+
+/argus/vendor/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
