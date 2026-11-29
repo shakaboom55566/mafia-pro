@@ -327,11 +327,11 @@ export function chooseTopic(topics, p, { recent = [], rand = rng(), exploreRate,
   return { topic: best || rand.pick(topics), how: 'exploit' };
 }
 
-/* which form the next material takes; every ~6th one is a pure style card (colour and style without a subject) */
+/* which form the next material takes; about every sixteenth one is a pure style card (colour and style without a subject) */
 export function chooseFormat(p, { rand = rng(), available = ['article', 'photo', 'video'], sinceStyle = 0, mostly = 'video' } = {}) {
-  /* the feed is a feed of videos: about five in six; the rest — a photo, an article, a style card — keep the other formats measured */
-  if (sinceStyle >= 10 && rand() < 0.5 || sinceStyle >= 14) return 'style';
-  if (mostly && available.includes(mostly) && rand() < 0.84) return mostly;
+  /* the feed is a feed of clips: close to nine in ten; the rest — a photo, an article, a style card — keep the other formats measured */
+  if (sinceStyle >= 14 && rand() < 0.5 || sinceStyle >= 18) return 'style';
+  if (mostly && available.includes(mostly) && rand() < 0.92) return mostly;
   let best = available[0], bs = -1;
   for (const f of available) { const [a, b] = p.ab(`format:${f}`); const s = rand.beta(a, b) + (f === 'article' ? 0.03 : 0); if (s > bs) { bs = s; best = f; } }
   return best;
