@@ -1,4 +1,6 @@
 /* Argus GMM — the catalogue: fields, topics, kinds of people, moods, styles, audience archetypes.
+   Left out on purpose: politics, religion, illness, sexuality — a profile of interest in those is a profile of a person's most
+   private sides, and no marketing tool should be building it from a face.
    A topic line: id|field|название|запрос для русской Википедии|query for Wikimedia Commons|mood|who|демо-предложение 1;демо-предложение 2
    The offers are examples for the test (what could be sold to a person interested in the topic), not real goods. */
 
@@ -7,6 +9,7 @@ export const DOMAINS = [
   ['travel', 'Путешествия'], ['food', 'Еда и напитки'], ['sport', 'Спорт'], ['body', 'Тело и движение'], ['style', 'Мода и красота'],
   ['home', 'Дом и уют'], ['art', 'Искусство'], ['music', 'Музыка и сцена'], ['auto', 'Машины и скорость'], ['money', 'Деньги и дело'],
   ['people', 'Люди'], ['life', 'Жизнь вокруг'], ['games', 'Игры и хобби'], ['history', 'История и культура'], ['kids', 'Семья и дети'],
+  ['learn', 'Учёба и знания'], ['bonds', 'Отношения и чувства'], ['humor', 'Юмор и карнавал'],
 ].map(([id, ru]) => ({ id, ru }));
 
 export const WHO = { masters: 'мастера и ремесло', athletes: 'спортсмены', artists: 'артисты и сцена', minds: 'учёные и инженеры', family: 'семьи и дети', travellers: 'путешественники', makers: 'предприниматели', style: 'люди стиля', everyday: 'обычная жизнь', crowd: 'толпа и праздник' };
@@ -159,12 +162,12 @@ shop|money|Магазины и витрины|магазин витрина|shop
 craftbiz|money|Своё дело|ремесленник мастерская|artisan workshop small business|cozy|masters|Курс «Ремесло в бизнес»;Онлайн-витрина
 gold|money|Золото и монеты|золото слиток монета|gold coins bars|luxe||Инвестиционная монета;Сейф
 career|money|Карьера и выступления|публичное выступление конференция|conference speaker|energy|makers|Курс ораторского мастерства;Билет на конференцию
-portrait|people|Портреты|портрет|portrait photography face|deep|everyday|Фотосессия;Портрет на заказ
-craftsman|people|Люди за работой|ремесленник|craftsman at work|cozy|masters|Мастер-класс у ремесленника;Изделие ручной работы
+portrait|people|Портреты|портрет|people faces portrait photograph person|deep|everyday|Фотосессия;Портрет на заказ
+craftsman|people|Люди за работой|ремесленник|artisan at work handicraft workshop|cozy|masters|Мастер-класс у ремесленника;Изделие ручной работы
 elders|people|Лица и возраст|пожилые люди|elderly people portrait|deep|everyday|Семейная фотокнига;Запись семейной истории
 streetlife|people|Уличная жизнь|уличная фотография|street photography people|energy|everyday|Городской фототур;Компактная камера
 wedding|people|Свадьбы|свадьба|wedding ceremony|bright|family|Свадебный фотограф;Кольца
-farmers|people|Люди земли|фермер крестьянин|farmer in field|calm|masters|Фермерская корзина;Агротур
+farmers|people|Люди земли|фермер крестьянин|farmer working in field|calm|masters|Фермерская корзина;Агротур
 scientists|people|Учёные|учёный лаборатория|scientist in laboratory|deep|minds|Научный лекторий;Подписка на журнал
 performers|people|Артисты|уличный артист цирк|circus street performer|fun|artists|Билеты в цирк;Мастер-класс жонглирования
 cultures|people|Народы мира|традиционный костюм народы|traditional costume festival|bright|crowd|Этнотур;Изделия народных мастеров
@@ -207,13 +210,31 @@ familywalk|kids|Семья вместе|семья|family together|cozy|family|�
 books|kids|Книги и сказки|детская литература иллюстрация|children book illustration|cozy|family|Набор детских книг;Подписка на аудиосказки
 kidscraft|kids|Творчество с детьми|детский рисунок|children drawing art|bright|family|Набор для творчества;Студия рисования
 cartoons|kids|Мультфильмы|мультипликация|animation cartoon|fun|family|Подписка на мультфильмы;Набор для анимации
+library|learn|Библиотеки|библиотека читальный зал|library reading room|calm||Электронная библиотека: подписка;Книжный стеллаж
+university|learn|Университеты|университет кампус|university campus|deep|minds|Онлайн-курс университета;День открытых дверей
+languages|learn|Языки и письменность|письменность алфавит|alphabet writing system script|deep||Курс иностранного языка;Разговорный клуб
+reading|learn|Книги и чтение|книга чтение|reading book person|cozy|everyday|Электронная книга;Подписка на аудиокниги
+students|learn|Студенты и лекции|лекция студенты аудитория|students lecture hall|energy|minds|Профориентация;Курс «Учись учиться»
+inventions|learn|Изобретения|изобретение изобретатель|invention patent machine|tech|minds|Набор «Юный изобретатель»;Музей техники: билет
+couples|bonds|Пары и любовь|романтическая любовь пара|couple in love|cozy|everyday|Ужин на двоих;Фотосессия для пары
+friendship|bonds|Дружба|дружба друзья|friends together friendship|fun|everyday|Квест для компании;Поездка с друзьями
+hugs|bonds|Объятия и эмоции|объятие эмоция радость|people hugging joy|bright|everyday|Открытки ручной работы;Курс эмоционального интеллекта
+generations|bonds|Поколения|бабушка дедушка внуки|grandmother grandchildren|cozy|family|Семейный альбом;Родословная на заказ
+teamwork|bonds|Команда|команда сотрудничество|teamwork team people|energy|makers|Тимбилдинг;Тренинг для команды
+farewell|bonds|Встречи и расставания|вокзал встреча прощание|reunion farewell station people|deep|everyday|Билеты к близким;Видеозвонки: тариф
+standup|humor|Комедия и стендап|стендап комедия юморист|stand-up comedy comedian|fun|artists|Билеты на стендап;Подписка на юмористические шоу
+clowns|humor|Клоуны|клоун|clown|fun|artists|Цирк: билет;Детский праздник с аниматором
+caricature|humor|Карикатура|карикатура шарж|caricature cartoon drawing|fun|artists|Шарж на заказ;Сборник карикатур
+carnival|humor|Карнавал|карнавал шествие|carnival parade costume|bright|crowd|Тур на карнавал;Карнавальный костюм
+masks|humor|Маски и костюмы|маскарад маска костюм|masquerade mask costume party|bright|crowd|Костюм на вечеринку;Грим и маски
+funnypets|humor|Смешные животные|забавные животные|funny animal face|fun||Игрушка для питомца;Фотокнига о питомце
 `;
 
 export const TOPICS = T.trim().split('\n').map(l => { const [id, domain, ru, q, en, mood, who, offers] = l.split('|'); return { id, domain, ru, q, en, mood, who: who || null, offers: (offers || '').split(';').filter(Boolean) }; });
 
 /* audience archetypes: which fields make each of them */
 export const ARCHETYPES = [
-  { id: 'explorer', ru: 'Исследователь', about: 'хочет понять, как устроен мир', domains: { science: 1, space: 1, history: 0.7, tech: 0.5, nature: 0.3 } },
+  { id: 'explorer', ru: 'Исследователь', about: 'хочет понять, как устроен мир', domains: { science: 1, space: 1, history: 0.7, learn: 0.6, tech: 0.5, nature: 0.3 } },
   { id: 'aesthete', ru: 'Эстет', about: 'выбирает глазами: стиль, форма, цвет', domains: { style: 1, art: 1, home: 0.7, music: 0.4 } },
   { id: 'adrenaline', ru: 'Охотник за адреналином', about: 'скорость, риск, движение', domains: { sport: 1, auto: 1, travel: 0.4, body: 0.3 } },
   { id: 'homebody', ru: 'Человек дома', about: 'уют, семья, свой угол', domains: { home: 1, kids: 1, food: 0.6, animals: 0.6, life: 0.4 } },
@@ -222,15 +243,20 @@ export const ARCHETYPES = [
   { id: 'nomad', ru: 'Путешественник', about: 'новые места и дороги', domains: { travel: 1, nature: 0.7, history: 0.3 } },
   { id: 'naturalist', ru: 'Натуралист', about: 'животные и живая природа', domains: { animals: 1, nature: 0.8, science: 0.2 } },
   { id: 'achiever', ru: 'Достигатор', about: 'результат, статус, рост', domains: { money: 1, body: 0.5, tech: 0.4, sport: 0.3, style: 0.3 } },
-  { id: 'social', ru: 'Человек о людях', about: 'лица, истории, общение', domains: { people: 1, life: 1, music: 0.4, kids: 0.3 } },
+  { id: 'social', ru: 'Человек о людях', about: 'лица, истории, общение', domains: { people: 1, bonds: 1, life: 0.8, kids: 0.3 } },
+  { id: 'joker', ru: 'Весельчак', about: 'смех, праздник, игра', domains: { humor: 1, games: 0.4, music: 0.3, life: 0.2 } },
   { id: 'player', ru: 'Игрок', about: 'азарт, задачи, соревнование', domains: { games: 1, sport: 0.3, tech: 0.3 } },
   { id: 'balance', ru: 'Искатель баланса', about: 'тело, спокойствие, природа', domains: { body: 1, nature: 0.6, food: 0.3, animals: 0.3 } },
   { id: 'culture', ru: 'Человек культуры', about: 'сцена, история, смыслы', domains: { history: 1, art: 0.8, music: 0.8 } },
 ];
 
 const byId = Object.fromEntries(TOPICS.map(t => [t.id, t])), dById = Object.fromEntries(DOMAINS.map(d => [d.id, d]));
-const MAPS = { format: FORMAT, who: WHO, mood: MOOD, hue: HUE, tone: TONE, sat: SAT, temp: TEMP, style: STYLE, people: { yes: 'с людьми', no: 'без людей' } };
-export const FACET = { topic: 'Тема', domain: 'Область', format: 'Формат', who: 'Люди', people: 'Люди в кадре', mood: 'Настроение', hue: 'Цвет', tone: 'Тон', sat: 'Насыщенность', temp: 'Температура', style: 'Стиль' };
+/* key of the field a topic key belongs to: "topic:coffee" → "domain:food" */
+export const fieldOfTopic = key => { const t = byId[key.slice(6)]; return t ? `domain:${t.domain}` : null; };
+const MAPS = { format: FORMAT, who: WHO, mood: MOOD, hue: HUE, tone: TONE, sat: SAT, temp: TEMP, style: STYLE, people: { yes: 'лицо есть', no: 'лица нет' } };
+/* «Люди» — what kind of people the topic is about (by occupation). «Лицо в кадре» — whether the picture itself shows a face
+   (read from the picture by the camera's model, so this key exists only while the camera is on). */
+export const FACET = { topic: 'Тема', domain: 'Область', format: 'Формат', who: 'Люди', people: 'Лицо в кадре', mood: 'Настроение', hue: 'Цвет', tone: 'Тон', sat: 'Насыщенность', temp: 'Температура', style: 'Стиль' };
 
 export const catalog = {
   topics: TOPICS, domains: DOMAINS, archetypes: ARCHETYPES,
@@ -239,5 +265,5 @@ export const catalog = {
   /* a human name for a key: "topic:coffee" → «Кофе» */
   label(key) { const i = key.indexOf(':'), f = key.slice(0, i), v = key.slice(i + 1); if (f === 'topic') return (byId[v] || {}).ru || v; if (f === 'domain') return (dById[v] || {}).ru || v; return (MAPS[f] || {})[v] || v; },
   /* the keys every material of this topic carries */
-  topicKeys: t => [`topic:${t.id}`, `domain:${t.domain}`, `mood:${t.mood}`, ...(t.who ? [`who:${t.who}`, 'people:yes'] : ['people:no'])],
+  topicKeys: t => [`topic:${t.id}`, `domain:${t.domain}`, `mood:${t.mood}`, ...(t.who ? [`who:${t.who}`] : [])],
 };

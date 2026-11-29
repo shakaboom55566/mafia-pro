@@ -18,13 +18,14 @@
   <nav class="tabs" role="tablist" aria-label="Разделы">
     <button role="tab" data-tab="feed" aria-selected="true">Лента</button>
     <button role="tab" data-tab="profile" aria-selected="false">Профиль</button>
-    <button role="tab" data-tab="page" aria-selected="false">Моя страница</button>
+    <button role="tab" data-tab="page" aria-selected="false">Страница</button>
     <button role="tab" data-tab="calc" aria-selected="false">Расчёт</button>
     <button role="tab" data-tab="data" aria-selected="false">Данные</button>
   </nav>
   <div class="status">
     <span class="chip" id="chip-cam">камера выключена</span>
-    <button class="ghost" id="btn-pause" type="button" hidden>Пауза</button>
+    <button class="ghost small" id="btn-cam-toggle" type="button" hidden>Выключить камеру</button>
+    <button class="ghost small" id="btn-pause" type="button" hidden>Пауза</button>
   </div>
 </header>
 
@@ -49,6 +50,7 @@
             <div>
               <div class="offer-name" id="offer-name"></div>
               <div class="offer-note">демо-предложение · так сработал бы показ товара или ролика</div>
+              <button class="mini gold" id="offer-yes" type="button">Хочу такое</button>
             </div>
           </div>
         </aside>
@@ -58,7 +60,8 @@
 
       <div class="controls" id="controls" hidden>
         <button class="ghost" id="btn-more" type="button">Подробнее</button>
-        <div class="fix">Аргус считает: интерес <b id="fix-score">—</b>
+        <button class="ghost" id="btn-sound" type="button" hidden>Включить звук</button>
+        <div class="fix"><span id="hint-nocam" hidden>Без камеры лента не листается сама — листайте, когда насмотритесь. </span>Аргус считает: интерес <b id="fix-score">—</b>
           <button class="mini" id="fix-yes" type="button">верно</button><button class="mini" id="fix-no" type="button">мимо</button>
         </div>
         <button class="primary" id="btn-next" type="button">Дальше →</button>
@@ -78,13 +81,13 @@
             <button class="primary big" id="btn-cam" type="button">Включить камеру и начать</button>
             <button class="ghost big" id="btn-nocam" type="button">Без камеры</button>
           </div>
-          <p class="fine" id="hello-note">Без камеры Аргус видит только время просмотра и нажатия — это намного грубее.</p>
+          <p class="fine" id="hello-note">Без камеры Аргус видит только время просмотра и нажатия — это намного грубее. Камеру можно выключить в любой момент кнопкой наверху.</p>
         </div>
       </div>
       <div class="over" id="over-load" hidden><div class="center"><div class="spin"></div><p id="load-text">Спрашиваю разрешение на камеру…</p></div></div>
       <div class="over" id="over-calib" hidden><p class="calib-text" id="calib-text">Смотрите на точку, голову не поворачивайте</p><i class="dot" id="calib-dot"></i></div>
       <div class="over" id="over-cold" hidden>
-        <div class="cold-head"><b>Первые 5 секунд.</b> Просто смотрите — что притягивает взгляд?<span class="cold-bar"><i id="cold-bar"></i></span></div>
+        <div class="cold-head"><b>Первые 5 секунд.</b> <span id="cold-text">Просто смотрите — что притягивает взгляд?</span><span class="cold-bar"><i id="cold-bar"></i></span></div>
         <div class="mosaic" id="mosaic"></div>
       </div>
       <div class="over soft" id="over-pause" hidden><div class="center"><p id="pause-text">Пауза</p><button class="primary" id="btn-resume" type="button">Продолжить</button></div></div>
@@ -94,8 +97,8 @@
     <aside class="live" id="live">
       <div class="cam" id="cam-box" hidden>
         <video id="cam" playsinline muted></video><canvas id="cam-ov"></canvas>
-        <span class="cam-note">видео не покидает устройство</span>
       </div>
+      <p class="cam-note" id="cam-note">Видео с камеры не покидает устройство.</p>
       <div class="meters" id="meters"></div>
       <h3>Агенты</h3>
       <ul class="agents" id="agents"></ul>

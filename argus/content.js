@@ -9,7 +9,7 @@ const qs = o => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + 
 const base = { action: 'query', format: 'json', formatversion: 2, origin: '*', generator: 'search' };
 
 export const urls = {
-  article: (t, off) => WIKI + '?' + qs({ ...base, gsrsearch: t.q, gsrnamespace: 0, gsrlimit: 10, gsroffset: off, prop: 'pageimages|extracts|info', piprop: 'thumbnail', pithumbsize: 960, pilimit: 10, exintro: 1, explaintext: 1, exsentences: 3, exlimit: 10, inprop: 'url' }),
+  article: (t, off) => WIKI + '?' + qs({ ...base, gsrsearch: t.q, gsrnamespace: 0, gsrlimit: 10, gsroffset: off, prop: 'pageimages|extracts|info', piprop: 'thumbnail', pithumbsize: 960, pilimit: 10, exintro: 1, explaintext: 1, exchars: 1200, exlimit: 10, inprop: 'url' }),
   photo: (t, off) => COMMONS + '?' + qs({ ...base, gsrsearch: 'filetype:bitmap ' + t.en, gsrnamespace: 6, gsrlimit: 10, gsroffset: off, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: 1280, iiextmetadatafilter: 'Artist|LicenseShortName|ImageDescription' }),
   video: (t, off) => COMMONS + '?' + qs({ ...base, gsrsearch: 'filetype:video ' + t.en, gsrnamespace: 6, gsrlimit: 8, gsroffset: off, prop: 'videoinfo', viprop: 'url|size|mime|derivatives|extmetadata', viurlwidth: 960 }),
 };
@@ -17,6 +17,16 @@ export const urls = {
 /* text from the API may carry markup: keep the words only (the page shows them through textContent anyway) */
 export const plain = v => String(v == null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 const cut = (s, n) => { if (s.length <= n) return s; const c = s.slice(0, n), i = Math.max(c.lastIndexOf('. '), c.lastIndexOf('! '), c.lastIndexOf('? ')); return i > n * 0.5 ? c.slice(0, i + 1) : c.slice(0, c.lastIndexOf(' ')) + '…'; };
+/* the opening of an encyclopedia article reads badly on a card: stress marks, a bracket of etymology in five languages, transcriptions.
+   Take them out and leave the sentence itself */
+export function tidy(v) {
+  let s = plain(v).replace(/[\u0300\u0301]/g, '');
+  for (let i = 0; i < 4; i++) s = s.replace(/\s*\([^()]{0,500}\)/g, '');
+  return s.replace(/\s*\([^)]*$/, '').replace(/\s*\[[^\]]{0,120}\]/g, '').replace(/\s+([,.;:!?])/g, '$1').replace(/([—–-])\s*,/g, '$1').replace(/\s*\.{3}$|\s*…$/, '').replace(/\s{2,}/g, ' ').trim();
+}
+/* search results often come as a series of near-identical shots («… 034», «… 038», «… 039»): keep one of each */
+const stem = s => String(s).toLowerCase().replace(/[^a-zа-яё]+/gi, ' ').trim().split(' ').slice(0, 3).join(' ');
+const oneOfEach = items => { const seen = new Set(); return items.filter(i => { const k = stem(i.sub || i.title); if (seen.has(k)) return false; seen.add(k); return true; }); };
 const https = u => (typeof u === 'string' && /^https:\/\/[a-z0-9.-]+\.(wikimedia|wikipedia)\.org\//.test(u) ? u : null);
 const fileTitle = t => cut(plain(String(t || '').replace(/^File:/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_/g, ' ')), 90);
 const pages = j => ((j && j.query && j.query.pages) || []).slice().sort((a, b) => (a.index || 0) - (b.index || 0));
@@ -24,22 +34,23 @@ const meta = (m, k) => plain(m && m[k] && m[k].value);
 
 export function parseArticles(j, t) {
   return pages(j).map(p => {
-    const img = https(p.thumbnail && p.thumbnail.source), text = plain(p.extract);
+    const img = https(p.thumbnail && p.thumbnail.source), text = tidy(p.extract);
     if (!img || (p.thumbnail.width || 0) < 300 || text.length < 60 || /может означать|многозначн/i.test(text)) return null;
-    return { id: 'a' + p.pageid, topic: t, format: 'article', title: plain(p.title), text: cut(text.replace(/\s*\([^)]{0,160}\)/, ''), 280), img, url: https(p.fullurl), credit: 'Википедия', keys: [...catalog.topicKeys(t), 'format:article'] };
+    return { id: 'a' + p.pageid, topic: t, format: 'article', title: plain(p.title), text: cut(text, 300), full: cut(text, 1100), img, url: https(p.fullurl), credit: 'Википедия', keys: [...catalog.topicKeys(t), 'format:article'] };
   }).filter(Boolean);
 }
 export function parsePhotos(j, t) {
-  return pages(j).map(p => {
+  return oneOfEach(pages(j).map(p => {
     const i = (p.imageinfo || [])[0]; if (!i) return null;
     const img = https(i.thumburl || i.url), r = (i.width || 1) / (i.height || 1);
     if (!img || !/^image\/(jpeg|png|webp)$/.test(i.mime || '') || (i.width || 0) < 700 || r < 0.55 || r > 2.4) return null;
     const by = meta(i.extmetadata, 'Artist'), lic = meta(i.extmetadata, 'LicenseShortName');
-    return { id: 'p' + p.pageid, topic: t, format: 'photo', title: fileTitle(p.title), text: cut(meta(i.extmetadata, 'ImageDescription'), 200), img, url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:photo'] };
-  }).filter(Boolean);
+    /* the caption of a photo is the Russian name of its topic; the file's own name (usually English) goes below, small */
+    return { id: 'p' + p.pageid, topic: t, format: 'photo', title: t.ru, sub: fileTitle(p.title), text: cut(meta(i.extmetadata, 'ImageDescription'), 200), img, url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:photo'] };
+  }).filter(Boolean));
 }
 export function parseVideos(j, t) {
-  return pages(j).map(p => {
+  return oneOfEach(pages(j).map(p => {
     const i = (p.videoinfo || [])[0]; if (!i) return null;
     const dur = Number(i.duration) || 0; if (dur < 4 || dur > 900) return null;
     /* a transcoded copy the browser can play, as close to 480 lines as there is; else the original if it is small */
@@ -47,8 +58,8 @@ export function parseVideos(j, t) {
     const video = dv ? dv.src : /^video\/(webm|mp4)$/.test(i.mime || '') && (i.size || 1e12) < 30e6 ? https(i.url) : null;
     if (!video) return null;
     const by = meta(i.extmetadata, 'Artist'), lic = meta(i.extmetadata, 'LicenseShortName');
-    return { id: 'v' + p.pageid, topic: t, format: 'video', title: fileTitle(p.title), text: cut(meta(i.extmetadata, 'ImageDescription'), 200), video, img: https(i.thumburl), duration: dur, url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:video'] };
-  }).filter(Boolean);
+    return { id: 'v' + p.pageid, topic: t, format: 'video', title: t.ru, sub: fileTitle(p.title), text: cut(meta(i.extmetadata, 'ImageDescription'), 200), video, img: https(i.thumburl), duration: dur, url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:video'] };
+  }).filter(Boolean));
 }
 const PARSE = { article: parseArticles, photo: parsePhotos, video: parseVideos };
 
@@ -95,7 +106,7 @@ export function styleCard(rand, profile) {
   const choose = (list, prefix) => { if (!profile || rand() < 0.5) { const mn = Math.min(...list.map(x => n(prefix + x))); return rand.pick(list.filter(x => n(prefix + x) === mn)); } let best = list[0], bs = -1; for (const x of list) { const [a, b] = profile.ab(prefix + x), s = rand.beta(a, b); if (s > bs) { bs = s; best = x; } } return best; };
   const style = choose(Object.keys(DRAW), 'style:'), hueName = choose(Object.keys(HUE_DEG).filter(k => k !== 'neutral'), 'hue:'), H = HUE_DEG[hueName] + (rand() - 0.5) * 14, seed = Math.floor(rand() * 1e9);
   return {
-    id: 's' + (++styleN) + '-' + seed, topic: null, format: 'style', style, title: STYLE[style], text: STYLE_LINE[style], credit: 'Нарисовано Аргусом', keys: ['format:style', `style:${style}`, 'people:no'],
+    id: 's' + (++styleN) + '-' + seed, topic: null, format: 'style', style, title: STYLE[style], text: STYLE_LINE[style], credit: 'Нарисовано Аргусом', keys: ['format:style', `style:${style}`],
     draw(canvas) { let a = seed; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; const x = canvas.getContext('2d'); x.save(); DRAW[style](x, canvas.width, canvas.height, H, r); x.restore(); },
   };
 }
@@ -136,15 +147,17 @@ async function defaultFetch(url) {
   try { const r = await fetch(url, { signal: ac.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw Object.assign(new Error('http ' + r.status), { retry: Number(r.headers.get('retry-after')) || 0 }); return await r.json(); } finally { clearTimeout(timer); }
 }
 
-/* load the picture of an item and read its colours; resolves false when the picture cannot be shown at all */
-export function prepare(item) {
+/* load the picture of an item and read its colours; resolves false when the picture cannot be shown at all.
+   faces: a function picture → number of faces in it (the camera's own model, when it is loaded): then the key «лицо в кадре»
+   comes from what the picture really shows, not from the name of the topic */
+export function prepare(item, faces) {
   if (item.ready != null) return Promise.resolve(item.ready);
   if (item.format === 'style') { const c = document.createElement('canvas'); c.width = 96; c.height = 60; item.draw(c); item.keys.push(...paletteOf(c)); item.ready = true; return Promise.resolve(true); } // its colours are read the same way as a photo's
   if (!item.img) { item.ready = !!item.video; return Promise.resolve(item.ready); }
   return new Promise(res => {
     const done = ok => { item.ready = ok; res(ok); };
     const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
-    im.onload = () => { item.el = im; item.keys.push(...paletteOf(im)); done(true); };
+    im.onload = () => { item.el = im; item.keys.push(...paletteOf(im)); const n = faces ? faces(im) : null; if (n != null) { item.faces = n; item.keys.push(n > 0 ? 'people:yes' : 'people:no'); } done(true); };
     im.onerror = () => { const p = new Image(); p.referrerPolicy = 'no-referrer'; p.onload = () => { item.el = p; done(true); }; p.onerror = () => done(!!item.video); p.src = item.img; }; // no cross-site permission: show it, skip the colours
     im.src = item.img;
     setTimeout(() => { if (item.ready == null) done(false); }, 12000);
