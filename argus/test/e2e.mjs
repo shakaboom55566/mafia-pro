@@ -1,8 +1,9 @@
 /* Argus GMM — the page in a real browser, under the headers of site/_headers.
-   node argus/test/e2e.mjs [--live] [--shots <dir>] [--camera <file.y4m>]
+   node argus/test/e2e.mjs [--only <scenario>] [--live] [--shots <dir>] [--camera <file.y4m>]
    By default Wikipedia and Commons are answered by the test itself, so the run repeats exactly. --live relays the page's requests to the real
    sites (slowly, one at a time). --camera: a video of a face that the browser offers as its camera; without it the «камера» scenario is skipped.
-   The viewer is scripted through ?sim=1 (sense.js → SimSense): the test moves the face and the gaze, the page does everything else itself. */
+   The viewer is scripted through ?sim=1 (sense.js → SimSense): the test moves the face and the gaze, the page does everything else itself.
+   The finger is real: touch events are sent to the browser the way a touchscreen sends them. */
 import { createRequire } from 'node:module';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
@@ -23,7 +24,9 @@ const LIKES = ['space', 'animals'], SURPRISE = ['drone', 'vr', 'coffee', 'sushi'
 const CODE = Array.from({ length: 10000 }, (_, i) => String(i).padStart(4, '0')).find(c => crypto.createHash('sha256').update(GATE_SALT + c).digest('hex') === GATE);
 const results = []; const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail }); console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '  — ' + detail : '')); };
 
-/* ───────── the network the page sees ───────── */
+/* ───────── the network the page sees ─────────
+   Every topic has articles and photos. Clips: an eighth of the topics have none at all, half have portrait clips and plain ones,
+   the rest only plain ones — as on the real Commons, where the portrait search is often empty. */
 const crc = (() => { const t = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }); return b => { let c = ~0; for (const x of b) c = t[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; }; })();
 function png(r, g, b, w = 48, h = 32) { // a flat colour: enough for the page to read a palette from
   const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(w * 3).map((_, i) => [r, g, b][i % 3])]), raw = Buffer.concat(Array.from({ length: h }, () => row));
@@ -34,26 +37,39 @@ function png(r, g, b, w = 48, h = 32) { // a flat colour: enough for the page to
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const byQ = Object.fromEntries(catalog.topics.flatMap(t => [[t.q, t], [t.en, t]]));
 const CORS = { 'access-control-allow-origin': '*' };
-const net = { api: 0, media: 0, offline: false };
+const net = { api: 0, media: 0, offline: false, clips: true, delay: 0, log: [] };
+const clipsOf = t => { const h = hash('clips ' + t.id) % 8; return h === 0 ? 'none' : h <= 4 ? 'tall' : 'wide'; };
+const NAMES = ['alpha', 'bravo', 'cedar', 'delta', 'ember', 'fjord', 'gorse', 'heath'], UP = 'https://upload.wikimedia.org/mock/';
 async function mock(route) {
   const u = new URL(route.request().url());
   if (net.offline) return route.abort('internetdisconnected');
   if (u.pathname === '/w/api.php') {
     net.api++;
-    const raw = u.searchParams.get('gsrsearch') || '', q = raw.replace(/^filetype:\w+ /, ''), off = Number(u.searchParams.get('gsroffset')) || 0, t = byQ[q], kind = raw.startsWith('filetype:video') ? 'v' : raw.startsWith('filetype:bitmap') ? 'p' : 'a';
+    const raw = u.searchParams.get('gsrsearch') || '', q = raw.replace(/^filetype:\w+ (fileh:\S+ filew:\S+ )?/, ''), off = Number(u.searchParams.get('gsroffset')) || 0, t = byQ[q];
+    const kind = /^filetype:video fileh:>1100 filew:<1100 /.test(raw) ? 't' : raw.startsWith('filetype:video') ? 'v' : raw.startsWith('filetype:bitmap') ? 'p' : 'a', has = t && net.clips ? clipsOf(t) : 'none';
+    net.log.push(`${kind}:${t ? t.id : '?'}:${off}`);
+    if (net.delay) await new Promise(r => setTimeout(r, net.delay));
     /* the colour of a picture does not depend on its topic: six colours handed out by the number of the page */
-    const id = i => (hash(q + kind) % 90000) * 100 + off + i, colOf = n => ['2040a8', 'c8402c', 'd98a2a', 'b83a6a', '2f8f4a', '30a7b8'][hash('c' + n) % 6];
-    const pages = off >= 30 ? [] : Array.from({ length: 6 }, (_, i) => kind === 'a'
+    const id = i => ((t ? catalog.topics.indexOf(t) : 300 + hash(q) % 500) + 1) * 1000 + 'tvpa'.indexOf(kind) * 200 + off + i, colOf = n => ['2040a8', 'c8402c', 'd98a2a', 'b83a6a', '2f8f4a', '30a7b8'][hash('c' + n) % 6];
+    /* a clip the way Commons describes it: the original and its transcoded copies. Of eight plain clips on a page one is marked as featured,
+       one is too short, one exists only in a form no browser plays; on the second page one has copies that do not load */
+    const clip = (i, tall) => { const n = id(i), W = tall ? 1080 : 1920, H = tall ? 1920 : 1080, f = tall ? 'tall' : off && i === 5 ? 'broken' : 'clip', dead = !tall && i === 7;
+      return { pageid: n, title: `File:${NAMES[i]} ${q} ${off + i + 1}.webm`, index: i + 1, videoinfo: [{ url: `${UP}orig-${f}.webm`, descriptionurl: 'https://commons.wikimedia.org/wiki/File:Test.webm', thumburl: `https://thumb.wikimedia.org/mock/${colOf(n)}/${tall ? 't' : 'w'}${n}.png`, duration: !tall && i === 6 ? 2.4 : 9 + (n % 9), width: W, height: H, size: 4e6, mime: dead ? 'application/ogg' : 'video/webm',
+        derivatives: dead ? [{ src: `${UP}x.mpd`, type: 'application/dash+xml', width: W, height: H }] : [{ src: `${UP}240p-${f}.webm`, type: 'video/webm; codecs="vp9, opus"', width: tall ? 136 : 426, height: 240 }, { src: `${UP}360p-${f}.mov`, type: 'video/quicktime; codecs="mp4v"', width: tall ? 202 : 640, height: 360 }, { src: `${UP}${tall ? '1080p' : '480p'}-${f}.webm`, type: 'video/webm; codecs="vp8"', width: tall ? 608 : 854, height: tall ? 1080 : 480 }],
+        extmetadata: { LicenseShortName: { value: 'CC0' }, Artist: { value: '<a href="//x">Автор <b>Ролика</b></a>' }, ImageDescription: { value: `Ролик: ${q}` }, Assessments: { value: !tall && i === 3 ? 'featured|quality' : '' } } }] }; };
+    const count = kind === 't' ? (has === 'tall' && off === 0 ? 4 : 0) : kind === 'v' ? (has === 'none' || off >= 20 ? 0 : 8) : off >= 30 ? 0 : 6, more = kind !== 't' && count > 0 && off + 10 < (kind === 'v' ? 20 : 30);
+    const pages = Array.from({ length: count }, (_, i) => kind === 'a'
       ? { pageid: id(i), title: `${t ? t.ru : q}: материал ${off + i + 1}`, index: i + 1, extract: `Это проверочный текст про «${t ? t.ru : q}» (лат. Testus, от др.-греч. τέστος). Он достаточно длинный, чтобы карточка считалась статьёй. ` + 'Ещё одна фраза для объёма и переноса строк на экране. '.repeat(9) + '...', fullurl: 'https://ru.wikipedia.org/wiki/Test', thumbnail: { source: `https://thumb.wikimedia.org/mock/${colOf(id(i))}/${id(i)}.png`, width: 960, height: 640 } }
       : kind === 'p'
-        ? { pageid: id(i), title: `File:${['alpha', 'bravo', 'cedar', 'delta', 'ember', 'fjord'][i]} ${q} ${off + i + 1}.jpg`, index: i + 1, imageinfo: [{ thumburl: `https://thumb.wikimedia.org/mock/${colOf(id(i))}/${id(i)}.png`, url: 'https://upload.wikimedia.org/mock/x.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Test.jpg', width: 1600, height: 1000, mime: 'image/jpeg', extmetadata: { Artist: { value: '<a href="//x">Автор <b>Теста</b></a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, ImageDescription: { value: `Фото: ${q}` } } }] }
-        : { pageid: id(i), title: `File:${['alpha', 'bravo', 'cedar', 'delta', 'ember', 'fjord'][i]} ${q} ${off + i + 1}.webm`, index: i + 1, videoinfo: [{ url: 'https://upload.wikimedia.org/mock/clip.webm', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Test.webm', thumburl: `https://thumb.wikimedia.org/mock/${colOf(id(i))}/${id(i)}.png`, duration: 12, width: 640, height: 360, size: 1e6, mime: 'video/webm', derivatives: [{ src: 'https://upload.wikimedia.org/mock/clip.webm', type: 'video/webm; codecs="vp8"', width: 640, height: 360 }], extmetadata: { LicenseShortName: { value: 'CC0' } } }] });
-    return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify({ batchcomplete: true, query: { pages } }) });
+        ? { pageid: id(i), title: `File:${NAMES[i]} ${q} ${off + i + 1}.jpg`, index: i + 1, imageinfo: [{ thumburl: `https://thumb.wikimedia.org/mock/${colOf(id(i))}/${id(i)}.png`, url: `${UP}x.jpg`, descriptionurl: 'https://commons.wikimedia.org/wiki/File:Test.jpg', width: 1600, height: 1000, mime: 'image/jpeg', extmetadata: { Artist: { value: '<a href="//x">Автор <b>Теста</b></a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, ImageDescription: { value: `Фото: ${q}` } } }] }
+        : clip(i, kind === 't'));
+    return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify({ batchcomplete: true, ...(more ? { continue: { gsroffset: off + 10, continue: 'gsroffset||' } } : {}), ...(count ? { query: { pages } } : {}) }) });
   }
   net.media++;
-  if (u.pathname.endsWith('.webm')) return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'video/webm' }, body: fs.readFileSync(path.join(here, 'fixtures/clip.webm')) });
-  const m = /\/mock\/([0-9a-f]{6})\//.exec(u.pathname), c = m ? m[1] : '808080';
-  return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: png(parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)) });
+  if (/broken\.webm$|\.mov$|\.mpd$/.test(u.pathname)) return route.fulfill({ status: 404, headers: CORS, body: '' });
+  if (u.pathname.endsWith('.webm')) return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'video/webm' }, body: fs.readFileSync(path.join(here, 'fixtures', /tall\.webm$/.test(u.pathname) ? 'tall.webm' : 'clip.webm')) });
+  const m = /\/mock\/([0-9a-f]{6})\/(t?)/.exec(u.pathname), c = m ? m[1] : '808080', rgb = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16));
+  return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: m && m[2] ? png(...rgb, 27, 48) : png(...rgb) }); // the opening frame of a portrait clip is itself upright
 }
 /* --live: the same requests go to the real sites through curl (it knows this machine's proxy), one at a time */
 let line = Promise.resolve();
@@ -71,8 +87,8 @@ function relay(route) {
 const WIKI = /^https:\/\/(ru\.wikipedia|commons\.wikimedia|upload\.wikimedia|thumb\.wikimedia)\.org\//;
 
 /* ───────── helpers ───────── */
-async function open(browser, srv, { query = '', viewport = { width: 1360, height: 820 }, clock = false, storage = null, init = null, onRequest = null, gate = true } = {}) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, acceptDownloads: true, storageState: storage || undefined });
+async function open(browser, srv, { query = '', viewport = { width: 1360, height: 820 }, clock = false, storage = null, init = null, onRequest = null, gate = true, touch = false } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, acceptDownloads: true, storageState: storage || undefined });
   if (gate) await ctx.addInitScript(([k, g]) => { try { localStorage.setItem(k, g); } catch (e) {} }, [GATE_KEY, GATE]); // the scenarios start behind the door; the door itself is the «вход» scenario
   const page = await ctx.newPage(), problems = [];
   page.on('pageerror', e => problems.push('pageerror: ' + e.message));
@@ -88,8 +104,8 @@ async function open(browser, srv, { query = '', viewport = { width: 1360, height
 }
 const state = page => page.evaluate(() => {
   const { S, ctx } = window.__argus, c = S.cur;
-  return { mode: S.mode, camera: S.camera, gazeQ: S.gazeQ, paused: S.paused, why: S.pauseWhy, views: S.views, total: ctx.profile.total, queue: S.queue.length, teasers: S.teasers.length, live: S.live, cold: S.cold.length, bad: S.badPicks,
-    cur: c && { id: c.item.id, title: c.item.title, format: c.item.format, how: c.how, domain: c.item.topic ? c.item.topic.domain : null, topic: c.item.topic ? c.item.topic.id : null, dur: c.exp.dur, att: c.exp.attT, started: c.started, offer: c.offer, keys: c.item.keys, idle: c.idle, pick: c.pick },
+  return { mode: S.mode, camera: S.camera, gazeQ: S.gazeQ, paused: S.paused, why: S.pauseWhy, views: S.views, total: ctx.profile.total, queue: S.queue.length, hist: S.hist.length, pos: S.pos, wait: !!S.wait, live: S.live, cold: S.cold.length, bad: S.badPicks, sound: S.sound,
+    cur: c && { id: c.item.id, title: c.item.title, format: c.item.format, tall: !!c.item.tall, how: c.how, domain: c.item.topic ? c.item.topic.domain : null, topic: c.item.topic ? c.item.topic.id : null, dur: c.exp.dur, cap: c.cap, att: c.exp.attT, started: c.started, offer: c.offer, keys: c.item.keys, idle: c.idle, pin: !document.getElementById('pin').hidden },
     hypo: S.hypo && { signal: S.hypo.signal, source: S.hypo.source, top: S.hypo.top.map(t => t.topic.domain) }, journal: ctx.journal.length, triggers: ctx.triggers.map(t => t.kind), builtAt: ctx.page.builtAt, online: ctx.pool.online(), lessons: ctx.scorer.lessons };
 });
 const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
@@ -97,8 +113,11 @@ const text = (page, sel) => page.locator(sel).innerText();
 const tick = (ms = 12) => new Promise(r => setTimeout(r, ms));
 /* fake clock: move the page's time forward in small steps, letting the network answer in between */
 async function run(page, ms, each) { for (let t = 0; t < ms; t += 200) { if (each && await each() === false) return false; await page.clock.runFor(200); await tick(); } return true; }
+/* real clock: wait until the page says so */
+const until = (page, fn, a, ms = 15000) => page.waitForFunction(fn, a, { timeout: ms }).then(() => true, () => false);
 /* The scripted viewer. taste(c) → 'love' | 'watch' | 'leave' for the material on the screen, given what the page knows about it.
-   love: looks at it with a smile to the end; watch: looks with a still face to the end; leave: a glance of a second, then turns away. */
+   love: looks at it with a smile to the end; watch: looks with a still face to the end; leave: a glance of a second, then turns away.
+   The eyes rest on the picture itself — above the caption and the product pin. */
 const viewer = (page, taste) => page.evaluate(taste => {
   const { S } = window.__argus, sim = window.__argusSim, c = S.cur; if (!c || !sim) return;
   const r = document.getElementById('card').getBoundingClientRect(), mid = { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height * 0.4) / innerHeight }, it = c.item;
@@ -108,93 +127,134 @@ const viewer = (page, taste) => page.evaluate(taste => {
 const TASTE = { domains: LIKES, topics: SURPRISE };
 const block = (page, h) => page.locator('#view-profile .block', { has: page.locator('h2', { hasText: h }) });
 const startSim = async (page) => { await run(page, 6000, async () => (await state(page)).cold < 8); await page.click('#btn-cam'); await run(page, 4000, async () => (await state(page)).mode !== 'cold'); };
+const lookAt = (page, sel, dy = 0) => page.evaluate(([sel, dy]) => { const r = document.querySelector(sel).getBoundingClientRect(); Object.assign(window.__argusSim, { present: true, yaw: 0, eyesClosed: 0.05, gaze: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight + dy } }); }, [sel, dy]);
+/* Turn the page to one chosen material (the page's clock is faked here: the request for the material needs it moved on).
+   The material is put alone at the head of the feed and the page is turned in the same breath, so nothing else can get in front of it. */
+async function showNow(page, topic, format, patch = null) {
+  const taken = page.evaluate(async ([topic, format, patch]) => { const { ctx } = window.__argus, item = await ctx.pool.take(ctx.catalog.topic(topic), format, { strict: true }); if (item && patch) Object.assign(item, patch); window.__taken = item; return item && item.id; }, [topic, format, patch]);
+  await run(page, 600); const id = await taken;
+  if (id) await page.evaluate(() => { const { S } = window.__argus; S.queue.length = 0; S.queue.push({ item: window.__taken, how: 'explore' }); document.getElementById('btn-next').click(); });
+  return id;
+}
+/* a real finger: touch events sent to the browser, which turns them into pointer events as a touchscreen does */
+async function finger(page) {
+  const cdp = await page.context().newCDPSession(page), send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y })) }), wait = ms => new Promise(r => setTimeout(r, ms));
+  const f = { down: (x, y) => send('touchStart', [[x, y]]), move: (x, y) => send('touchMove', [[x, y]]), up: () => send('touchEnd', []),
+    async swipe(x, y0, y1, ms = 160, steps = 8) { await f.down(x, y0); for (let i = 1; i <= steps; i++) { await wait(ms / steps); await f.move(x, y0 + (y1 - y0) * i / steps); } await f.up(); } };
+  return f;
+}
+const rect = (page, sel) => page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, shown: !e.hidden && cs.visibility !== 'hidden' && cs.display !== 'none' && r.width > 0 }; }, sel);
+const cardId = page => page.evaluate(() => { const c = window.__argus.S.cur; return c ? c.item.id : null; });
 
 /* ═════════ scenarios ═════════ */
 const domRu = id => catalog.domain(id).ru, lovedTopic = t => LIKES.includes(t.domain) || SURPRISE.includes(t.id), lovedNames = catalog.topics.filter(lovedTopic).map(t => t.ru);
 
 async function scenarioViewer(browser, srv) {
-  console.log('\n— зритель с ясным вкусом: первые 5 секунд, лента, триггеры, профиль, страница, расчёт, данные —');
+  console.log('\n— зритель с ясным вкусом: первые 5 секунд, лента роликов, триггеры, профиль, страница, расчёт, данные —');
   const { ctx, page, problems } = await open(browser, srv, { query: '?sim=1', clock: true });
   await run(page, 6000, async () => (await state(page)).cold < 8);
   check('название Argus GMM в заголовке вкладки и в шапке', (await page.title()) === 'Argus GMM' && /Argus\s+GMM/.test(await text(page, '.brand')));
-  const hello = await text(page, '#over-welcome'); check('перед началом сказано, что читается, где остаётся и что камеру можно выключить', /не записывается и никуда не отправляется/.test(hello) && /пол, возраст, национальность, здоровье/.test(hello) && /Камеру можно выключить в любой момент/.test(hello));
+  const hello = await text(page, '#over-welcome'); check('перед началом сказано: лента роликов со свайпами; что читается, где остаётся и что камеру можно выключить', /свайп вверх — следующий, вниз — предыдущий/.test(hello) && /не записывается и никуда не отправляется/.test(hello) && /пол, возраст, национальность, здоровье/.test(hello) && /Камеру можно выключить в любой момент/.test(hello));
   await shot(page, 'v1-welcome');
   await page.click('#btn-cam');
   await run(page, 4000, async () => (await state(page)).mode !== 'cold');
   let s = await state(page); check('после включения камеры начинаются «первые 5 секунд» с мозаикой из 4 плиток', s.mode === 'cold' && await page.locator('#mosaic .tile').count() === 4 && /Просто смотрите/.test(await text(page, '#cold-text')), 'mode=' + s.mode);
   const t0 = await page.evaluate(() => performance.now());
-  const lookAt = (n, smile) => page.evaluate(([n, smile]) => { const r = document.querySelectorAll('#mosaic .tile')[n].getBoundingClientRect(); Object.assign(window.__argusSim, { smile, gaze: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight } }); return document.querySelectorAll('#mosaic .tile span')[n].textContent; }, [n, smile]);
-  const first = await lookAt(1, 0.05); await shot(page, 'v2-cold');
-  await run(page, 2400); const second = await lookAt(2, 0.6); // the second mosaic is met with a smile
+  const tile = (n, smile) => page.evaluate(([n, smile]) => { const r = document.querySelectorAll('#mosaic .tile')[n].getBoundingClientRect(); Object.assign(window.__argusSim, { smile, gaze: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight } }); return document.querySelectorAll('#mosaic .tile span')[n].textContent; }, [n, smile]);
+  const first = await tile(1, 0.05); await shot(page, 'v2-cold');
+  await run(page, 2400); const second = await tile(2, 0.6); // the second mosaic is met with a smile
   await run(page, 6000, async () => (await state(page)).mode === 'cold');
   const coldMs = await page.evaluate(() => performance.now()) - t0; s = await state(page);
   check('холодный анализ занимает 5 секунд', coldMs > 4300 && coldMs < 5900, Math.round(coldMs) + ' мс');
   check('первая гипотеза = области, на которые смотрел взгляд', s.hypo && s.hypo.signal && s.hypo.source === 'gaze' && s.hypo.top.map(domRu).sort().join() === [first, second].sort().join(), `взгляд: ${first}, ${second} → гипотеза: ${s.hypo && s.hypo.top.map(domRu).join(', ')}`);
-  check('в первые секунды учитывается и мимика: плитка, встреченная улыбкой, весит больше', s.hypo.top.map(domRu)[0] === second && /по взгляду и мимике/.test(await page.locator('#agents li[data-a="mind"] span').innerText()), `первая в гипотезе: ${domRu(s.hypo.top[0])}`);
   check('гипотеза показана зрителю с пометкой о низкой уверенности', /Первая гипотеза за 5 секунд/.test(await text(page, '#toast')) && /Уверенность низкая/.test(await text(page, '#toast')));
   check('лента открывается тем, что притянуло взгляд', s.mode === 'feed' && s.cur && s.cur.how === 'gaze' && s.hypo.top.includes(s.cur.domain), s.cur && s.cur.title);
+  await run(page, 600, () => viewer(page, TASTE)); // (the list of agents on the panel is redrawn a few times a second)
+  check('в первые секунды учитывается и мимика: плитка, встреченная улыбкой, весит больше', s.hypo.top.map(domRu)[0] === second && /по взгляду и мимике/.test(await page.locator('#agents li[data-a="mind"] span').innerText()), `первая в гипотезе: ${domRu(s.hypo.top[0])} · ${await page.locator('#agents li[data-a="mind"] span').innerText()}`);
   await shot(page, 'v3-feed-start');
 
-  /* a long session of a viewer who loves two fields and a few topics elsewhere */
-  const seen = []; let last = null, stalls = 0, mid = null; const builds = new Set(), busy = new Set();
-  await run(page, 1500000, async () => {
+  /* a long session of a viewer who loves two fields and a few topics elsewhere: the camera is on, so the feed turns its own pages */
+  const seen = []; let last = null, stalls = 0, waits = 0, mid = null; const builds = new Set(), busy = new Set();
+  await run(page, 1800000, async () => {
     await viewer(page, TASTE); const x = await state(page);
     if (x.cur && x.cur.id !== last) { last = x.cur.id; seen.push(x.cur); }
-    if (!x.cur && x.mode === 'feed') stalls++;
+    if (!x.cur && x.mode === 'feed') x.wait ? waits++ : stalls++;
     if (x.builtAt) builds.add(x.builtAt);
     for (const a of await page.locator('#agents li.busy b').allInnerTexts()) busy.add(a);
     /* a look into the profile in the middle of the session: hypotheses about topics not shown yet */
     if (x.views === 45 && !mid) { await page.click('[data-tab="profile"]'); await tick(60); mid = { hyp: await block(page, 'Вы ещё не знаете').locator('.bar').allInnerTexts(), unseen: await page.evaluate(() => window.__argus.ctx.catalog.topics.filter(t => !(window.__argus.ctx.profile.get('topic:' + t.id) || {}).n).map(t => t.ru)) }; await shot(page, 'v5a-profile-mid'); await page.click('[data-tab="feed"]'); await tick(40); }
-    return x.views < 130;
+    return x.views < 150;
   });
   s = await state(page); const jr = await page.evaluate(() => window.__argus.ctx.journal);
-  check('лента идёт сама и не останавливается', s.views >= 130 && stalls === 0, `${s.views} показов засчитано, ${seen.length} карточек, пауз без материала: ${stalls}`);
-  const fm = new Set(seen.map(x => x.format)); check('в ленте статьи, фото, ролики и стиль-карты', ['article', 'photo', 'video', 'style'].every(f => fm.has(f)), [...fm].join(', '));
-  const doms = new Set(seen.map(x => x.domain).filter(Boolean)); check('лента проходит по областям каталога', doms.size >= 18, doms.size + ' из 23 областей за ' + seen.length + ' карточек');
+  check('с камерой лента листает сама и не останавливается', s.views >= 150 && stalls === 0 && waits < 25, `${s.views} показов засчитано, ${seen.length} материалов; без материала: ${stalls}, ожиданий ролика: ${waits}`);
+  const fm = {}; for (const x of seen) fm[x.format] = (fm[x.format] || 0) + 1; const share = (fm.video || 0) / seen.length;
+  check('A3 · в основном ролики: не меньше 80% показанного — видео', share >= 0.8, `${Math.round(share * 100)}% из ${seen.length}: ${Object.entries(fm).map(([k, v]) => k + ' ' + v).join(', ')}`);
+  check('остальные форматы не пропали: есть фото или статьи и стиль-карты', (fm.photo || 0) + (fm.article || 0) >= 1 && (fm.style || 0) >= 1, Object.entries(fm).map(([k, v]) => k + ' ' + v).join(', '));
+  const idsSeen = seen.map(x => x.id), jid = jr.map(x => x.id);
+  check('A4 · ролики разные: ни один материал не показан дважды', new Set(idsSeen).size === idsSeen.length && new Set(jid).size === jid.length, `${idsSeen.length} материалов, разных ${new Set(idsSeen).size}; в журнале ${jid.length}, разных ${new Set(jid).size}`);
+  const doms = new Set(seen.map(x => x.domain).filter(Boolean)), tops = new Set(seen.map(x => x.topic).filter(Boolean)), twice = seen.filter((x, i) => i && x.topic && x.topic === seen[i - 1].topic).length;
+  check('A4 · из разных тем и областей: лента проходит по каталогу, одна тема не идёт дважды подряд', doms.size >= 18 && tops.size >= 45 && twice === 0, `${doms.size} из 23 областей, ${tops.size} тем за ${seen.length} материалов; одна тема подряд: ${twice}`);
+  const firstClip = {}; for (const x of seen) if (x.format === 'video' && !['gaze', 'tap'].includes(x.how) && !(x.topic in firstClip)) firstClip[x.topic] = x.tall; // (the clips of the first 5 seconds were fetched in a hurry, without the portrait search)
+  const withTall = Object.keys(firstClip).filter(id => clipsOf(catalog.topic(id)) === 'tall'), noTall = Object.keys(firstClip).filter(id => clipsOf(catalog.topic(id)) === 'wide');
+  check('A5 · вертикальные первыми: у темы, где они есть, первый ролик — вертикальный; где нет — показывается обычный', withTall.length >= 10 && withTall.every(id => firstClip[id]) && noTall.length >= 5 && noTall.every(id => !firstClip[id]), `тем с вертикальными: ${withTall.length}, из них начались с вертикального: ${withTall.filter(id => firstClip[id]).length}; тем только с обычными: ${noTall.length}`);
+  const asked = {}; for (const l of net.log) { const [k, id] = l.split(':'); if (k === 't' || k === 'v') (asked[id] = asked[id] || []).push(k); }
+  const tallFirst = Object.values(asked).filter(a => a[0] === 't').length, plainFirst = Object.values(asked).filter(a => a[0] === 'v').length; // (plain first: the hurried requests of the first 5 seconds, of the personal page and of the offers)
+  check('A5 · к Commons уходит отдельный запрос вертикальных роликов: у каждой темы, чьи ролики шли в ленте, они спрошены, и почти всегда — первыми', Object.keys(firstClip).every(id => (asked[id] || []).includes('t')) && tallFirst >= 40 && tallFirst > plainFirst * 2, `тем, где вертикальные спрошены первыми: ${tallFirst}; где сначала обычные (первые секунды, страница, товар): ${plainFirst}`);
   check('у каждого материала есть ключи: тема, область, настроение, формат, цвет', seen.every(x => x.keys.some(k => k.startsWith('format:')) && (!x.topic || ['topic:', 'domain:', 'mood:'].every(p => x.keys.some(k => k.startsWith(p))))) && jr.filter(x => x.keys.some(k => k.startsWith('hue:'))).length > jr.length * 0.9, `ключей на материал: ${Math.min(...jr.map(x => x.keys.length))}–${Math.max(...jr.map(x => x.keys.length))}`);
-  const lovedCard = x => LIKES.includes(x.domain) || SURPRISE.includes(x.topic), share = a => a.filter(lovedCard).length / Math.max(1, a.filter(x => x.domain).length), uni = catalog.topics.filter(lovedTopic).length / catalog.topics.length;
-  const early = share(seen.slice(0, 25)), late = share(seen.slice(-50));
+  const lovedCard = x => LIKES.includes(x.domain) || SURPRISE.includes(x.topic), part = a => a.filter(lovedCard).length / Math.max(1, a.filter(x => x.domain).length), uni = catalog.topics.filter(lovedTopic).length / catalog.topics.length;
+  const early = part(seen.slice(0, 25)), late = part(seen.slice(-50));
   check('рекомендации без лайков: любимое показывается всё чаще', late > 0.45 && late > uni * 2.5 && late > early + 0.25, `доля любимого: начало ${Math.round(early * 100)}%, конец ${Math.round(late * 100)}%, случайно было бы ${Math.round(uni * 100)}%`);
   check('в ленте разведка, проверка гипотез, показ по профилю и контрольные случайные показы', ['explore', 'probe', 'exploit', 'random'].every(h => seen.some(x => x.how === h)), [...new Set(seen.map(x => x.how))].join(', '));
   check('пять агентов работают одновременно с лентой', ['Наблюдатель', 'Аналитик', 'Куратор', 'Дизайнер', 'Сборщик страницы'].every(a => busy.has(a)) && builds.size >= 5, `активны: ${[...busy].join(', ')}; страница пересобрана ${builds.size} раз`);
   check('триггер по интересу сам показал предложение', s.triggers.includes('interest'), s.triggers.length + ' триггеров');
-  const same = jr.filter(x => x.format === 'article' && x.end === 'max' && lovedTopic(catalog.topic(x.topic) || {})).map(x => x.interest);
-  check('одинаковое поведение — одинаковая оценка: первый и сотый показ не различаются', same.length >= 3 && Math.max(...same) - Math.min(...same) < 0.08, `${same.length} любимых статей, досмотренных с улыбкой: интерес ${Math.round(Math.min(...same) * 100)}–${Math.round(Math.max(...same) * 100)}`);
+  const same = jr.filter(x => x.format === 'video' && x.end === 'max' && lovedTopic(catalog.topic(x.topic) || {})).map(x => x.interest);
+  check('одинаковое поведение — одинаковая оценка: первый и сотый показ не различаются', same.length >= 20 && Math.max(...same) - Math.min(...same) < 0.08, `${same.length} любимых роликов, досмотренных с улыбкой: интерес ${Math.round(Math.min(...same) * 100)}–${Math.round(Math.max(...same) * 100)}`);
   check('Аргус учится на поведении зрителя без кнопок', s.lessons >= 20 && /чтение мимики подстроено по \d+ ваш/.test(await page.locator('#agents li[data-a="eye"] span').innerText()), s.lessons + ' уроков');
 
-  /* gaze trigger: rest the eyes on a teaser for a second */
-  await run(page, 3000, async () => { await viewer(page, { all: 'leave' }); const x = await state(page); return !(x.cur && x.cur.started && x.teasers === 3 && x.cur.dur < 0.6); });
-  const before = await state(page), label = await page.evaluate(() => { const b = document.querySelectorAll('#teasers .teaser')[1], r = b.getBoundingClientRect(); Object.assign(window.__argusSim, { yaw: 0, present: true, gaze: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height * 0.6) / innerHeight } }); return b.querySelector('span').textContent; });
-  await run(page, 600); const charging = await page.evaluate(() => Number(document.querySelectorAll('#teasers .teaser')[1].style.getPropertyValue('--gz')));
-  await run(page, 900); s = await state(page);
-  check('взгляд на тизере «заряжает» его', charging > 0.3 && charging < 1, 'заряд ' + charging);
-  check('задержка взгляда на тизере переключает ленту на него', s.cur && s.cur.id !== before.cur.id && s.cur.how === 'gaze', `«${label}» → ${s.cur && s.cur.title}`);
-  const offerOpen = await page.locator('#offer').isVisible(), why = offerOpen ? await text(page, '#offer-why') : '';
-  check('и сам показывает предложение по этой теме', (!s.cur.topic && !offerOpen) || (offerOpen && /взгляд задержался/.test(why) && (await text(page, '#offer-name')).length > 3 && s.triggers[0] === 'gaze'), why + ' · ' + (offerOpen ? await text(page, '#offer-name') : 'стиль-карта: без товара'));
+  /* the product pin: it comes to a clip a few seconds in; a glance resting on it for a second opens the product */
+  const still = { all: 'watch' }; // a still face: the interest trigger stays silent, the pin is tried alone
+  await run(page, 60000, async () => { await viewer(page, still); const x = await state(page); return !(x.cur && x.cur.pin && !x.cur.offer && x.cur.cap - x.cur.dur > 5); });
+  const before = await state(page), product = await text(page, '#pin-name'), early2 = jr.length;
+  check('метка товара появляется на ролике с темой через пару секунд просмотра', before.cur.pin && before.cur.dur >= 2.5 && product.length > 2 && catalog.topic(before.cur.topic).offers.includes(product), `«${product}» на ${before.cur.dur.toFixed(1)} с ролика «${before.cur.title}»`);
+  await run(page, 800, () => viewer(page, still)); const tr0n = (await state(page)).triggers.length;
+  await lookAt(page, '#pin'); await run(page, 600); const charging = await page.evaluate(() => Number(document.getElementById('pin').style.getPropertyValue('--gz')));
+  await run(page, 800); s = await state(page);
+  check('взгляд на метке «заряжает» её', charging > 0.3 && charging < 1, 'заряд ' + charging);
+  const why = await page.locator('#offer').isVisible() ? await text(page, '#offer-why') : '';
+  check('секунда взгляда на метке открывает товар к этому же ролику', s.cur.id === before.cur.id && s.cur.offer && /взгляд задержался на товаре/.test(why) && (await text(page, '#offer-name')) === product && s.triggers.length === tr0n + 1 && s.triggers[0] === 'gaze', why + ' · ' + product);
   await shot(page, 'v4-gaze-trigger');
-  /* make sure a product is on the screen, look at it, then press «Хочу такое» */
-  await run(page, 40000, async () => { await viewer(page, { all: 'love' }); return !(await page.locator('#offer').isVisible()); });
-  await page.evaluate(() => { const r = document.getElementById('offer').getBoundingClientRect(); window.__argusSim.gaze = { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }; }); await run(page, 1200);
+  await lookAt(page, '#offer'); await run(page, 1200);
   await page.click('#offer-yes'); const tr0 = await page.evaluate(() => window.__argus.ctx.triggers[0]);
-  check('покупательский интерес: взгляд на товар и «Хочу такое» записаны отдельно от интереса', tr0.looked === true && tr0.tapped === true, JSON.stringify({ looked: tr0.looked, tapped: tr0.tapped, offer: tr0.offer }));
+  check('покупательский интерес: взгляд на товар и «Хочу такое» записаны отдельно от интереса', tr0.looked === true && tr0.tapped === true, JSON.stringify({ kind: tr0.kind, looked: tr0.looked, tapped: tr0.tapped, offer: tr0.offer }));
+  /* the same pin under a hand */
+  await run(page, 60000, async () => { await viewer(page, still); const x = await state(page); return !(x.cur && x.cur.id !== before.cur.id && x.cur.pin && !x.cur.offer && x.cur.cap - x.cur.dur > 4); });
+  const product2 = await text(page, '#pin-name'); await page.click('#pin'); await run(page, 200); const tap = await page.evaluate(() => window.__argus.ctx.triggers[0]);
+  check('нажатие на метку открывает товар', await page.locator('#offer').isVisible() && /Вы открыли товар/.test(await text(page, '#offer-why')) && tap.kind === 'tap' && tap.offer === product2 && tap.looked === true && !(await page.locator('#pin').isVisible()), `${tap.kind}: «${tap.offer}»`);
 
   /* reading Argus's own panel is not «looked away»: the material waits */
-  await run(page, 1500, () => viewer(page, { all: 'love' }));
-  const hold = await state(page); await page.evaluate(() => { const r = document.getElementById('live').getBoundingClientRect(); window.__argusSim.gaze = { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }; });
+  await run(page, 30000, async () => { await viewer(page, { all: 'love' }); const x = await state(page); return !(x.cur && x.cur.dur > 1 && x.cur.cap - x.cur.dur > 6); });
+  const hold = await state(page); await lookAt(page, '#live');
   await run(page, 4000); const held = await state(page);
-  check('взгляд на панель показателей не листает ленту и не портит статистику материала', held.cur.id === hold.cur.id && held.cur.dur - hold.cur.dur < 0.5 && held.views === hold.views, `карточка та же, часы материала +${(held.cur.dur - hold.cur.dur).toFixed(1)} с за 4 с`);
+  check('взгляд на панель показателей не листает ленту и не портит статистику материала', held.cur.id === hold.cur.id && held.cur.dur - hold.cur.dur < 0.5 && held.views === hold.views, `ролик тот же, его часы +${(held.cur.dur - hold.cur.dur).toFixed(1)} с за 4 с`);
 
   /* live panel */
   await run(page, 2600, () => viewer(page, { all: 'love' }));
-  const meters = await page.locator('#meters .meter b').allInnerTexts(); check('живые показатели: внимание, интерес, улыбка, удивление, напряжение', meters.length === 5 && meters.every(m => /^\d+$/.test(m)) && Number(meters[0]) > 80 && Number(meters[1]) > 60 && Number(meters[2]) >= 40, meters.join(' / '));
+  const meters = await page.locator('#meters .meter b').allInnerTexts(); check('живые показатели: внимание и интерес', meters.length === 2 && meters.every(m => /^\d+$/.test(m)) && Number(meters[0]) > 80 && Number(meters[1]) > 60, meters.join(' / '));
+  check('на панели — лицо по зонам и выражение', await page.locator('#zones .zone').count() >= 5 && await page.locator('#faces .tag').count() >= 1, (await page.locator('#faces .tag').allInnerTexts()).join(', '));
   check('статус камеры и взгляда в шапке', /лицо в кадре · взгляд: по зонам/.test(await text(page, '#chip-cam')));
   const think = await text(page, '#think'); check('вывод Аргуса называет любимую область', LIKES.some(d => think.includes(domRu(d))), think);
   const acc0 = await page.evaluate(() => window.__argus.ctx.scorer.labels); await page.click('#fix-no'); const acc1 = await page.evaluate(() => window.__argus.ctx.scorer.labels);
   check('поправка «мимо» учит чтение лица', acc1 === acc0 + 1);
+  /* a clip none of whose copies plays: its opening frame stays on the screen and the showing is counted as a photo */
+  const brokenId = await showNow(page, catalog.topics.filter(t => clipsOf(t) === 'wide' && !lovedTopic(t)).pop().id, 'video', { video: UP + '480p-broken.webm', sources: [{ src: UP + '480p-broken.webm', type: 'video/webm' }, { src: UP + '360p-broken.mov', type: 'video/quicktime' }] });
+  await run(page, 600, () => viewer(page, { all: 'love' })); await tick(900); await run(page, 600, () => viewer(page, { all: 'love' })); // (the copies fail to load in real time, not in the page's faked one)
+  const br = await page.evaluate(() => ({ id: window.__argus.S.cur.item.id, format: document.getElementById('card').dataset.format, video: document.querySelectorAll('#media video').length, still: document.querySelectorAll('#media img.fit').length, kicker: document.getElementById('c-kicker').textContent, sound: document.getElementById('btn-sound').hidden }));
+  check('A6 · ролик, который не проигрывается, не пропадает: остаётся его кадр, показ считается как фото', brokenId && br.id === brokenId && br.format === 'photo' && br.video === 0 && br.still === 1 && /Фото/.test(br.kicker) && br.sound, JSON.stringify(br));
   /* «Подробнее» */
-  await run(page, 400000, async () => { const art = (await state(page)).cur.format === 'article'; await viewer(page, { all: art ? 'love' : 'leave' }); return !(art && await page.locator('#btn-more').isVisible()); });
+  await showNow(page, 'coffee', 'article'); await run(page, 1200, () => viewer(page, { all: 'love' }));
   const short = (await text(page, '#c-text')).length; await page.click('#btn-more'); const long = (await text(page, '#c-text')).length;
-  check('«Подробнее» раскрывает заметно больше текста, без скобок и транскрипций', long > short + 150 && !/[()]/.test(await text(page, '#c-text')), `${short} → ${long} знаков`);
+  check('«Подробнее» раскрывает заметно больше текста, без скобок и транскрипций', (await state(page)).cur.format === 'article' && long > short + 150 && !/[()]/.test(await text(page, '#c-text')), `${short} → ${long} знаков`);
+  await run(page, 20000, async () => { await viewer(page, { all: 'love' }); return (await state(page)).cur.format === 'article'; });
 
   /* profile */
   await page.click('[data-tab="profile"]'); await tick(60); const prof = await text(page, '#view-profile'); await shot(page, 'v5-profile');
@@ -240,15 +300,19 @@ async function scenarioViewer(browser, srv) {
   /* data */
   await page.click('[data-tab="data"]'); await tick(60); await shot(page, 'v8-data');
   const data = await text(page, '#view-data'); check('данные: счётчики, журнал показов, триггеры', /Показов засчитано\s+\d+/.test(data) && await page.locator('#view-data table').count() === 2 && await page.locator('#view-data table').last().locator('tbody tr').count() >= 60 && /204 · 23/.test(data));
+  const trig = await page.locator('#view-data table').first().innerText(); check('в таблице триггеров названы все три повода: интерес, взгляд на метке, нажатие на метку', /интерес выше порога/.test(trig) && /взгляд задержался на метке/.test(trig) && /нажатие на метку/.test(trig));
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#data-export')]); const file = path.join(os.tmpdir(), 'argus-export-' + process.pid + '.json'); await dl.saveAs(file); const exp = JSON.parse(fs.readFileSync(file, 'utf8')); fs.rmSync(file);
-  check('выгрузка: JSON с ключами, сегментами, привычками, покупательским интересом, журналом', exp.tool === 'Argus GMM' && exp.keys.length > 80 && exp.keys.every(k => k.name && k.views > 0) && exp.segments.length === 14 && exp.journal.length >= 130 && exp.habits.views >= 130 && exp.buying.length >= 1 && exp.reading.lessonsFromBehaviour >= 20 && exp.signal === true, `${exp.keys.length} ключей, ${exp.journal.length} записей`);
+  check('выгрузка: JSON с ключами, сегментами, привычками, покупательским интересом, журналом', exp.tool === 'Argus GMM' && exp.keys.length > 80 && exp.keys.every(k => k.name && k.views > 0) && exp.segments.length === 14 && exp.journal.length >= 150 && exp.habits.views >= 150 && exp.buying.length >= 1 && exp.reading.lessonsFromBehaviour >= 20 && exp.signal === true, `${exp.keys.length} ключей, ${exp.journal.length} записей`);
   check('в выгрузке нет ни кадров, ни координат лица', !/landmark|data:image|blob:/.test(JSON.stringify(exp)));
 
   /* persistence */
+  const watched = new Set(await page.evaluate(() => window.__argus.ctx.journal.map(j => j.id)));
   const storage = await ctx.storageState(); await ctx.close();
   const again = await open(browser, srv, { query: '?sim=1', clock: true, storage });
   await run(again.page, 1500); await again.page.click('#btn-cam'); await run(again.page, 2500, async () => (await state(again.page)).mode !== 'feed');
-  const s2 = await state(again.page); check('между сессиями профиль и привычки сохраняются, холодный анализ не повторяется', s2.mode === 'feed' && s2.total >= 130 && /С возвращением/.test(await text(again.page, '#toast')), 'помнит ' + s2.total + ' показов');
+  const s2 = await state(again.page); check('между сессиями профиль и привычки сохраняются, холодный анализ не повторяется', s2.mode === 'feed' && s2.total >= 150 && /С возвращением/.test(await text(again.page, '#toast')), 'помнит ' + s2.total + ' показов');
+  const fresh = []; let lastId = null; await run(again.page, 400000, async () => { await viewer(again.page, TASTE); const x = await state(again.page); if (x.cur && x.cur.id !== lastId) { lastId = x.cur.id; fresh.push(x.cur.id); } return fresh.length < 20; });
+  check('A4 · и в новой сессии уже виденное не показывается снова', fresh.length >= 20 && fresh.filter(id => watched.has(id)).length === 0, `${fresh.length} материалов новой сессии, из них виденных раньше: ${fresh.filter(id => watched.has(id)).length}`);
   await again.page.click('[data-tab="data"]'); await tick(40); await again.page.click('#data-erase'); await tick(30); await again.page.click('#data-erase'); await again.page.waitForLoadState('load'); await run(again.page, 500);
   check('«Стереть всё» удаляет накопленное', await again.page.evaluate(() => localStorage.getItem('argus.gmm.v1') === null && window.__argus.ctx.profile.total === 0));
   check('без ошибок и нарушений политики безопасности', problems.length + again.problems.length === 0, [...problems, ...again.problems].slice(0, 3).join(' ; '));
@@ -282,11 +346,11 @@ async function scenarioNoSignal(browser, srv) {
   const v1 = (await state(page)).views; await page.evaluate(() => Object.assign(window.__argusSim, { present: false })); await run(page, 30000); s = await state(page);
   check('зритель ушёл: лента ждёт, показы не копятся', s.paused && s.why === 'absent' && s.views <= v1 + 1 && /Вас нет перед экраном/.test(await text(page, '#pause-text')), `за 30 с засчитано ${s.views - v1}`);
   await page.evaluate(() => Object.assign(window.__argusSim, { present: true })); await run(page, 1500); check('вернулся — лента продолжает сама', !(await state(page)).paused);
-  /* watched for a while, then left: the showing is kept, without the seconds nobody watched */
-  await run(page, 60000, async () => { await viewer(page, { all: 'watch' }); const x = await state(page); return !(x.cur && x.cur.format === 'article' && x.cur.dur > 0.3 && x.cur.dur < 1); });
-  const jn = (await state(page)).journal; await run(page, 6000, () => viewer(page, { all: 'watch' })); await page.evaluate(() => Object.assign(window.__argusSim, { present: false })); await run(page, 3000);
+  /* watched a third of a clip, then left: the showing is kept, without the seconds nobody watched */
+  await run(page, 60000, async () => { await viewer(page, { all: 'watch' }); const x = await state(page); return !(x.cur && x.cur.format === 'video' && x.cur.cap >= 15 && x.cur.dur > 0.3 && x.cur.dur < 1); });
+  const jn = (await state(page)).journal, cap = (await state(page)).cur.cap; await run(page, cap / 3 * 1000 - 400, () => viewer(page, { all: 'watch' })); await page.evaluate(() => Object.assign(window.__argusSim, { present: false })); await run(page, 3000);
   const j0 = await page.evaluate(() => window.__argus.ctx.journal[0]); await page.evaluate(() => Object.assign(window.__argusSim, { present: true })); await run(page, 800);
-  check('ушёл на шестой секунде: показ записан как «посмотрел треть», без штрафа за пустые секунды', (await state(page)).journal === jn + 1 && j0.end === 'away' && j0.attn > 0.95 && j0.part > 0.25 && j0.part < 0.45 && j0.interest > 0.15 && j0.interest < 0.35, JSON.stringify({ end: j0.end, dur: j0.dur, part: j0.part, attn: j0.attn, interest: j0.interest }));
+  check('ушёл на трети ролика: показ записан как «посмотрел треть», без штрафа за пустые секунды', (await state(page)).journal === jn + 1 && j0.end === 'away' && j0.attn > 0.95 && j0.part > 0.25 && j0.part < 0.45 && j0.interest > 0.15 && j0.interest < 0.35, JSON.stringify({ end: j0.end, cap, dur: j0.dur, part: j0.part, attn: j0.attn, interest: j0.interest }));
 
   /* a viewer who cares about colour, not topic */
   await run(page, 2500000, async () => { await viewer(page, { hue: 'blue', else: 'leave' }); return (await state(page)).views < 190; });
@@ -299,18 +363,25 @@ async function scenarioNoSignal(browser, srv) {
 }
 
 async function scenarioGazeBias(browser, srv) {
-  console.log('\n— взгляд смещён, как бывает у веб-камеры —');
+  console.log('\n— взгляд смещён, как бывает у веб-камеры: метка товара под подписью —');
   const { ctx, page, problems } = await open(browser, srv, { query: '?sim=1', clock: true });
   await startSim(page); await run(page, 6000, async () => (await state(page)).mode !== 'feed');
-  const read = shift => page.evaluate(shift => { const r = document.getElementById('c-text').getBoundingClientRect(); Object.assign(window.__argusSim, { present: true, yaw: 0, smile: 0.05, eyesClosed: 0.05, gaze: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight + shift } }); }, shift);
-  let picks = 0, last = null; const count = async () => { const x = await state(page); if (x.cur && x.cur.id !== last) { last = x.cur.id; if (x.cur.pick) picks++; } };
-  /* reading the caption with the gaze estimated 8% of the screen lower than it is */
-  const v0 = (await state(page)).views; await run(page, 60000, async () => { await read(0.08); await count(); });
-  let s = await state(page); check('смещение взгляда на 8% экрана при чтении подписи не вызывает ложных «вы посмотрели»', picks === 0 && s.views - v0 >= 3 && s.gazeQ === 'fine', `ложных переключений: ${picks}, засчитано показов: ${s.views - v0}`);
-  /* a shift far beyond the measured precision: the page must notice and switch the choosing off */
-  picks = 0; const v1 = s.views; await run(page, 60000, async () => { await read(0.2); await count(); }); s = await state(page);
-  check('при грубом сбое взгляда выбор взглядом сам отключается после двух ложных срабатываний', picks <= 2 && s.gazeQ === 'rough' && /взгляд: грубо/.test(await text(page, '#chip-cam')), `ложных переключений: ${picks}, взгляд: ${s.gazeQ}`);
-  check('после отключения лента продолжает считать показы по общему вниманию', s.views - v1 >= 3, `засчитано: ${s.views - v1}`);
+  const gazeOpens = async () => (await state(page)).triggers.filter(k => k === 'gaze').length;
+  /* the viewer reads the caption with a still face; the gaze is estimated lower than it is */
+  const read = shift => lookAt(page, '#c-text', shift).then(() => page.evaluate(() => Object.assign(window.__argusSim, { smile: 0.05, browUp: 0.05 })));
+  const geo = await page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return { err: window.__argus.S.gazeErr, text: (r('c-text').top + r('c-text').bottom) / 2 / innerHeight, src: r('c-src').bottom / innerHeight }; });
+  /* within the measured precision (±5% of the screen): the pin under the caption must not go off */
+  const v0 = (await state(page)).views; await run(page, 60000, () => read(0.04));
+  let s = await state(page); check('смещение взгляда в пределах измеренной точности при чтении подписи не открывает товар', await gazeOpens() === 0 && s.views - v0 >= 3 && s.gazeQ === 'fine', `точность ±${Math.round(geo.err * 100)}%, смещение 4%: открытий по взгляду ${await gazeOpens()}, засчитано показов ${s.views - v0}`);
+  /* twice the measured precision: the estimate falls on the pin while the eyes are on the caption. The page must notice and switch it off */
+  const v1 = s.views, pin = await (async () => { await run(page, 30000, async () => { await read(0.04); return !(await state(page)).cur.pin; }); return page.evaluate(() => { const r = document.getElementById('pin').getBoundingClientRect(), t = document.getElementById('c-text').getBoundingClientRect(); return (r.top + r.height / 2 - (t.top + t.height / 2)) / innerHeight; }); })();
+  await run(page, 90000, async () => { await read(pin); return (await state(page)).gazeQ === 'fine'; }); const toast = await text(page, '#toast').catch(() => '');
+  await run(page, 600, () => read(pin)); s = await state(page);
+  check('при сбое взгляда показ товара по взгляду сам отключается после двух ложных срабатываний', await gazeOpens() === 2 && s.gazeQ === 'rough' && /взгляд: грубо/.test(await text(page, '#chip-cam')) && /Показ товара по взгляду отключён/.test(toast), `смещение ${Math.round(pin * 100)}% экрана: открытий по взгляду ${await gazeOpens()}, взгляд: ${s.gazeQ}`);
+  await run(page, 60000, () => read(pin)); s = await state(page);
+  check('после отключения метка взглядом больше не открывается, лента продолжает считать показы по общему вниманию', await gazeOpens() === 2 && s.views - v1 >= 4, `открытий по взгляду: ${await gazeOpens()}, засчитано: ${s.views - v1}`);
+  await run(page, 30000, async () => { await read(pin); const x = await state(page); return !(x.cur && x.cur.pin && !x.cur.offer); }); await page.click('#pin'); await run(page, 200);
+  check('нажатием метка открывается по-прежнему', await page.locator('#offer').isVisible() && (await state(page)).triggers[0] === 'tap');
   check('без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; '));
   await ctx.close();
 }
@@ -318,18 +389,19 @@ async function scenarioGazeBias(browser, srv) {
 async function scenarioNoCamera(browser, srv) {
   console.log('\n— без камеры, телефон 390×800, пропала сеть —');
   const phone = { width: 390, height: 800 };
-  let { ctx, page, problems } = await open(browser, srv, { viewport: phone, clock: true });
+  let { ctx, page, problems } = await open(browser, srv, { viewport: phone, clock: true, touch: true });
   await run(page, 5000, async () => (await state(page)).cold < 8); await shot(page, 'n1-welcome-phone');
-  const tabs = await page.locator('.tabs button').evaluateAll(bs => bs.map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent, l: r.left, r: r.right, w: b.scrollWidth - b.clientWidth }; }));
-  check('телефон: все пять разделов видны без прокрутки', tabs.length === 5 && tabs.every(t => t.l >= 0 && t.r <= 390 && t.w <= 0) && tabs[4].t === 'Данные', tabs.map(t => `${t.t} ${Math.round(t.l)}–${Math.round(t.r)}`).join(', '));
+  const tabs = await page.locator('.tabs button').evaluateAll(bs => bs.map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent, l: r.left, r: r.right, b: r.bottom, w: b.scrollWidth - b.clientWidth }; }));
+  check('телефон: все пять разделов видны внизу без прокрутки', tabs.length === 5 && tabs.every(t => t.l >= 0 && t.r <= 390 && t.w <= 0 && t.b <= 800 && t.b > 750) && tabs[4].t === 'Данные', tabs.map(t => `${t.t} ${Math.round(t.l)}–${Math.round(t.r)}`).join(', '));
   await page.click('#btn-nocam'); await run(page, 1000);
-  const tiles = await page.locator('#mosaic .tile').evaluateAll(ts => ts.map(t => { const r = t.getBoundingClientRect(), l = t.querySelector('span').getBoundingClientRect(); return { b: r.bottom, lb: l.bottom, h: r.height }; }));
-  check('телефон: мозаика первых секунд целиком на экране, подписи видны', tiles.length === 4 && tiles.every(t => t.b <= 800 && t.lb <= 800 && t.h > 120) && /Наведите указатель или нажмите/.test(await text(page, '#cold-text')), tiles.map(t => Math.round(t.b)).join(', ')); await shot(page, 'n2-cold-phone');
+  const tiles = await page.locator('#mosaic .tile').evaluateAll(ts => ts.map(t => { const r = t.getBoundingClientRect(), l = t.querySelector('span').getBoundingClientRect(); return { b: r.bottom, lb: l.bottom, h: r.height }; })), navTop = (await rect(page, '.tabs')).t;
+  check('телефон: мозаика первых секунд целиком на экране над разделами, подписи видны', tiles.length === 4 && tiles.every(t => t.b <= navTop + 1 && t.lb <= navTop && t.h > 120) && /Наведите указатель или нажмите/.test(await text(page, '#cold-text')), tiles.map(t => Math.round(t.b)).join(', ') + ' · разделы с ' + Math.round(navTop)); await shot(page, 'n2-cold-phone');
   await run(page, 6500, async () => (await state(page)).mode === 'cold');
   await run(page, 800); let s = await state(page); const tw = await page.locator('#toast').evaluate(e => e.getBoundingClientRect().width);
   check('без камеры и без движения указателя гипотеза не выдумывается', s.mode === 'feed' && !s.camera && s.hypo.signal === false && /сигнала не хватило/.test(await text(page, '#toast')) && s.cur.how !== 'gaze', JSON.stringify(s.hypo));
   check('телефон: всплывающая подсказка — нормальная строка, не узкий столбик', tw > 280, Math.round(tw) + ' px');
-  check('статус честно говорит: только поведение; подсказка, что листать надо самому', /без камеры: только поведение/.test(await text(page, '#chip-cam')) && await page.locator('#hint-nocam').isVisible());
+  const chip = await page.locator('#chip-cam').evaluate(e => ({ t: e.textContent, cut: e.scrollWidth > e.clientWidth + 1, r: e.getBoundingClientRect().right }));
+  check('статус честно говорит: только поведение — целиком, не обрезан; подсказка, что листать надо самому', chip.t === 'без камеры: только поведение' && !chip.cut && chip.r <= 390 && /свайп вверх/.test(await text(page, '#hint-nocam')), JSON.stringify(chip));
   /* an empty room */
   const id0 = s.cur.id; await run(page, 600000); s = await state(page);
   check('пустая комната без камеры: за 10 минут ни одного показа, лента стоит', s.views === 0 && s.cur.id === id0 && s.total === 0 && s.cur.idle === true, `показов: ${s.views}`);
@@ -338,27 +410,229 @@ async function scenarioNoCamera(browser, srv) {
   const liked = [];
   for (let i = 0; i < 26; i++) {
     const x = await state(page), like = x.cur.format !== 'style' && i % 2 === 0; const bb = await page.locator('#card').boundingBox(); await page.mouse.move(bb.x + 40 + i, bb.y + 60);
-    await run(page, like ? 9000 : 900); liked.push([x.cur.id, like]); await page.click('#btn-next'); await run(page, 300);
+    await run(page, like ? x.cur.cap * 1000 : 900); liked.push([x.cur.id, like]); await page.click('#btn-next'); await run(page, 300);
   }
   const jr = await page.evaluate(() => window.__argus.ctx.journal), by = Object.fromEntries(liked), m = a => a.reduce((x, y) => x + y.interest, 0) / a.length, hi = jr.filter(x => by[x.id] === true), lo = jr.filter(x => by[x.id] === false);
-  check('без камеры: оценка по времени и нажатиям — задержался выше, пролистал ниже', hi.length >= 8 && lo.length >= 8 && m(hi) > m(lo) + 0.3 && jr.every(x => x.attn === null), `задержался: ${Math.round(m(hi) * 100)}, пролистал: ${Math.round(m(lo) * 100)}`);
+  check('без камеры: оценка по времени и свайпам — досмотрел выше, пролистал ниже', hi.length >= 8 && lo.length >= 8 && m(hi) > m(lo) + 0.3 && jr.every(x => x.attn === null), `досмотрел: ${Math.round(m(hi) * 100)}, пролистал: ${Math.round(m(lo) * 100)}`);
+  check('без камеры лента сама не листает: каждый ролик ждал зрителя', (await state(page)).hist === 28, 'нажатий «следующий»: 27, материалов в истории: ' + (await state(page)).hist);
   check('на телефоне нет горизонтальной прокрутки в ленте', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); await shot(page, 'n3-feed-phone');
-  const meterW = await page.locator('#meters .track').first().evaluate(e => e.getBoundingClientRect().width); check('телефон: шкалы показателей во всю ширину', meterW > 150, Math.round(meterW) + ' px');
-  for (const t of ['profile', 'page', 'calc', 'data']) { await page.click(`[data-tab="${t}"]`); await tick(60); const ok = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && scrollY === 0); if (t === 'profile') await shot(page, 'n4-profile-phone'); check(`телефон: раздел «${{ profile: 'Профиль', page: 'Страница', calc: 'Расчёт', data: 'Данные' }[t]}» без горизонтальной прокрутки, открывается сверху`, ok); }
+  /* what Argus reads: a sheet under the round «face» button */
+  const shut = await rect(page, '#live'); await page.click('#btn-face'); await tick(500); const sheet = await rect(page, '#live'), meterW = await page.locator('#meters .track').first().evaluate(e => e.getBoundingClientRect().width); await shot(page, 'n3a-sheet-phone');
+  check('телефон: панель показателей закрыта и не выглядывает; по кнопке выезжает над разделами, шкалы во всю ширину', !shut.shown && sheet.shown && sheet.t >= 0 && sheet.b <= navTop + 1 && sheet.l === 0 && sheet.r === 390 && meterW > 150, `закрыта: ${shut.shown ? 'видна' : 'не видна'}; открыта: ${Math.round(sheet.t)}–${Math.round(sheet.b)}, шкала ${Math.round(meterW)} px`);
+  await page.click('#live-x'); await tick(500); check('телефон: панель закрывается крестиком', !(await rect(page, '#live')).shown);
+  for (const t of ['profile', 'page', 'calc', 'data']) {
+    await page.click(`[data-tab="${t}"]`); await tick(60); const ok = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && scrollY === 0); if (t === 'profile') await shot(page, 'n4-profile-phone');
+    /* the last block of a section must be reachable above the bar of sections */
+    const end = await page.evaluate(() => { const m = document.querySelector('main'); m.scrollTop = m.scrollHeight; const v = [...document.querySelectorAll('.view')].find(x => !x.hidden); v.scrollTop = v.scrollHeight; const last = (v.querySelector('.wrap') || v).lastElementChild; const r = last.getBoundingClientRect(), n = document.querySelector('.tabs').getBoundingClientRect(); v.scrollTop = 0; m.scrollTop = 0; return { bottom: r.bottom, nav: n.top }; });
+    check(`телефон: раздел «${{ profile: 'Профиль', page: 'Страница', calc: 'Расчёт', data: 'Данные' }[t]}» без горизонтальной прокрутки, открывается сверху, конец не уходит под разделы`, ok && end.bottom <= end.nav + 1, `последний блок до ${Math.round(end.bottom)}, разделы с ${Math.round(end.nav)}`);
+  }
   await page.click('[data-tab="profile"]'); await tick(60);
   const kv = await page.locator('#view-profile .kv.stack').evaluateAll(ds => ds.flatMap(d => { const k = [...d.children], out = []; for (let i = 0; i + 1 < k.length; i += 2) { const a = k[i].getBoundingClientRect(), b = k[i + 1].getBoundingClientRect(); out.push(b.top >= a.bottom - 1); } return out; }));
   check('телефон: в маркетинговом профиле значения стоят под подписями, без наложений', kv.length === 0 ? /почти одинаково|не держит|Ни одна тема/.test(await block(page, 'Маркетинговый профиль').innerText()) : kv.every(Boolean), kv.length + ' пар');
   /* the network is gone */
   await page.click('[data-tab="feed"]'); await run(page, 400); net.offline = true; const fmts = new Set(); const v0 = (await state(page)).views;
-  for (let i = 0; i < 14; i++) { const bb = await page.locator('#card').boundingBox(); await page.mouse.move(bb.x + 30 + i, bb.y + 50); await run(page, 2500); const x = await state(page); fmts.add(x.cur.format + (x.online ? '' : '-offline')); await page.click('#btn-next'); await run(page, 300); }
-  s = await state(page); check('сеть пропала — лента продолжает стиль-картами', s.views >= v0 + 10 && fmts.has('style-offline') && /не отвечают — показываю стиль-карты/.test(await page.locator('#agents li[data-a="curator"] span').innerText()), `${s.views - v0} показов без сети`);
+  for (let i = 0; i < 14; i++) { const bb = await page.locator('#card').boundingBox(); await page.mouse.move(bb.x + 30 + i, bb.y + 50); await run(page, 2500); const x = await state(page); if (x.cur) fmts.add(x.cur.format + (x.online ? '' : '-offline')); await page.click('#btn-next'); await run(page, 300); }
+  const curator = await page.locator('#agents li[data-a="curator"] span').textContent(); // (the panel is a shut sheet on a phone: its text is read, not looked at)
+  s = await state(page); check('сеть пропала — лента продолжает стиль-картами', s.views >= v0 + 10 && fmts.has('style-offline') && s.cur && /не отвечают — показываю стиль-карты/.test(curator), `${s.views - v0} показов без сети: ${[...fmts].join(', ')} · ${curator}`);
   net.offline = false; check('без ошибок (кроме обрыва сети)', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
   /* a tap during the first seconds is a choice */
-  ({ ctx, page, problems } = await open(browser, srv, { viewport: phone, clock: true }));
+  ({ ctx, page, problems } = await open(browser, srv, { viewport: phone, clock: true, touch: true }));
   await run(page, 5000, async () => (await state(page)).cold < 8); await page.click('#btn-nocam'); await run(page, 800);
   const want = await page.locator('#mosaic .tile span').nth(2).innerText(); await page.locator('#mosaic .tile').nth(2).click(); await run(page, 6500, async () => (await state(page)).mode === 'cold'); s = await state(page);
-  check('без камеры нажатие на плитку — это выбор: гипотеза и первая карточка по нему', s.hypo.signal && s.hypo.source === 'pointer' && domRu(s.hypo.top[0]) === want && s.cur.how === 'tap' && /вы выбрали/.test(await text(page, '#c-how')), `нажал «${want}» → ${s.hypo.top.map(domRu).join(', ')}`);
+  check('без камеры нажатие на плитку — это выбор: гипотеза и первый ролик по нему', s.hypo.signal && s.hypo.source === 'pointer' && domRu(s.hypo.top[0]) === want && s.cur.how === 'tap' && /вы выбрали/.test(await text(page, '#c-how')), `нажал «${want}» → ${s.hypo.top.map(domRu).join(', ')}`);
   await ctx.close();
+}
+
+/* A2: the swipes — with a finger and with a mouse, the wheel, the keys, the buttons; the history back and forth; the tap. Real time. */
+async function scenarioSwipe(browser, srv) {
+  console.log('\n— свайпы: палец на телефоне 390×844 —');
+  const W = 390, H = 844, wait = ms => new Promise(r => setTimeout(r, ms));
+  let { ctx, page, problems } = await open(browser, srv, { viewport: { width: W, height: H }, touch: true });
+  await until(page, () => window.__argus.S.cold.length >= 8); await page.tap('#btn-nocam');
+  check('лента открылась', await until(page, () => window.__argus.S.mode === 'feed' && window.__argus.S.cur, null, 20000));
+  const f = await finger(page), x = W / 2, how = () => text(page, '#c-how'), moved = async (id, ms = 2500) => until(page, id => window.__argus.S.cur && window.__argus.S.cur.item.id !== id, id, ms);
+  const a = await cardId(page); let s = await state(page);
+  check('первый ролик: назад листать некуда — кнопка «предыдущий» выключена', s.pos === 0 && s.hist === 1 && await page.locator('#btn-prev').isDisabled());
+  /* the clip follows the finger, and a swipe up brings the next one */
+  await f.down(x, 520); for (let i = 1; i <= 6; i++) { await wait(20); await f.move(x, 520 - i * 20); }
+  const follow = await page.evaluate(() => document.getElementById('card').style.transform), same = await cardId(page) === a; await f.up();
+  const travel = Number((/translateY\((-?\d+)px\)/.exec(follow) || [])[1]);
+  check('ролик едет за пальцем, пока палец не отпущен', travel <= -70 && travel >= -110 && same, `палец прошёл 120 px вверх — ролик сдвинут на ${travel} px`);
+  check('свайп вверх пальцем — следующий ролик', await moved(a) && (s = await state(page)).pos === 1 && s.hist === 2 && !/вернулись|уже видели/.test(await how()), `${a} → ${s.cur.id}`);
+  const b = s.cur.id; await wait(350);
+  check('после свайпа ролик стоит на месте: не уехал и не на паузе', await page.evaluate(() => document.getElementById('card').style.transform === '') && !s.paused);
+  /* down: the previous one */
+  await f.swipe(x, 250, 560);
+  check('свайп вниз пальцем — предыдущий ролик, с пометкой', await moved(b) && await cardId(page) === a && (await state(page)).pos === 0 && /вы вернулись к ролику/.test(await how()), await how());
+  await wait(300); await f.swipe(x, 250, 560); await wait(500);
+  check('на первом ролике свайп вниз ничего не листает и говорит об этом', await cardId(page) === a && /Это первый ролик/.test(await text(page, '#toast')) && await page.evaluate(() => document.getElementById('card').style.transform === ''));
+  /* forward through what was shown, then on to new clips */
+  await f.swipe(x, 520, 220);
+  check('свайп вверх после возврата — тот же следующий ролик, «вы это уже видели»', await moved(a) && await cardId(page) === b && /вы это уже видели/.test(await how()) && (await state(page)).hist === 2, await how());
+  await wait(300); await f.swipe(x, 520, 220);
+  check('ещё свайп вверх — новый ролик', await moved(b) && ![a, b].includes(await cardId(page)) && (s = await state(page)).hist === 3 && s.pos === 2);
+  const c = await cardId(page); await wait(400);
+  /* a short slow drag is not a swipe; a short quick flick is */
+  await f.down(x, 500); for (let i = 1; i <= 4; i++) { await wait(110); await f.move(x, 500 - i * 10); } await f.up(); await wait(500);
+  check('короткое медленное движение (40 px) ролик не листает: он возвращается на место', await cardId(page) === c && await page.evaluate(() => document.getElementById('card').style.transform === '') && !(await state(page)).paused);
+  await f.swipe(x, 500, 455, 80, 4);
+  check('быстрый короткий взмах (45 px) листает', await moved(c)); await wait(400);
+  /* a tap pauses, a tap resumes — and the tap that pauses does not at once resume */
+  await until(page, () => { const v = document.querySelector('#media video'); return !v || !v.paused; }, null, 3000);
+  await page.touchscreen.tap(x, 330); await wait(600); s = await state(page);
+  const pv = await page.evaluate(() => { const v = document.querySelector('#media video'); return v ? v.paused : null; });
+  check('касание без движения — пауза (ролик остановлен), лента не листается', s.paused && s.why === 'user' && await page.locator('#over-pause').isVisible() && pv !== false, `пауза: ${s.paused}, ролик остановлен: ${pv}`); await shot(page, 'w1-pause-phone');
+  const d = s.cur.id; await f.swipe(x, 520, 220); await wait(400); check('на паузе свайп не листает', await cardId(page) === d && (await state(page)).paused);
+  await page.touchscreen.tap(x, 330); await wait(500); check('ещё касание — продолжение', !(await state(page)).paused && !(await page.locator('#over-pause').isVisible()));
+  /* the buttons of the rail */
+  await page.tap('#btn-next'); check('кнопка «следующий» листает вперёд', await moved(d)); const e = await cardId(page); await wait(250);
+  await page.tap('#btn-prev'); check('кнопка «предыдущий» — назад', await moved(e) && await cardId(page) === d); await wait(250);
+  /* history: forward to the end, new ones, back three, forward three */
+  await page.tap('#btn-next'); await moved(d); const trail = [await cardId(page)];
+  for (let i = 0; i < 3; i++) { const cur = await cardId(page); await wait(280); await f.swipe(x, 520, 220); await moved(cur); trail.push(await cardId(page)); }
+  const back = []; for (let i = 0; i < 3; i++) { const cur = await cardId(page); await wait(280); await f.swipe(x, 250, 560); await moved(cur); back.push(await cardId(page)); }
+  const fwd = []; for (let i = 0; i < 3; i++) { const cur = await cardId(page); await wait(280); await f.swipe(x, 520, 220); await moved(cur); fwd.push(await cardId(page)); }
+  check('история: три свайпа вниз возвращают по показанному, три вверх — проходят его же вперёд', back.join() === trail.slice(0, 3).reverse().join() && fwd.join() === trail.slice(1).join() && new Set(trail).size === 4, `вперёд ${trail.join(' ')} · назад ${back.join(' ')} · снова вперёд ${fwd.join(' ')}`);
+  /* the product pin under a finger */
+  const pinned = await until(page, () => { const c = window.__argus.S.cur; return c && c.item.topic && !document.getElementById('pin').hidden; }, null, 5000) || (await (async () => { for (let i = 0; i < 6; i++) { const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); if (await until(page, () => !document.getElementById('pin').hidden, null, 4000)) return true; } return false; })());
+  const pinName = pinned ? await text(page, '#pin-name') : ''; if (pinned) await page.tap('#pin'); await wait(300);
+  check('метка товара на ролике: касание открывает товар, лента при этом не листается и не встаёт на паузу', pinned && await page.locator('#offer').isVisible() && (await text(page, '#offer-name')) === pinName && /Вы открыли товар/.test(await text(page, '#offer-why')) && !(await state(page)).paused, pinName); await shot(page, 'w2-offer-phone');
+  const beforeOffer = await cardId(page); await f.swipe(x + 60, 150, 110, 80, 4); await wait(300); check('свайп по открытому товару ленту не листает', await cardId(page) === beforeOffer);
+  await page.tap('#offer-x'); await wait(200); check('товар закрывается крестиком', !(await page.locator('#offer').isVisible()));
+  /* sound: the viewer's choice, kept for the following clips */
+  const toVideo = async () => { for (let i = 0; i < 8; i++) { if (await page.evaluate(() => !!document.querySelector('#media video') && !document.getElementById('btn-sound').hidden)) return true; const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); await wait(500); } return false; };
+  await toVideo(); const muted0 = await page.evaluate(() => document.querySelector('#media video').muted); await page.tap('#btn-sound'); await wait(200);
+  const snd = await page.evaluate(() => ({ muted: document.querySelector('#media video').muted, on: document.getElementById('btn-sound').classList.contains('on'), label: document.getElementById('btn-sound').getAttribute('aria-label') }));
+  check('ролики идут без звука, пока зритель сам его не включит', muted0 === true && snd.muted === false && snd.on && snd.label === 'Выключить звук', JSON.stringify(snd));
+  { const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); await wait(500); } await toVideo();
+  check('включённый звук остаётся и на следующих роликах', await page.evaluate(() => document.querySelector('#media video').muted === false && document.getElementById('btn-sound').classList.contains('on')));
+  await page.tap('#btn-sound'); await wait(150); check('и выключается той же кнопкой', await page.evaluate(() => document.querySelector('#media video').muted === true && !document.getElementById('btn-sound').classList.contains('on')));
+  /* a portrait clip plays and fills the phone screen */
+  const tallOk = await (async () => { for (let i = 0; i < 14; i++) { const st = await state(page); if (st.cur && st.cur.format === 'video' && st.cur.tall) return true; await f.swipe(x, 520, 220); await moved(st.cur && st.cur.id); await wait(350); } return false; })();
+  await until(page, () => { const v = document.querySelector('#media video'); return v && v.readyState >= 2 && v.currentTime > 0.3; }, null, 5000);
+  const tv = await page.evaluate(() => { const v = document.querySelector('#media video'), c = document.getElementById('card').getBoundingClientRect(), r = v.getBoundingClientRect(), top = document.querySelector('.top').getBoundingClientRect(), nav = document.querySelector('.tabs').getBoundingClientRect(); return { src: v.currentSrc, sources: [...v.querySelectorAll('source')].map(s => s.type), t: v.currentTime, vw: v.videoWidth, vh: v.videoHeight, fit: getComputedStyle(v).objectFit, loop: v.loop, inline: v.playsInline, full: Math.abs(r.width - c.width) < 1 && Math.abs(r.height - c.height) < 1, card: [c.left, c.top, c.right, c.bottom].map(Math.round), top: Math.round(top.bottom), nav: Math.round(nav.top) }; });
+  check('вертикальный ролик играет и занимает весь экран телефона между верхней полосой и разделами', tallOk && tv.t > 0.3 && tv.vh > tv.vw && tv.fit === 'cover' && tv.full && tv.loop && tv.inline && tv.card[0] === 0 && tv.card[2] === W && Math.abs(tv.card[1] - tv.top) <= 1 && Math.abs(tv.card[3] - tv.nav) <= 1, `ролик ${tv.vw}×${tv.vh}, экран ролика ${tv.card.join(',')}, полоса до ${tv.top}, разделы с ${tv.nav}`); await shot(page, 'w3-tall-phone');
+  check('проигрывателю дан список копий: первой — WebM покрупнее, для Safari — QuickTime', /1080p-tall\.webm$/.test(tv.src) && tv.sources.length === 3 && /^video\/webm/.test(tv.sources[0]) && tv.sources[1] === 'video/quicktime; codecs="mp4v"', tv.sources.join(' | '));
+  check('свайпы пальцем: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
+
+  console.log('\n— свайпы: мышь, колесо и клавиши на широком экране 1280×800 —');
+  ({ ctx, page, problems } = await open(browser, srv, { viewport: { width: 1280, height: 800 } }));
+  await until(page, () => window.__argus.S.cold.length >= 8); await page.click('#btn-nocam'); await until(page, () => window.__argus.S.mode === 'feed' && window.__argus.S.cur, null, 20000);
+  const box = await page.locator('#card').boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height * 0.45;
+  const drag = async (dy, ms = 120, steps = 6) => { await page.mouse.move(cx, cy); await page.mouse.down(); for (let i = 1; i <= steps; i++) { await wait(ms / steps); await page.mouse.move(cx, cy + dy * i / steps); } await page.mouse.up(); };
+  const m0 = await cardId(page); await drag(-220);
+  check('мышью: протянуть ролик вверх — следующий', await moved(m0) && !(await state(page)).paused); const m1 = await cardId(page); await wait(450);
+  check('щелчок, которым кончается протяжка, не ставит ленту на паузу', !(await state(page)).paused);
+  await drag(220); check('мышью: протянуть вниз — предыдущий', await moved(m1) && await cardId(page) === m0 && /вы вернулись/.test(await how())); await wait(450);
+  await page.mouse.click(cx, cy); await wait(300); check('щелчок по ролику — пауза', (await state(page)).paused && await page.locator('#over-pause').isVisible());
+  await page.mouse.click(cx, cy); await wait(300); check('щелчок по экрану паузы — продолжение', !(await state(page)).paused);
+  /* the wheel: one clip per gesture, however many events the gesture sends */
+  await page.mouse.move(cx, cy); await page.mouse.wheel(0, 120); check('колесо вниз — следующий ролик', await moved(m0) && await cardId(page) === m1);
+  for (let i = 0; i < 6; i++) { await wait(60); await page.mouse.wheel(0, 120); } await wait(120);
+  check('один жест колеса — один ролик, сколько бы событий он ни прислал', await cardId(page) === m1, `после 7 событий подряд на экране ${await cardId(page)}`);
+  await wait(400); await page.mouse.wheel(0, -120); check('после паузы колесо вверх — предыдущий', await moved(m1) && await cardId(page) === m0); await wait(400);
+  /* the keys */
+  await page.keyboard.press('ArrowDown'); check('клавиша ↓ — следующий', await moved(m0) && await cardId(page) === m1); await wait(150);
+  await page.keyboard.press('ArrowUp'); check('клавиша ↑ — предыдущий', await moved(m1) && await cardId(page) === m0); await wait(150);
+  await page.keyboard.press('PageDown'); const pd = await moved(m0); await wait(150); await page.keyboard.press('PageUp'); check('PageDown и PageUp листают так же', pd && await moved(m1) && await cardId(page) === m0); await wait(150);
+  await page.keyboard.press('Space'); await wait(200); const sp = (await state(page)).paused; await page.keyboard.press('ArrowDown'); await wait(300); const stay = await cardId(page) === m0; await page.keyboard.press('Space'); await wait(200);
+  check('пробел — пауза и продолжение; на паузе клавиши не листают', sp && stay && !(await state(page)).paused);
+  await page.click('#btn-next'); check('кнопки справа от ролика работают и мышью', await moved(m0)); await wait(200);
+  await shot(page, 'w4-feed-wide');
+  /* A6: the viewer turns the pages faster than the sources answer — the feed waits for the clip and does not fill the gap with style cards */
+  net.delay = 700; const fast = []; let waited = false, spinner = false;
+  for (let i = 0; i < 9; i++) { await page.keyboard.press('ArrowDown'); await wait(110); const st = await state(page); if (st.wait) { waited = true; spinner = spinner || await page.locator('#card .wait').isVisible(); } if (st.cur) fast.push(st.cur); }
+  const came = await until(page, () => !window.__argus.S.wait && window.__argus.S.cur, null, 9000); s = await state(page); if (s.cur) fast.push(s.cur);
+  const fastIds = [...new Set(fast.map(c => c.id))], styles = fast.filter((c, i) => c.format === 'style' && fast.findIndex(o => o.id === c.id) === i).length;
+  check('зритель листает быстрее, чем отвечают источники: лента ждёт ролик («Подбираю следующий ролик…»), а не подставляет стиль-карты', waited && spinner && came && s.cur && styles <= 1, `ожидание: ${waited}, материалов за 9 быстрых нажатий: ${fastIds.length}, из них стиль-карт: ${styles}; дождалась: ${s.cur && s.cur.format}`);
+  /* the sources hang for a long time: the feed does not stand still for more than a few seconds */
+  net.delay = 8000; const t1 = Date.now(); for (let i = 0; i < 6 && !(await state(page)).wait; i++) { await page.keyboard.press('ArrowDown'); await wait(120); }
+  const out = await until(page, () => !window.__argus.S.wait && window.__argus.S.cur, null, 7000); s = await state(page);
+  check('источники молчат дольше четырёх секунд — лента не стоит: показывает стиль-карту', out && s.cur.format === 'style' && Date.now() - t1 < 6500, `${((Date.now() - t1) / 1000).toFixed(1)} с → ${s.cur && s.cur.format}`);
+  net.delay = 0; check('мышь, колесо, клавиши: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
+
+  /* A6: topics without clips are shown with what they have */
+  console.log('\n— у тем нет роликов: лента показывает то, что есть —');
+  net.clips = false; ({ ctx, page, problems } = await open(browser, srv, { viewport: { width: W, height: H }, touch: true }));
+  await until(page, () => window.__argus.S.cold.length >= 8); await page.tap('#btn-nocam'); await until(page, () => window.__argus.S.mode === 'feed' && window.__argus.S.cur, null, 20000);
+  const g = await finger(page), got = []; let gaps = 0;
+  for (let i = 0; i < 14; i++) { const st = await state(page); if (st.cur) got.push(st.cur); else gaps++; await g.swipe(x, 520, 220); await until(page, id => !window.__argus.S.wait && window.__argus.S.cur && window.__argus.S.cur.item.id !== id, st.cur && st.cur.id, 6000); await wait(250); }
+  const gf = {}; for (const c of got) gf[c.format] = (gf[c.format] || 0) + 1;
+  check('A6 · роликов нет ни у одной темы: лента не останавливается и показывает фото и статьи', gaps === 0 && got.length === 14 && !gf.video && (gf.photo || 0) + (gf.article || 0) >= 10 && new Set(got.map(c => c.id)).size === 14, Object.entries(gf).map(([k, v]) => k + ' ' + v).join(', '));
+  await shot(page, 'w5-photo-phone'); net.clips = true; check('без роликов: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
+}
+
+/* A1: the look — one clip on the whole screen, the caption over it at the bottom, the round buttons on the right — in four sizes of the screen */
+async function scenarioLayout(browser, srv) {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const meet = (a, b) => a && b && a.shown && b.shown && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+  for (const [W, H] of [[390, 844], [360, 640], [768, 1024], [1440, 900]]) {
+    const tag = `${W}×${H}`, phone = W <= 900, narrow = W <= 560, name = n => `L-${W}x${H}-${n}`;
+    console.log(`\n— вид ленты на экране ${tag} —`);
+    const { ctx, page, problems } = await open(browser, srv, { viewport: { width: W, height: H }, touch: phone });
+    const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && scrollX === 0 && scrollY === 0);
+    await until(page, () => window.__argus.S.cold.length >= 8);
+    /* the welcome screen: everything on it can be reached, nothing sticks out sideways */
+    const hello = await page.evaluate(() => { const o = document.getElementById('over-welcome'), b = document.getElementById('btn-nocam'), st = document.getElementById('stage').getBoundingClientRect(); o.scrollTop = o.scrollHeight; const r = b.getBoundingClientRect(), n = document.getElementById('hello-note').getBoundingClientRect(); o.scrollTop = 0; return { reach: r.bottom <= st.bottom + 1 && n.bottom <= st.bottom + 1, wide: o.scrollWidth <= o.clientWidth, in: r.left >= 0 && r.right <= innerWidth }; });
+    check(`${tag}: приветствие — кнопки и пояснение достижимы, ничего не вылезает вбок`, hello.reach && hello.wide && hello.in && await noScroll(), JSON.stringify(hello)); await shot(page, name('1-welcome'));
+    await (phone ? page.tap('#btn-nocam') : page.click('#btn-nocam')); await until(page, () => window.__argus.S.mode === 'cold', null, 8000); await wait(700);
+    const cold = await page.evaluate(() => { const st = document.getElementById('stage').getBoundingClientRect(), nav = document.querySelector('.tabs').getBoundingClientRect(), ts = [...document.querySelectorAll('#mosaic .tile')].map(t => t.getBoundingClientRect()), hd = document.querySelector('.cold-head').getBoundingClientRect(); return { n: ts.length, inside: ts.every(r => r.left >= st.left - 1 && r.right <= st.right + 1 && r.top >= hd.bottom - 1 && r.bottom <= st.bottom + 1 && r.width > 100 && r.height > 100), clear: innerWidth > 900 || ts.every(r => r.bottom <= nav.top + 1) }; });
+    check(`${tag}: первые 5 секунд — четыре плитки целиком на экране`, cold.n === 4 && cold.inside && cold.clear && await noScroll(), JSON.stringify(cold)); await shot(page, name('2-cold'));
+    await until(page, () => window.__argus.S.mode === 'feed' && window.__argus.S.cur, null, 12000);
+    /* a portrait clip with its product pin on the screen */
+    const next = async () => { const id = await cardId(page); await page.keyboard.press('ArrowDown'); await until(page, id => window.__argus.S.cur && window.__argus.S.cur.item.id !== id, id, 4000); };
+    const find = async ok => { for (let i = 0; i < 30; i++) { const st = await state(page); if (st.cur && ok(st.cur)) return true; await next(); await wait(120); } return false; };
+    const gotTall = await find(c => c.format === 'video' && c.tall && c.topic); await until(page, () => !document.getElementById('pin').hidden && document.getElementById('toast').hidden, null, 9000);
+    await until(page, () => { const v = document.querySelector('#media video'); return v && v.currentTime > 0.2; }, null, 4000);
+    const g = await page.evaluate(() => {
+      const q = s => document.querySelector(s), R = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, shown: !e.hidden && cs.visibility !== 'hidden' && cs.display !== 'none' && r.width > 0 }; };
+      const rail = [...document.querySelectorAll('#rail button')].map(b => ({ id: b.id, ...R(b), round: getComputedStyle(b).borderRadius })), v = q('#media video');
+      return { win: [innerWidth, innerHeight], stage: R(q('#stage')), card: R(q('#card')), cap: R(q('.cap')), top: R(q('.top')), nav: R(q('.tabs')), live: R(q('#live')), fix: R(q('#fix')), heat: R(q('.heat')), railBox: R(q('#rail')), rail,
+        text: ['.kicker', '#c-title', '#c-text', '#c-src', '#pin'].map(s => ({ s, ...R(q(s)) })), bar: ['.brand', '#chip-cam', '#btn-cam-toggle', '#btn-pause'].map(s => ({ s, ...R(q(s)), cut: q(s).scrollWidth > q(s).clientWidth + 1 })), tabs: [...document.querySelectorAll('.tabs button')].map(b => ({ ...R(b), cut: b.scrollWidth > b.clientWidth + 1 })),
+        video: v && { ...R(v), fit: getComputedStyle(v).objectFit, w: v.videoWidth, h: v.videoHeight }, titleCut: q('#c-title').scrollWidth > q('#c-title').clientWidth + 1, face: R(q('#btn-face')) };
+    });
+    await shot(page, name('3-feed'));
+    const c = g.card, inCard = r => r.l >= c.l - 0.5 && r.r <= c.r + 0.5 && r.t >= c.t - 0.5 && r.b <= c.b + 0.5, shownRail = g.rail.filter(b => b.shown), pieces = [...g.text.filter(t => t.shown), ...shownRail, ...(g.fix.shown ? [g.fix] : [])];
+    const clashes = []; for (let i = 0; i < pieces.length; i++) for (let j = i + 1; j < pieces.length; j++) if (meet(pieces[i], pieces[j])) clashes.push(`${pieces[i].s || pieces[i].id || 'fix'}×${pieces[j].s || pieces[j].id || 'fix'}`);
+    check(`${tag}: нет ни горизонтальной, ни вертикальной прокрутки страницы`, await noScroll(), `окно ${g.win.join('×')}`);
+    check(`${tag}: один ролик в портретном формате на всю высоту сцены`, gotTall && c.h > c.w * 1.2 && Math.abs(c.t - g.stage.t) <= 1 && Math.abs(c.b - g.stage.b) <= 1 && c.l >= g.stage.l - 0.5 && c.r <= g.stage.r + 0.5 && c.b <= g.win[1] + 0.5, `ролик ${Math.round(c.w)}×${Math.round(c.h)} (${(c.w / c.h).toFixed(2)}), сцена ${Math.round(g.stage.w)}×${Math.round(g.stage.h)}`);
+    if (narrow) check(`${tag}: на телефоне ролик занимает весь экран между верхней полосой и разделами`, c.l === 0 && c.r === W && Math.abs(c.t - g.top.b) <= 1 && Math.abs(c.b - g.nav.t) <= 1 && Math.abs(g.nav.b - H) <= 1, `ролик ${Math.round(c.t)}–${Math.round(c.b)}, полоса до ${Math.round(g.top.b)}, разделы ${Math.round(g.nav.t)}–${Math.round(g.nav.b)}`);
+    else check(`${tag}: ролик держит форму экрана телефона (9:16) и стоит по центру сцены`, Math.abs(c.w / c.h - 9 / 16) < 0.01 && Math.abs((c.l + c.r) / 2 - (g.stage.l + g.stage.r) / 2) <= 1, `${Math.round(c.w)}×${Math.round(c.h)}`);
+    check(`${tag}: вертикальный ролик заполняет экран ролика целиком`, g.video && g.video.h > g.video.w && g.video.fit === 'cover' && Math.abs(g.video.w - 0) > 0 && Math.abs(g.video.l - c.l) <= 1 && Math.abs(g.video.r - c.r) <= 1 && Math.abs(g.video.t - c.t) <= 1 && Math.abs(g.video.b - c.b) <= 1, g.video ? `кадр ${Math.round(g.video.w)}×${Math.round(g.video.h)}` : 'нет ролика');
+    check(`${tag}: подпись лежит поверх ролика снизу: рубрика, название, текст, источник, метка товара — внутри ролика, название не обрезано`, Math.abs(g.cap.b - c.b) <= 1 && Math.abs(g.cap.l - c.l) <= 1 && g.cap.t > c.t + c.h * 0.4 && g.text.every(t => t.shown && inCard(t)) && !g.titleCut, g.text.map(t => `${t.s} ${Math.round(t.t)}–${Math.round(t.b)}`).join(', '));
+    check(`${tag}: справа — колонка круглых кнопок, под палец`, shownRail.length >= 3 && shownRail.every(b => inCard(b) && b.l > c.l + c.w * 0.6 && Math.abs(b.w - b.h) < 0.5 && b.w >= 44 && b.round === '50%') && shownRail.every((b, i) => !i || (b.t >= shownRail[i - 1].b && Math.abs(b.l - shownRail[0].l) < 0.5)), shownRail.map(b => b.id.replace('btn-', '')).join(', ') + ` · ${Math.round(shownRail[0].w)} px`);
+    check(`${tag}: ничего не наезжает: подпись, метка товара, кнопки и строка интереса не пересекаются`, clashes.length === 0 && (!g.fix.shown || inCard(g.fix)), clashes.join(', ') || 'пересечений нет');
+    const barShown = g.bar.filter(b => b.shown), barClash = []; for (let i = 0; i < barShown.length; i++) for (let j = i + 1; j < barShown.length; j++) if (meet(barShown[i], barShown[j])) barClash.push(barShown[i].s + '×' + barShown[j].s);
+    check(`${tag}: верхняя полоса: название, статус и кнопки целиком, не обрезаны и не налезают друг на друга`, barShown.length === (narrow ? 3 : 4) && barClash.length === 0 && barShown.every(b => !b.cut && b.l >= 0 && b.r <= W && b.b <= g.top.b + 0.5), barClash.join(', ') || barShown.map(b => `${b.s} ${Math.round(b.l)}–${Math.round(b.r)}`).join(', '));
+    check(`${tag}: пять разделов видны целиком${phone ? ' — внизу экрана, под роликом' : ' — в верхней полосе'}`, g.tabs.length === 5 && g.tabs.every(t => t.shown && !t.cut && t.l >= 0 && t.r <= W) && (phone ? g.nav.t >= c.b - 1 && Math.abs(g.nav.b - H) <= 1 : g.nav.b <= g.top.b), g.tabs.map(t => `${Math.round(t.l)}–${Math.round(t.r)}`).join(', '));
+    if (phone) {
+      check(`${tag}: панель показателей убрана под кнопку с лицом и не выглядывает`, !g.live.shown && g.face.shown);
+      await page.tap('#btn-face'); await wait(500); const sh = await rect(page, '#live'), cross = await rect(page, '#live-x'), rows = await page.locator('#live .meter, #live h3').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, shown: true }; })); await shot(page, name('4-sheet'));
+      check(`${tag}: панель выезжает над разделами и целиком на экране; крестик не лежит на показателях`, sh.shown && sh.t >= g.top.b - 1 && sh.b <= g.nav.t + 1 && sh.l >= 0 && sh.r <= W && cross.shown && cross.t >= sh.t && cross.r <= sh.r && cross.h >= 30 && !rows.some(r => meet(cross, r)) && await noScroll(), `${Math.round(sh.t)}–${Math.round(sh.b)}, крестик до ${Math.round(cross.b)}, показатели с ${Math.round(Math.min(...rows.map(r => r.t)))}`);
+      await page.tap('#live-x'); await wait(450);
+    } else check(`${tag}: панель показателей стоит рядом с роликом и не закрывает его; кнопка с лицом не нужна и скрыта`, g.live.shown && g.live.l >= c.r && g.live.r <= W && g.live.b <= H && !g.face.shown, `панель ${Math.round(g.live.l)}–${Math.round(g.live.r)}`);
+    /* the product on top of the clip */
+    await (phone ? page.tap('#pin') : page.click('#pin')); await wait(450); const off = await rect(page, '#offer'), rl = await rect(page, '#rail'), cp = await rect(page, '#c-title'); await shot(page, name('5-offer'));
+    check(`${tag}: товар открывается внутри ролика и не закрывает ни подпись, ни кнопки`, off.shown && off.l >= c.l && off.r <= c.r && off.t >= c.t && off.b <= c.b && !meet(off, rl) && !meet(off, cp), `товар ${Math.round(off.t)}–${Math.round(off.b)}, кнопки с ${Math.round(rl.t)}, название с ${Math.round(cp.t)}`);
+    await (phone ? page.tap('#offer-x') : page.click('#offer-x')); await wait(150);
+    /* pause */
+    await page.keyboard.press('Space'); await wait(350); const pz = await rect(page, '#btn-resume'), ov = await rect(page, '#over-pause'); await shot(page, name('6-pause'));
+    check(`${tag}: пауза закрывает сцену, кнопка «Продолжить» на экране`, ov.shown && Math.abs(ov.t - g.stage.t) <= 1 && Math.abs(ov.b - g.stage.b) <= 1 && pz.shown && pz.t >= g.stage.t && pz.b <= g.stage.b && await noScroll(), `пауза ${Math.round(ov.t)}–${Math.round(ov.b)} (${ov.shown ? 'видна' : 'не видна'}), сцена ${Math.round(g.stage.t)}–${Math.round(g.stage.b)}, кнопка ${Math.round(pz.t)}–${Math.round(pz.b)}, на паузе: ${(await state(page)).paused}, фокус: ${await page.evaluate(() => document.activeElement.id || document.activeElement.tagName)}`); await page.keyboard.press('Space'); await wait(250);
+    /* a wide clip is shown whole, over its own blurred frame — not cut to the portrait screen */
+    const gotWide = await find(c => c.format === 'video' && !c.tall); await until(page, () => { const v = document.querySelector('#media video'); return v && v.videoWidth > 0; }, null, 4000); await wait(300);
+    const wv = await page.evaluate(() => { const v = document.querySelector('#media video'), b = document.querySelector('#media .back'); return v && { fit: getComputedStyle(v).objectFit, w: v.videoWidth, h: v.videoHeight, back: !!b && getComputedStyle(b).filter.includes('blur') }; }); await shot(page, name('7-wide-clip'));
+    check(`${tag}: горизонтальный ролик показан целиком, не обрезан под портрет`, gotWide && wv && wv.w > wv.h && wv.fit === 'contain' && wv.back, JSON.stringify(wv));
+    /* the other sections */
+    for (const t of ['profile', 'page', 'calc', 'data']) {
+      await (phone ? page.tap(`[data-tab="${t}"]`) : page.click(`[data-tab="${t}"]`)); await wait(250); await shot(page, name('8-' + t));
+      const r = await page.evaluate(() => { const v = [...document.querySelectorAll('.view')].find(x => !x.hidden), m = document.querySelector('main'), nav = document.querySelector('.tabs').getBoundingClientRect(), h1 = v.querySelector('h1').getBoundingClientRect(), wide = [...v.querySelectorAll('.block, .mine, h1, .lead')].filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).length; m.scrollTop = m.scrollHeight; v.scrollTop = v.scrollHeight; const last = (v.querySelector('.wrap') || v).lastElementChild.getBoundingClientRect(); const out = { side: document.documentElement.scrollWidth <= innerWidth, wide, head: h1.top >= document.querySelector('.top').getBoundingClientRect().bottom - 1 && h1.bottom < innerHeight, end: innerWidth > 900 ? last.bottom <= innerHeight + 1 : last.bottom <= nav.top + 1 }; v.scrollTop = 0; m.scrollTop = 0; return out; });
+      check(`${tag}: раздел «${{ profile: 'Профиль', page: 'Страница', calc: 'Расчёт', data: 'Данные' }[t]}» — без горизонтальной прокрутки, заголовок виден, конец не закрыт разделами`, r.side && r.wide === 0 && r.head && r.end, JSON.stringify(r));
+    }
+    await (phone ? page.tap('[data-tab="feed"]') : page.click('[data-tab="feed"]')); await wait(300);
+    check(`${tag}: после возвращения в ленту ролик продолжает идти`, !(await state(page)).paused && await noScroll());
+    check(`${tag}: без ошибок`, problems.length === 0, problems.slice(0, 3).join(' ; '));
+    await ctx.close();
+  }
 }
 
 async function scenarioCamera(srv) {
@@ -470,6 +744,8 @@ try {
   if (want('nosignal')) await scenarioNoSignal(browser, srv);
   if (want('bias')) await scenarioGazeBias(browser, srv);
   if (want('nocam')) await scenarioNoCamera(browser, srv);
+  if (want('swipe')) await scenarioSwipe(browser, srv);
+  if (want('layout')) await scenarioLayout(browser, srv);
   if (want('site')) await scenarioSite(browser, srv);
   if (want('gate')) await scenarioGate(browser);
   if (CAMERA && want('camera')) await scenarioCamera(srv);

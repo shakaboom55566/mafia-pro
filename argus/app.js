@@ -78,7 +78,7 @@ async function plan(forceTopic) {
 async function fill() {
   if (S.filling) return; S.filling = true;
   try {
-    while (S.queue.length < 3) { S.queue.push(await plan()); if (S.wait && S.mode === 'feed') advance(); }
+    while (S.queue.length < 3) { S.queue.push(await plan()); if (S.wait && S.mode === 'feed' && !S.paused) advance(); }
     const n = S.queue[0];
     if (!pool.online()) agent('curator', `ролики и фото сейчас не отвечают — показываю стиль-карты, попробую снова через ${Math.ceil((pool.coolUntil - Date.now()) / 1000)} с`);
     else if (n) agent('curator', `следующее: «${label(n.item)}» — ${HOW[n.how]}`);
@@ -110,7 +110,10 @@ function drawMedia(item) {
     /* this browser plays none of the copies: the opening frame stays as a photo — and is counted as a photo */
     const broken = () => { if (!v.isConnected) return; v.remove(); $('btn-sound').hidden = true; if (!item.img) { if (S.cur && S.cur.item === item) next('broken'); return; } item.format = 'photo'; item.video = null; item.keys = item.keys.map(k => (k === 'format:video' ? 'format:photo' : k)); m.append(still()); if (S.cur && S.cur.item === item) kicker(item); };
     const list = item.sources && item.sources.length ? item.sources : [{ src: item.video }];
-    list.forEach((s, i) => { const el = document.createElement('source'); el.src = s.src; if (s.type) el.type = s.type; if (i === list.length - 1) el.addEventListener('error', broken, { once: true }); v.append(el); });
+    /* the browser goes through the copies by itself; when it has run out of them the player is left with «no source» (state 3).
+       Not every browser reports the failure of the last copy, so the state is looked at a moment after any copy has failed */
+    const gone = () => { for (const ms of [300, 1500, 5000]) setTimeout(() => { if (v.isConnected && v.networkState === 3) broken(); }, ms); };
+    for (const s of list) { const el = document.createElement('source'); el.src = s.src; if (s.type) el.type = s.type; el.addEventListener('error', gone); v.append(el); }
     v.addEventListener('error', broken, { once: true });
     m.append(v); const p = v.play(); if (p) p.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); if (S.cur && S.cur.item === item) soundButton(); } }); // sound without a touch may be refused: then silently
   } else if (item.img) m.append(still());
@@ -250,7 +253,7 @@ function tick() {
     const w = byGaze && s && s.present && baseline.ready() ? 1 + 0.8 * baseline.rel(s, 'smile') + 0.5 * Math.max(baseline.rel(s, 'browUp', 0.5), baseline.rel(s, 'eyeWide', 0.45)) : 1;
     for (const t of R.tiles) { const hit = !!p && inRect(p, t.node.getBoundingClientRect(), 0); if (hit) t.dwell += dt * w; t.node.style.setProperty('--gz', hit ? 1 : 0); }
   }
-  if (S.mode === 'feed' && S.wait && now - S.wait > 4000) advance(); // the sources are slow: a style card is drawn here and needs no network — the feed does not stand still
+  if (S.mode === 'feed' && S.wait && !S.paused && now - S.wait > 4000) advance(); // the sources are slow: a style card is drawn here and needs no network — the feed does not stand still
   if (S.mode === 'feed' && S.tab === 'feed') {
     if (S.camera && !S.busy) {
       /* nobody is looking — because nobody is there, or the eyes are shut, or the head is turned away: the feed waits */
@@ -338,7 +341,7 @@ function panel() {
 
 /* ───────── pause ───────── */
 function pause(why, present) { if (S.mode !== 'feed' || S.paused) return; S.paused = true; S.pauseWhy = why; $('pause-text').textContent = why === 'absent' ? (present ? 'Вы не смотрите на экран — жду. Посмотрите на него, и я продолжу сам.' : 'Вас нет перед экраном — жду. Вернётесь — продолжу сам.') : 'Пауза'; $('over-pause').hidden = false; $('btn-pause').textContent = 'Продолжить'; for (const v of document.querySelectorAll('#media video')) v.pause(); }
-function resume() { if (!S.paused) return; S.paused = false; S.noAtt = 0; $('over-pause').hidden = true; $('btn-pause').textContent = 'Пауза'; S.lastTick = performance.now(); S.lastAct = performance.now(); for (const v of document.querySelectorAll('#media video')) v.play().catch(() => {}); }
+function resume() { if (!S.paused) return; S.paused = false; S.noAtt = 0; $('over-pause').hidden = true; $('btn-pause').textContent = 'Пауза'; S.lastTick = performance.now(); S.lastAct = performance.now(); for (const v of document.querySelectorAll('#media video')) v.play().catch(() => {}); if (S.wait && S.queue.length) advance(); } // (a clip that arrived during the pause is shown now)
 
 /* ───────── the start: camera → calibration → first 5 seconds → feed ───────── */
 const overs = ['welcome', 'load', 'calib', 'cold', 'pause'];
@@ -495,6 +498,7 @@ function tab(name) {
   S.tab = name;
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
   for (const v of ['feed', 'profile', 'page', 'calc', 'data']) $('view-' + v).hidden = v !== name;
+  $('btn-pause').hidden = name !== 'feed' || S.mode !== 'feed'; // the feed stands still while another section is open: there is nothing to pause or resume from there
   if (name === 'feed') { S.lastTick = performance.now(); if (S.pauseWhy === 'tab') resume(); } else { $('live').classList.remove('open'); if (S.mode === 'feed' && !S.paused) pause('tab'); }
   if (name === 'profile') renderProfile($('view-profile'), ctx); if (name === 'page') { ctx.page.plan = B.pagePlan(profile, habits, catalog); renderPage($('view-page'), ctx); }
   if (name === 'calc') renderCalc($('view-calc'), ctx); if (name === 'data') renderData($('view-data'), ctx);
