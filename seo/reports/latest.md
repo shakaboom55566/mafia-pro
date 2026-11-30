@@ -1,4 +1,4 @@
-# SEO-отчёт 2026-11-23
+# SEO-отчёт 2026-11-30
 
 Сайт: https://mafiapro.app/
 
@@ -6,7 +6,7 @@
 Проиндексировано 14 из 14.
 
 ## RU
-Показы 292, клики 2, средняя позиция 11.1. Страны: ukr 123, rus 115, blr 12, kaz 12, bra 5, esp 3, kgz 3, tur 3
+Показы 267, клики 2, средняя позиция 11.6. Страны: ukr 124, rus 86, kaz 15, blr 13, bra 5, esp 5, kgz 3, uzb 3
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -25,42 +25,40 @@
 | роль оборотень в мафии | long | — | 0 |
 | дон мафии роль | long | — | 0 |
 | роль камикадзе мафия | long | — | 0 |
-| что делает мститель в мафии | long | 4.6 | 21 |
-| что делает оборотень в мафии | long | 6.0 | 26 |
-| что делает судья в мафии | long | 8.5 | 6 |
-| что делает вор в мафии | long | 4.7 | 18 |
-| кто такой камикадзе в мафии | long | 4.7 | 3 |
-| что делает шут в мафии | long | 11.9 | 12 |
-| дон мафии | long | 9.5 | 48 |
-| адвокат в мафии | long | 7.2 | 10 |
-| что делает телохранитель в мафии | long | 7.9 | 7 |
-| кто такой дон в мафии | long | 7.5 | 10 |
+| что делает мститель в мафии | long | 3.4 | 20 |
+| что делает оборотень в мафии | long | 5.5 | 14 |
+| что делает судья в мафии | long | 8.0 | 3 |
+| что делает вор в мафии | long | 4.9 | 18 |
+| кто такой камикадзе в мафии | long | 6.5 | 4 |
+| что делает шут в мафии | long | 12.7 | 10 |
+| дон мафии | long | 10.0 | 45 |
+| адвокат в мафии | long | 7.0 | 3 |
+| что делает телохранитель в мафии | long | 8.3 | 10 |
+| кто такой дон в мафии | long | 7.6 | 12 |
 
 **Вторая страница (8–20) — ближайшие цели:**
-- «дон мафии» → /ru/roles/don/ — поз. 9.5 (было 31.5), 48 показов
-- «что делает шут в мафии» → /ru/roles/jester/ — поз. 11.9 (было 3.8), 12 показов
-- «роль адвоката в мафии» → /ru/roles/lawyer/ — поз. 14.8, 8 показов
-- «что делает оборотень в игре мафия» → /ru/roles/werewolf/ — поз. 13.9 (было 10.8), 7 показов
-- «что делает судья в мафии» → /ru/roles/judge/ — поз. 8.5 (было 8.7), 6 показов
+- «дон мафии» → /ru/roles/don/ — поз. 10.0 (было 19.0), 45 показов
+- «что делает телохранитель в мафии» → /ru/roles/bodyguard/ — поз. 8.3 (было 6.8), 10 показов
+- «что делает шут в мафии» → /ru/roles/jester/ — поз. 12.7 (было 5.0), 10 показов
+- «что делает оборотень в игре мафия» → /ru/roles/werewolf/ — поз. 15.2 (было 10.7), 5 показов
 
 **Первая страница, но мало кликов — переписать title/description:**
-- «что делает оборотень в мафии» → /ru/roles/werewolf/ — поз. 6.0, CTR 0.0 %, 26 показов
-- «что делает мститель в мафии» → /ru/roles/avenger/ — поз. 4.6, CTR 0.0 %, 21 показов
+- «что делает мститель в мафии» → /ru/roles/avenger/ — поз. 3.4, CTR 0.0 %, 20 показов
 
 **Топ запросов:**
-- «дон мафии» → /ru/roles/don/ — поз. 9.5, 48 показов, 0 кликов
-- «что делает оборотень в мафии» → /ru/roles/werewolf/ — поз. 6.0, 26 показов, 0 кликов
-- «что делает мститель в мафии» → /ru/roles/avenger/ — поз. 4.6, 21 показов, 0 кликов
-- «что делает вор в мафии» → /ru/roles/thief/ — поз. 4.7, 18 показов, 1 кликов
-- «камикадзе в мафии это» → /ru/roles/kamikaze/ — поз. 7.4, 12 показов, 0 кликов
-- «что делает шут в мафии» → /ru/roles/jester/ — поз. 11.9, 12 показов, 0 кликов
-- «адвокат в мафии» → /ru/roles/lawyer/ — поз. 7.2, 10 показов, 0 кликов
-- «кто такой дон в мафии» → /ru/roles/don/ — поз. 7.5, 10 показов, 0 кликов
-- «оборотень в мафии» → /ru/roles/werewolf/ — поз. 4.3, 8 показов, 0 кликов
-- «роль адвоката в мафии» → /ru/roles/lawyer/ — поз. 14.8, 8 показов, 0 кликов
+- «дон мафии» → /ru/roles/don/ — поз. 10.0, 45 показов, 0 кликов
+- «что делает мститель в мафии» → /ru/roles/avenger/ — поз. 3.4, 20 показов, 0 кликов
+- «что делает вор в мафии» → /ru/roles/thief/ — поз. 4.9, 18 показов, 1 кликов
+- «что делает оборотень в мафии» → /ru/roles/werewolf/ — поз. 5.5, 14 показов, 0 кликов
+- «кто такой дон в мафии» → /ru/roles/don/ — поз. 7.6, 12 показов, 0 кликов
+- «камикадзе в мафии это» → /ru/roles/kamikaze/ — поз. 7.5, 11 показов, 0 кликов
+- «что делает телохранитель в мафии» → /ru/roles/bodyguard/ — поз. 8.3, 10 показов, 0 кликов
+- «что делает шут в мафии» → /ru/roles/jester/ — поз. 12.7, 10 показов, 0 кликов
+- «mafia pro» → /ru/ — поз. 2.0, 7 показов, 1 кликов
+- «дон в мафии» → /ru/roles/don/ — поз. 7.0, 7 показов, 0 кликов
 
 ## UK
-Показы 223, клики 5, средняя позиция 10.1. Страны: ukr 216, tur 2, che 1, fra 1, deu 1, pol 1, swe 1
+Показы 186, клики 4, средняя позиция 11.9. Страны: ukr 179, deu 2, che 1, fra 1, pol 1, mda 1, swe 1
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -68,41 +66,38 @@
 | мафія в телеграм | mid | — | 0 |
 | мафія онлайн | head | — | 0 |
 | застосунок для ведучого мафії | long | — | 0 |
-| ролі в мафії | mid | 6.0 | 31 |
-| правила гри в мафію | mid | 29.0 | 3 |
+| ролі в мафії | mid | 6.6 | 31 |
+| правила гри в мафію | mid | 65.0 | 1 |
 | мафія правила класика | long | — | 0 |
 | мафія на 10 гравців ролі | long | — | 0 |
 | роль лікар у мафії | long | — | 0 |
 | роль шериф мафія | long | — | 0 |
 | роль маніяк мафія | long | — | 0 |
-| які є ролі в мафії | long | 6.5 | 10 |
-| хто такий дон в мафії | long | 5.7 | 40 |
-| дон мафія | long | 5.7 | 22 |
-| мафія ролі | mid | 11.0 | 18 |
-| перевертень в мафії | long | 1.3 | 14 |
-
-**Вторая страница (8–20) — ближайшие цели:**
-- «мафія ролі» → /uk/roles/ — поз. 11.0 (было 8.6), 18 показов
-- «мафія ролі» → /uk/scenarios/ — поз. 16.0 (было 5.9), 6 показов
+| які є ролі в мафії | long | 7.0 | 8 |
+| хто такий дон в мафії | long | 5.5 | 31 |
+| дон мафія | long | 5.7 | 23 |
+| мафія ролі | mid | 22.0 | 5 |
+| перевертень в мафії | long | 1.1 | 11 |
 
 **Первая страница, но мало кликов — переписать title/description:**
-- «хто такий дон в мафії» → /uk/roles/don/ — поз. 5.7, CTR 0.0 %, 40 показов
-- «дон мафія» → /uk/roles/don/ — поз. 5.7, CTR 0.0 %, 22 показов
+- «ролі в мафії» → /uk/roles/ — поз. 6.6, CTR 0.0 %, 31 показов
+- «хто такий дон в мафії» → /uk/roles/don/ — поз. 5.5, CTR 0.0 %, 31 показов
+- «дон мафія» → /uk/roles/don/ — поз. 5.7, CTR 0.0 %, 23 показов
 
 **Топ запросов:**
-- «хто такий дон в мафії» → /uk/roles/don/ — поз. 5.7, 40 показов, 0 кликов
-- «ролі в мафії» → /uk/roles/ — поз. 6.0, 31 показов, 1 кликов
-- «дон мафія» → /uk/roles/don/ — поз. 5.7, 22 показов, 0 кликов
-- «мафія ролі» → /uk/roles/ — поз. 11.0, 18 показов, 0 кликов
-- «перевертень в мафії» → /uk/roles/werewolf/ — поз. 1.3, 14 показов, 0 кликов
-- «які є ролі в мафії» → /uk/roles/ — поз. 6.5, 10 показов, 1 кликов
-- «перевертень в мафії» → /uk/roles/ — поз. 4.2, 9 показов, 0 кликов
-- «ролі мафії» → /uk/roles/ — поз. 4.4, 9 показов, 0 кликов
-- «дон в мафії це» → /uk/roles/don/ — поз. 5.0, 7 показов, 0 кликов
-- «всі ролі в мафії» → /uk/roles/ — поз. 4.2, 6 показов, 3 кликов
+- «ролі в мафії» → /uk/roles/ — поз. 6.6, 31 показов, 0 кликов
+- «хто такий дон в мафії» → /uk/roles/don/ — поз. 5.5, 31 показов, 0 кликов
+- «дон мафія» → /uk/roles/don/ — поз. 5.7, 23 показов, 0 кликов
+- «перевертень в мафії» → /uk/roles/werewolf/ — поз. 1.1, 11 показов, 0 кликов
+- «дон в мафії це» → /uk/roles/don/ — поз. 4.2, 10 показов, 0 кликов
+- «всі ролі в мафії» → /uk/roles/ — поз. 4.1, 9 показов, 3 кликов
+- «які є ролі в мафії» → /uk/roles/ — поз. 7.0, 8 показов, 1 кликов
+- «перевертень в мафії» → /uk/roles/ — поз. 4.6, 8 показов, 0 кликов
+- «мафія ролі» → /uk/roles/ — поз. 22.0, 5 показов, 0 кликов
+- «мафія персонажі» → /uk/roles/ — поз. 6.3, 4 показов, 0 кликов
 
 ## EN
-Показы 603, клики 9, средняя позиция 12.2. Страны: usa 147, ind 83, phl 53, gbr 36, can 24, aus 22, irn 20, pak 16
+Показы 674, клики 9, средняя позиция 13.2. Страны: usa 186, ind 72, phl 52, gbr 51, can 35, irn 32, aus 26, bra 14
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -110,7 +105,7 @@
 | mafia game telegram | mid | — | 0 |
 | mafia game app for moderator | mid | — | 0 |
 | mafia party game online with friends | head | — | 0 |
-| mafia game roles | head | 70.0 | 1 |
+| mafia game roles | head | 81.0 | 5 |
 | mafia game roles list and descriptions | mid | — | 0 |
 | how to play mafia party game | head | — | 0 |
 | mafia game rules 10 players | mid | — | 0 |
@@ -118,53 +113,56 @@
 | mafia game werewolf role | long | — | 0 |
 | mafia game kamikaze role | long | — | 0 |
 | mafia game maniac role | long | — | 0 |
-| role of sheriff in mafia game | long | 5.5 | 2 |
-| puppeteer mafia | long | 2.9 | 19 |
-| lobbyist game | long | 8.7 | 31 |
-| what does saboteur do in mafia roblox | long | 8.4 | 17 |
-| citizen and mafia | long | 7.4 | 16 |
-| don mafia game | long | 5.5 | 10 |
-| mafia executioner | long | 6.4 | 7 |
-| mafia saboteur | long | 5.7 | 3 |
-| doctor mafia game | long | 6.5 | 12 |
-| mafia roles | mid | 56.6 | 7 |
-| jester in mafia game | long | 7.6 | 18 |
-| mafia tracker | long | 8.2 | 14 |
-| bodyguard role description mafia | long | 8.0 | 3 |
-| judge role description mafia | long | 9.0 | 19 |
-| puppeteer mafia roblox | long | 9.3 | 15 |
+| role of sheriff in mafia game | long | 4.0 | 1 |
+| puppeteer mafia | long | 3.1 | 18 |
+| lobbyist game | long | 8.6 | 21 |
+| what does saboteur do in mafia roblox | long | 8.7 | 11 |
+| citizen and mafia | long | 6.6 | 27 |
+| don mafia game | long | 5.5 | 14 |
+| mafia executioner | long | 6.9 | 7 |
+| mafia saboteur | long | 6.4 | 7 |
+| doctor mafia game | long | 6.8 | 12 |
+| mafia roles | mid | 65.1 | 11 |
+| jester in mafia game | long | 8.2 | 16 |
+| mafia tracker | long | 9.7 | 11 |
+| bodyguard role description mafia | long | 10.5 | 4 |
+| judge role description mafia | long | 9.4 | 32 |
+| puppeteer mafia roblox | long | 9.6 | 12 |
 
 **Вторая страница (8–20) — ближайшие цели:**
-- «lobbyist game» → /en/roles/lobbyist/ — поз. 8.7 (было 10.0), 31 показов
-- «judge role description mafia» → /en/roles/judge/ — поз. 9.0, 19 показов
-- «what does saboteur do in mafia roblox» → /en/roles/saboteur/ — поз. 8.4 (было 9.0), 17 показов
-- «jester mafia» → /en/roles/jester/ — поз. 9.2 (было 10.0), 16 показов
-- «puppeteer mafia roblox» → /en/roles/puppeteer/ — поз. 9.3 (было 7.0), 15 показов
-- «mafia tracker» → /en/roles/tracker/ — поз. 8.2 (было 7.8), 14 показов
-- «judge description mafia» → /en/roles/judge/ — поз. 9.6, 14 показов
-- «jester role description mafia» → /en/roles/jester/ — поз. 8.9 (было 10.3), 11 показов
-- «bodyguard description mafia» → /en/roles/bodyguard/ — поз. 8.1 (было 6.0), 9 показов
-- «sheriff in mafia game» → /en/roles/sheriff/ — поз. 8.0 (было 7.3), 9 показов
-- «sheriff role in mafia» → /en/roles/sheriff/ — поз. 10.6, 9 показов
-- «mafia doctor game» → /en/roles/mafia_doctor/ — поз. 9.3 (было 7.3), 8 показов
-- «doctor role description mafia» → /en/roles/doctor/ — поз. 10.9 (было 8.0), 7 показов
-- «judge mafia role description» → /en/roles/judge/ — поз. 8.4, 7 показов
-- «doctor role in mafia» → /en/roles/doctor/ — поз. 9.3, 6 показов
+- «judge role description mafia» → /en/roles/judge/ — поз. 9.4, 32 показов
+- «jester mafia» → /en/roles/jester/ — поз. 9.4 (было 10.0), 21 показов
+- «lobbyist game» → /en/roles/lobbyist/ — поз. 8.6 (было 9.3), 21 показов
+- «judge description mafia» → /en/roles/judge/ — поз. 9.4, 19 показов
+- «jester role description mafia» → /en/roles/jester/ — поз. 8.2 (было 10.5), 17 показов
+- «jester in mafia game» → /en/roles/jester/ — поз. 8.2 (было 7.4), 16 показов
+- «puppeteer mafia roblox» → /en/roles/puppeteer/ — поз. 9.6 (было 8.0), 12 показов
+- «mafia tracker» → /en/roles/tracker/ — поз. 9.7 (было 6.6), 11 показов
+- «sheriff in mafia game» → /en/roles/sheriff/ — поз. 8.0 (было 7.0), 11 показов
+- «what does saboteur do in mafia roblox» → /en/roles/saboteur/ — поз. 8.7 (было 8.1), 11 показов
+- «judge mafia description» → /en/roles/judge/ — поз. 9.3, 10 показов
+- «judge mafia role description» → /en/roles/judge/ — поз. 8.3, 9 показов
+- «what does jester do in mafia» → /en/roles/jester/ — поз. 8.4, 9 показов
+- «jester in mafia» → /en/roles/jester/ — поз. 9.8 (было 7.5), 8 показов
+- «sheriff role in mafia» → /en/roles/sheriff/ — поз. 10.6 (было 10.7), 8 показов
+
+**Первая страница, но мало кликов — переписать title/description:**
+- «citizen and mafia» → /en/roles/citizen/ — поз. 6.6, CTR 0.0 %, 27 показов
 
 **Топ запросов:**
-- «lobbyist game» → /en/roles/lobbyist/ — поз. 8.7, 31 показов, 0 кликов
-- «mafia pro» → /en/ — поз. 2.4, 20 показов, 1 кликов
-- «puppeteer mafia» → /en/roles/puppeteer/ — поз. 2.9, 19 показов, 1 кликов
-- «judge role description mafia» → /en/roles/judge/ — поз. 9.0, 19 показов, 0 кликов
-- «jester in mafia game» → /en/roles/jester/ — поз. 7.6, 18 показов, 0 кликов
-- «proboard mafia» → /en/roles/ — поз. 5.4, 17 показов, 0 кликов
-- «what does saboteur do in mafia roblox» → /en/roles/saboteur/ — поз. 8.4, 17 показов, 0 кликов
-- «citizen and mafia» → /en/roles/citizen/ — поз. 7.4, 16 показов, 0 кликов
-- «jester mafia» → /en/roles/jester/ — поз. 9.2, 16 показов, 0 кликов
-- «puppeteer mafia roblox» → /en/roles/puppeteer/ — поз. 9.3, 15 показов, 0 кликов
+- «judge role description mafia» → /en/roles/judge/ — поз. 9.4, 32 показов, 0 кликов
+- «citizen and mafia» → /en/roles/citizen/ — поз. 6.6, 27 показов, 0 кликов
+- «mafia pro» → /en/ — поз. 2.6, 23 показов, 2 кликов
+- «jester mafia» → /en/roles/jester/ — поз. 9.4, 21 показов, 0 кликов
+- «lobbyist game» → /en/roles/lobbyist/ — поз. 8.6, 21 показов, 0 кликов
+- «judge description mafia» → /en/roles/judge/ — поз. 9.4, 19 показов, 0 кликов
+- «puppeteer mafia» → /en/roles/puppeteer/ — поз. 3.1, 18 показов, 1 кликов
+- «jester role description mafia» → /en/roles/jester/ — поз. 8.2, 17 показов, 0 кликов
+- «jester in mafia game» → /en/roles/jester/ — поз. 8.2, 16 показов, 0 кликов
+- «don mafia game» → /en/roles/don/ — поз. 5.5, 14 показов, 3 кликов
 
 ## PL
-Показы 4033, клики 55, средняя позиция 6.5. Страны: pol 4014, esp 3, deu 3, nld 2, gbr 2, ukr 2, aut 2, swe 1
+Показы 4020, клики 55, средняя позиция 6.5. Страны: pol 4001, esp 3, deu 3, nld 2, gbr 2, ukr 2, aut 2, swe 1
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -172,24 +170,23 @@
 | mafia gra w telegramie | long | — | 0 |
 | mafia gra towarzyska online | mid | — | 0 |
 | aplikacja do gry w mafię | mid | — | 0 |
-| role w mafii | mid | 9.3 | 6 |
+| role w mafii | mid | 11.0 | 1 |
 | mafia gra towarzyska role | mid | — | 0 |
 | zasady gry w mafię | mid | — | 0 |
 | mafia zasady gry towarzyskiej | mid | — | 0 |
 | mafia na 10 osób role | long | — | 0 |
 | rola szeryf mafia | long | — | 0 |
 | rola lekarz mafia | long | — | 0 |
-| don mafia | long | 6.0 | 4 |
-| don w mafii | long | 8.1 | 14 |
-| mafia role | mid | 9.1 | 15 |
+| don mafia | long | 6.4 | 5 |
+| don w mafii | long | 8.9 | 9 |
+| mafia role | mid | 9.4 | 13 |
 
 **Вторая страница (8–20) — ближайшие цели:**
 - «głosowanie mafia all stars» → /pl/ — поз. 9.7, 16 показов
-- «mafia role» → /pl/scenarios/ — поз. 9.1 (было 9.8), 15 показов
-- «don w mafii» → /pl/roles/don/ — поз. 8.1 (было 8.2), 14 показов
+- «mafia role» → /pl/scenarios/ — поз. 9.4 (было 9.4), 13 показов
+- «don w mafii» → /pl/roles/don/ — поз. 8.9 (было 7.7), 9 показов
 - «glosowanie all stars mafia» → /pl/rules/ — поз. 8.7, 9 показов
 - «mafia glosowanie» → /pl/ — поз. 8.3, 9 показов
-- «role w mafii» → /pl/roles/ — поз. 9.3 (было 22.8), 6 показов
 
 **Первая страница, но мало кликов — переписать title/description:**
 - «mafia all stars glosowanie» → /pl/ — поз. 6.3, CTR 1.1 %, 2704 показов
@@ -214,7 +211,7 @@
 - «mafia allstars głosowanie» → /pl/rules/ — поз. 6.3, 21 показов, 0 кликов
 
 ## HY
-Показы 6, клики 0, средняя позиция 8.5. Страны: arm 3, geo 1, fra 1, ita 1
+Показы 9, клики 0, средняя позиция 8.8. Страны: arm 6, geo 1, fra 1, ita 1
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -226,25 +223,28 @@
 | մաֆիա խաղի կանոններ | long | — | 0 |
 | մաֆիա 10 հոգու համար | long | — | 0 |
 | շերիֆ մաֆիա դեր | long | — | 0 |
-| մաֆիա խաղ կանոններ | long | 9.7 | 3 |
+| մաֆիա խաղ կանոններ | long | 9.5 | 6 |
 | մորփեոս | long | — | 0 |
 
+**Вторая страница (8–20) — ближайшие цели:**
+- «մաֆիա խաղ կանոններ» → /hy/rules/ — поз. 9.5 (было 5.0), 6 показов
+
 **Топ запросов:**
-- «մաֆիա խաղ կանոններ» → /hy/rules/ — поз. 9.7, 3 показов, 0 кликов
+- «մաֆիա խաղ կանոններ» → /hy/rules/ — поз. 9.5, 6 показов, 0 кликов
 - «մաֆիա» → /hy/ — поз. 6.0, 2 показов, 0 кликов
 - «կամիկաձե» → /hy/roles/kamikaze/ — поз. 10.0, 1 показов, 0 кликов
 
 ## APP
-Показы 18, клики 0, средняя позиция 47.2. Страны: prt 14, rus 2, arg 1, est 1
+Показы 14, клики 0, средняя позиция 42.1. Страны: prt 8, rus 2, ukr 2, arg 1, est 1
 
 **Топ запросов:**
-- «mafia pt» → / — поз. 58.7, 14 показов, 0 кликов
-- «mafia pro» → / — поз. 7.0, 4 показов, 0 кликов
+- «mafia pt» → / — поз. 68.8, 8 показов, 0 кликов
+- «mafia pro» → / — поз. 6.7, 6 показов, 0 кликов
 
 ## Скорость (Lighthouse, мобильные)
-- /ru/ — скорость 99, SEO 100, доступность 100; LCP 1.7 s, CLS 0.021
-- /en/ — скорость 100, SEO 100, доступность 100; LCP 0.9 s, CLS 0.001
-- /ru/roles/don/ — скорость 93, SEO 100, доступность 100; LCP 3.2 s, CLS 0.019; проблемы: Largest Contentful Paint
+- /ru/ — скорость 98, SEO 100, доступность 100; LCP 1.9 s, CLS 0.021; проблемы: First Contentful Paint
+- /en/ — скорость 99, SEO 100, доступность 100; LCP 1.6 s, CLS 0.001
+- /ru/roles/don/ — скорость 94, SEO 100, доступность 100; LCP 3.1 s, CLS 0.02; проблемы: Largest Contentful Paint
 
 ## Живые страницы
 Все 16 проверок в порядке.
