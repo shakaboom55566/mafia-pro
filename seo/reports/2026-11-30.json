@@ -317,17 +317,17 @@
    {
     "date": "2026-11-29",
     "clicks": 4,
-    "impressions": 183,
-    "ctr": 0.02185792349726776,
-    "position": 9.426229508196721
+    "impressions": 230,
+    "ctr": 0.017391304347826087,
+    "position": 9.31304347826087
    }
   ]
  },
  "summary": {
   "ru": {
    "clicks": 2,
-   "impressions": 267,
-   "position": 11.647940074906368,
+   "impressions": 269,
+   "position": 11.62081784386617,
    "top": [
     {
      "query": "дон мафии",
@@ -402,6 +402,15 @@
      "prevPosition": 5
     },
     {
+     "query": "оборотень в мафии",
+     "page": "ru/roles/werewolf/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 5.375,
+     "prevPosition": 4.5
+    },
+    {
      "query": "mafia pro",
      "page": "ru/",
      "clicks": 1,
@@ -418,15 +427,6 @@
      "ctr": 0,
      "position": 7,
      "prevPosition": null
-    },
-    {
-     "query": "оборотень в мафии",
-     "page": "ru/roles/werewolf/",
-     "clicks": 0,
-     "impressions": 7,
-     "ctr": 0,
-     "position": 4.571428571428571,
-     "prevPosition": 4.5
     },
     {
      "query": "камикадзе это в мафии",
@@ -456,6 +456,15 @@
      "prevPosition": 5.333333333333333
     },
     {
+     "query": "что делает оборотень в игре мафия",
+     "page": "ru/roles/werewolf/",
+     "clicks": 0,
+     "impressions": 6,
+     "ctr": 0,
+     "position": 13.5,
+     "prevPosition": 10.714285714285714
+    },
+    {
      "query": "что делает камикадзе в мафии",
      "page": "ru/roles/kamikaze/",
      "clicks": 0,
@@ -463,15 +472,6 @@
      "ctr": 0,
      "position": 7.8,
      "prevPosition": 5.8
-    },
-    {
-     "query": "что делает оборотень в игре мафия",
-     "page": "ru/roles/werewolf/",
-     "clicks": 0,
-     "impressions": 5,
-     "ctr": 0,
-     "position": 15.2,
-     "prevPosition": 10.714285714285714
     },
     {
      "query": "камикадзе в мафии",
@@ -562,7 +562,7 @@
     ],
     [
      "rus",
-     86
+     87
     ],
     [
      "kaz",
@@ -581,11 +581,11 @@
      5
     ],
     [
-     "kgz",
-     3
+     "uzb",
+     4
     ],
     [
-     "uzb",
+     "kgz",
      3
     ]
    ],
@@ -621,9 +621,9 @@
      "query": "что делает оборотень в игре мафия",
      "page": "ru/roles/werewolf/",
      "clicks": 0,
-     "impressions": 5,
+     "impressions": 6,
      "ctr": 0,
-     "position": 15.2,
+     "position": 13.5,
      "prevPosition": 10.714285714285714
     }
    ],
@@ -818,6 +818,33 @@
      "impressions": 12,
      "clicks": 0,
      "rankingPage": "ru/roles/don/"
+    },
+    {
+     "q": "что делает мэр в мафии",
+     "page": "ru/roles/mayor/",
+     "tier": "long",
+     "position": 5.5,
+     "impressions": 6,
+     "clicks": 0,
+     "rankingPage": "ru/roles/mayor/"
+    },
+    {
+     "q": "что делает журналист в мафии",
+     "page": "ru/roles/journalist/",
+     "tier": "long",
+     "position": 7.833333333333333,
+     "impressions": 6,
+     "clicks": 0,
+     "rankingPage": "ru/roles/journalist/"
+    },
+    {
+     "q": "камикадзе в мафии это",
+     "page": "ru/roles/kamikaze/",
+     "tier": "long",
+     "position": 7.545454545454546,
+     "impressions": 11,
+     "clicks": 0,
+     "rankingPage": "ru/roles/kamikaze/"
     }
    ]
   },
@@ -1229,13 +1256,22 @@
      "impressions": 11,
      "clicks": 0,
      "rankingPage": "uk/roles/werewolf/"
+    },
+    {
+     "q": "всі ролі в мафії",
+     "page": "uk/roles/",
+     "tier": "mid",
+     "position": 4.111111111111111,
+     "impressions": 9,
+     "clicks": 3,
+     "rankingPage": "uk/roles/"
     }
    ]
   },
   "en": {
    "clicks": 9,
-   "impressions": 674,
-   "position": 13.163204747774481,
+   "impressions": 682,
+   "position": 13.143695014662757,
    "top": [
     {
      "query": "judge role description mafia",
@@ -1250,9 +1286,9 @@
      "query": "citizen and mafia",
      "page": "en/roles/citizen/",
      "clicks": 0,
-     "impressions": 27,
+     "impressions": 28,
      "ctr": 0,
-     "position": 6.592592592592593,
+     "position": 6.571428571428571,
      "prevPosition": 8.428571428571429
     },
     {
@@ -1328,6 +1364,15 @@
      "prevPosition": 4.7
     },
     {
+     "query": "judge mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 14,
+     "ctr": 0,
+     "position": 5.142857142857143,
+     "prevPosition": null
+    },
+    {
      "query": "doctor mafia game",
      "page": "en/roles/doctor/",
      "clicks": 0,
@@ -1335,15 +1380,6 @@
      "ctr": 0,
      "position": 6.75,
      "prevPosition": 7.833333333333333
-    },
-    {
-     "query": "judge mafia",
-     "page": "en/roles/judge/",
-     "clicks": 0,
-     "impressions": 12,
-     "ctr": 0,
-     "position": 5,
-     "prevPosition": null
     },
     {
      "query": "puppeteer mafia roblox",
@@ -1412,9 +1448,9 @@
      "query": "judge mafia role description",
      "page": "en/roles/judge/",
      "clicks": 0,
-     "impressions": 9,
+     "impressions": 10,
      "ctr": 0,
-     "position": 8.333333333333334,
+     "position": 8.6,
      "prevPosition": null
     },
     {
@@ -1454,19 +1490,19 @@
      "prevPosition": 7.5
     },
     {
-     "query": "sheriff role in mafia",
-     "page": "en/roles/sheriff/",
+     "query": "mafia saboteur",
+     "page": "en/roles/saboteur/",
      "clicks": 0,
      "impressions": 8,
      "ctr": 0,
-     "position": 10.625,
-     "prevPosition": 10.666666666666666
+     "position": 6.625,
+     "prevPosition": 7.444444444444445
     }
    ],
    "countries": [
     [
      "usa",
-     186
+     190
     ],
     [
      "ind",
@@ -1474,7 +1510,7 @@
     ],
     [
      "phl",
-     52
+     54
     ],
     [
      "gbr",
@@ -1486,7 +1522,7 @@
     ],
     [
      "irn",
-     32
+     33
     ],
     [
      "aus",
@@ -1601,9 +1637,9 @@
      "query": "judge mafia role description",
      "page": "en/roles/judge/",
      "clicks": 0,
-     "impressions": 9,
+     "impressions": 10,
      "ctr": 0,
-     "position": 8.333333333333334,
+     "position": 8.6,
      "prevPosition": null
     },
     {
@@ -1639,9 +1675,9 @@
      "query": "citizen and mafia",
      "page": "en/roles/citizen/",
      "clicks": 0,
-     "impressions": 27,
+     "impressions": 28,
      "ctr": 0,
-     "position": 6.592592592592593,
+     "position": 6.571428571428571,
      "prevPosition": 8.428571428571429
     }
    ],
@@ -1761,8 +1797,8 @@
      "q": "citizen and mafia",
      "page": "en/roles/citizen/",
      "tier": "long",
-     "position": 6.592592592592593,
-     "impressions": 27,
+     "position": 6.571428571428571,
+     "impressions": 28,
      "clicks": 0,
      "rankingPage": "en/roles/citizen/"
     },
@@ -1788,8 +1824,8 @@
      "q": "mafia saboteur",
      "page": "en/roles/saboteur/",
      "tier": "long",
-     "position": 6.428571428571429,
-     "impressions": 7,
+     "position": 6.625,
+     "impressions": 8,
      "clicks": 0,
      "rankingPage": "en/roles/saboteur/"
     },
@@ -1855,6 +1891,24 @@
      "impressions": 12,
      "clicks": 0,
      "rankingPage": "en/roles/puppeteer/"
+    },
+    {
+     "q": "sheriff in mafia game",
+     "page": "en/roles/sheriff/",
+     "tier": "long",
+     "position": 8,
+     "impressions": 11,
+     "clicks": 0,
+     "rankingPage": "en/roles/sheriff/"
+    },
+    {
+     "q": "jester mafia",
+     "page": "en/roles/jester/",
+     "tier": "long",
+     "position": 9.428571428571429,
+     "impressions": 21,
+     "clicks": 0,
+     "rankingPage": "en/roles/jester/"
     }
    ]
   },
@@ -3270,11 +3324,11 @@
  "psi": [
   {
    "url": "https://mafiapro.app/ru/",
-   "performance": 98,
+   "performance": 97,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "1.9 s",
-   "cls": "0.021",
+   "lcp": "2.0 s",
+   "cls": "0",
    "tbt": "0 ms",
    "fails": [
     "First Contentful Paint"
@@ -3284,10 +3338,10 @@
   },
   {
    "url": "https://mafiapro.app/en/",
-   "performance": 99,
+   "performance": 100,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "1.6 s",
+   "lcp": "0.9 s",
    "cls": "0.001",
    "tbt": "0 ms",
    "fails": [],
@@ -3296,11 +3350,11 @@
   },
   {
    "url": "https://mafiapro.app/ru/roles/don/",
-   "performance": 94,
+   "performance": 93,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "3.1 s",
-   "cls": "0.02",
+   "lcp": "3.3 s",
+   "cls": "0.019",
    "tbt": "0 ms",
    "fails": [
     "Largest Contentful Paint"
@@ -3448,5 +3502,5 @@
    "status": 200
   }
  ],
- "rows": 656
+ "rows": 661
 }
