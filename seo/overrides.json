@@ -10,7 +10,13 @@
   },
   "uk/roles/don/": {
     "title": "Хто такий дон у мафії: роль і правила | Mafia Pro",
-    "desc": "Дон мафії вирішує, в кого стріляє сім'я, і щоночі шукає Шерифа. Що робить Дон, хто показує ціль після нього і як грати за роль — читайте з порадою."
+    "desc": "Дон мафії вирішує, в кого стріляє сім'я, і щоночі шукає Шерифа. Що робить Дон, хто показує ціль після нього і як грати за роль — читайте з порадою.",
+    "intro": "Дон мафії — головна карта чорної команди: він показує ведучому, в кого стріляє сім'я, а потім окремо шукає Шерифа. Нижче — що робить Дон уночі, хто стріляє, якщо він вибув, і як за нього грати.",
+    "faq": [
+      ["Що робить Дон мафії вночі?", "Прокидається разом із сім'єю і при всій сім'ї показує ведучому ціль пострілу. Потім прокидається окремо і шукає Шерифа: показує одного гравця, ведучий відповідає «так» або «ні»."],
+      ["Хто показує ціль, якщо Дон вибув?", "Наступний за старшинством: Зброяр → Кат → Шпигун → … → Мафія. Пошук Шерифа нікому не передається."],
+      ["Яким кольором Дон для перевірки Шерифа?", "Чорним: Дон грає за команду мафії."]
+    ]
   },
   "uk/roles/": {
     "desc": "Усі ролі в мафії з описом: Дон, Шериф, Лікар, Маніяк, Перевертень та інші. Що робить кожна роль, коли прокидається і як за неї грати — оберіть карту."
@@ -61,6 +67,36 @@
       ["How does the Lobbyist win?", "When three players he voted for have been voted out. Only votes where the Lobbyist voted for the eliminated player count."],
       ["Does the Lobbyist need the town or the mafia to win?", "No. With three hits the Lobbyist wins at the end of the game, whoever wins."],
       ["What color is the Lobbyist for checks?", "Red."]
+    ]
+  },
+  "en/roles/citizen/": {
+    "title": "Citizen and Mafia: how the Citizen wins | Mafia Pro",
+    "desc": "The Citizen in the Mafia game has no night ability: he does not wake, reads as red and wins with the town once the whole mafia is out. Rules and a tip.",
+    "intro": "The Citizen is a town role in the Mafia game with no abilities: no night action, only his word and his vote by day. Below — the rules of the role and how a Citizen helps the town beat the mafia.",
+    "faq": [
+      ["What does the Citizen do in the Mafia game?", "Nothing at night: the Citizen does not wake. By day he speaks, listens and votes — listen, count the votes and remember who voted for whom."],
+      ["What color does the Citizen read as?", "Red. A Sheriff's check on a Citizen shows red."],
+      ["When does the Citizen win?", "With the town: when the whole mafia is out."]
+    ]
+  },
+  "en/roles/sheriff/": {
+    "title": "Sheriff in Mafia game: check or shoot at night | Mafia Pro",
+    "desc": "The Sheriff in the Mafia game wakes at night and either checks a player's color, red or black, or shoots. One action per night. Role rules and a tip.",
+    "intro": "The Sheriff is a town role in the Mafia game with a choice every night: check a player's color or shoot. Below — how the gestures work, what the check shows and when to shoot.",
+    "faq": [
+      ["What does the Sheriff do in the Mafia game?", "At night he points to a player with a gesture: one finger to check, two fingers to shoot. Only one action per night."],
+      ["What does the Sheriff's check show?", "The host shows the player's color — red or black. The Werewolf and the Maniac read as red."],
+      ["Does the Sheriff's shot always kill?", "The player leaves unless healed or hidden by the Rabbi. Shoot only a confirmed black: shooting a red is a gift to the family."]
+    ]
+  },
+  "en/roles/tracker/": {
+    "title": "Mafia Tracker role: rules and how to use it | Mafia Pro",
+    "desc": "The Tracker in the Mafia game follows one player at night and in the morning learns whom that player visited — or that they went nowhere. Rules and a tip.",
+    "intro": "The Tracker is a town role in the Mafia game that follows a player's night route instead of checking a color. Below — what the Tracker learns, what passive roles show, and whom to follow.",
+    "faq": [
+      ["What does the Tracker do in the Mafia game?", "At night he points to a player. In the morning the host quietly tells him whom that player aimed their night action at, or that they went nowhere."],
+      ["What does the Tracker learn about passive roles?", "Passive roles always “went nowhere”."],
+      ["What color does the Tracker read as?", "Red: the Tracker plays for the town."]
     ]
   }
 }

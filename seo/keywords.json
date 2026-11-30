@@ -27,7 +27,10 @@
       { "q": "дон мафии", "page": "ru/roles/don/", "tier": "long" },
       { "q": "адвокат в мафии", "page": "ru/roles/lawyer/", "tier": "long" },
       { "q": "что делает телохранитель в мафии", "page": "ru/roles/bodyguard/", "tier": "long" },
-      { "q": "кто такой дон в мафии", "page": "ru/roles/don/", "tier": "long" }
+      { "q": "кто такой дон в мафии", "page": "ru/roles/don/", "tier": "long" },
+      { "q": "что делает мэр в мафии", "page": "ru/roles/mayor/", "tier": "long" },
+      { "q": "что делает журналист в мафии", "page": "ru/roles/journalist/", "tier": "long" },
+      { "q": "камикадзе в мафии это", "page": "ru/roles/kamikaze/", "tier": "long" }
     ]
   },
   "uk": {
@@ -48,7 +51,8 @@
       { "q": "хто такий дон в мафії", "page": "uk/roles/don/", "tier": "long" },
       { "q": "дон мафія", "page": "uk/roles/don/", "tier": "long" },
       { "q": "мафія ролі", "page": "uk/roles/", "tier": "mid" },
-      { "q": "перевертень в мафії", "page": "uk/roles/werewolf/", "tier": "long" }
+      { "q": "перевертень в мафії", "page": "uk/roles/werewolf/", "tier": "long" },
+      { "q": "всі ролі в мафії", "page": "uk/roles/", "tier": "mid" }
     ]
   },
   "en": {
@@ -80,7 +84,9 @@
       { "q": "mafia tracker", "page": "en/roles/tracker/", "tier": "long" },
       { "q": "bodyguard role description mafia", "page": "en/roles/bodyguard/", "tier": "long" },
       { "q": "judge role description mafia", "page": "en/roles/judge/", "tier": "long" },
-      { "q": "puppeteer mafia roblox", "page": "en/roles/puppeteer/", "tier": "long" }
+      { "q": "puppeteer mafia roblox", "page": "en/roles/puppeteer/", "tier": "long" },
+      { "q": "sheriff in mafia game", "page": "en/roles/sheriff/", "tier": "long" },
+      { "q": "jester mafia", "page": "en/roles/jester/", "tier": "long" }
     ]
   },
   "pl": {
