@@ -132,7 +132,7 @@ const lookAt = (page, sel, dy = 0) => page.evaluate(([sel, dy]) => { const r = d
    The material is put alone at the head of the feed and the page is turned in the same breath, so nothing else can get in front of it. */
 async function showNow(page, topic, format, patch = null) {
   const taken = page.evaluate(async ([topic, format, patch]) => { const { ctx } = window.__argus, item = await ctx.pool.take(ctx.catalog.topic(topic), format, { strict: true }); if (item && patch) Object.assign(item, patch); window.__taken = item; return item && item.id; }, [topic, format, patch]);
-  await run(page, 600); const id = await taken;
+  let id; taken.then(v => (id = v || null)); for (let i = 0; i < 40 && id === undefined; i++) await run(page, 200);
   if (id) await page.evaluate(() => { const { S } = window.__argus; S.queue.length = 0; S.queue.push({ item: window.__taken, how: 'explore' }); document.getElementById('btn-next').click(); });
   return id;
 }
@@ -192,8 +192,8 @@ async function scenarioViewer(browser, srv) {
   check('остальные форматы не пропали: есть фото или статьи и стиль-карты', (fm.photo || 0) + (fm.article || 0) >= 1 && (fm.style || 0) >= 1, Object.entries(fm).map(([k, v]) => k + ' ' + v).join(', '));
   const idsSeen = seen.map(x => x.id), jid = jr.map(x => x.id);
   check('A4 · ролики разные: ни один материал не показан дважды', new Set(idsSeen).size === idsSeen.length && new Set(jid).size === jid.length, `${idsSeen.length} материалов, разных ${new Set(idsSeen).size}; в журнале ${jid.length}, разных ${new Set(jid).size}`);
-  const doms = new Set(seen.map(x => x.domain).filter(Boolean)), tops = new Set(seen.map(x => x.topic).filter(Boolean)), twice = seen.filter((x, i) => i && x.topic && x.topic === seen[i - 1].topic).length;
-  check('A4 · из разных тем и областей: лента проходит по каталогу, одна тема не идёт дважды подряд', doms.size >= 18 && tops.size >= 45 && twice === 0, `${doms.size} из 23 областей, ${tops.size} тем за ${seen.length} материалов; одна тема подряд: ${twice}`);
+  const doms = new Set(seen.map(x => x.domain).filter(Boolean)), tops = new Set(seen.map(x => x.topic).filter(Boolean)), pairs = seen.map((x, i) => (i && x.topic && x.topic === seen[i - 1].topic ? `№${i}–${i + 1} «${x.title}» (${seen[i - 1].how} → ${x.how})` : null)).filter(Boolean), twice = pairs.length;
+  check('A4 · из разных тем и областей: лента проходит по каталогу, одна тема не идёт дважды подряд', doms.size >= 18 && tops.size >= 45 && twice === 0, `${doms.size} из 23 областей, ${tops.size} тем за ${seen.length} материалов; одна тема подряд: ${twice}${twice ? ' — ' + pairs.join('; ') : ''}`);
   const firstClip = {}; for (const x of seen) if (x.format === 'video' && !['gaze', 'tap'].includes(x.how) && !(x.topic in firstClip)) firstClip[x.topic] = x.tall; // (the clips of the first 5 seconds were fetched in a hurry, without the portrait search)
   const withTall = Object.keys(firstClip).filter(id => clipsOf(catalog.topic(id)) === 'tall'), noTall = Object.keys(firstClip).filter(id => clipsOf(catalog.topic(id)) === 'wide');
   check('A5 · вертикальные первыми: у темы, где они есть, первый ролик — вертикальный; где нет — показывается обычный', withTall.length >= 10 && withTall.every(id => firstClip[id]) && noTall.length >= 5 && noTall.every(id => !firstClip[id]), `тем с вертикальными: ${withTall.length}, из них начались с вертикального: ${withTall.filter(id => firstClip[id]).length}; тем только с обычными: ${noTall.length}`);
@@ -439,9 +439,15 @@ async function scenarioNoCamera(browser, srv) {
   net.offline = false; check('без ошибок (кроме обрыва сети)', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
   /* a tap during the first seconds is a choice */
   ({ ctx, page, problems } = await open(browser, srv, { viewport: phone, clock: true, touch: true }));
-  await run(page, 5000, async () => (await state(page)).cold < 8); await page.click('#btn-nocam'); await run(page, 800);
+  await run(page, 5000, async () => (await state(page)).cold < 8);
+  /* one more material on the subject of the tile that will be tapped already stands at the head of the line (the materials of the
+     first 5 seconds and the line are prepared apart, so now and then this happens by itself) */
+  let twin; page.evaluate(async () => { const { S, ctx } = window.__argus, t = S.cold[2].topic, item = await ctx.pool.take(t, 'video'); if (item) S.queue.unshift({ item, how: 'explore' }); return item && { id: item.id, topic: t.id }; }).then(v => (twin = v || null)); for (let i = 0; i < 40 && twin === undefined; i++) await run(page, 200);
+  await page.click('#btn-nocam'); await run(page, 800);
   const want = await page.locator('#mosaic .tile span').nth(2).innerText(); await page.locator('#mosaic .tile').nth(2).click(); await run(page, 6500, async () => (await state(page)).mode === 'cold'); s = await state(page);
   check('без камеры нажатие на плитку — это выбор: гипотеза и первый ролик по нему', s.hypo.signal && s.hypo.source === 'pointer' && domRu(s.hypo.top[0]) === want && s.cur.how === 'tap' && /вы выбрали/.test(await text(page, '#c-how')), `нажал «${want}» → ${s.hypo.top.map(domRu).join(', ')}`);
+  const one = s.cur; await page.click('#btn-next'); await run(page, 400); const two = (await state(page)).cur; await page.click('#btn-next'); await run(page, 400); const three = (await state(page)).cur;
+  check('A4 · одна тема не идёт дважды подряд, даже когда второй материал по ней уже стоял в очереди: он пропускает ход и не пропадает', twin && one.topic === twin.topic && two && two.topic !== one.topic && three && three.id === twin.id, twin ? `тема «${catalog.topic(twin.topic).ru}»: первый ${one.id}, второй — «${two && two.title}», третий ${three && three.id} (ждавший ${twin.id})` : 'второй материал не подготовлен');
   await ctx.close();
 }
 

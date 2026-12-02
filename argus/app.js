@@ -87,8 +87,11 @@ async function fill() {
 /* of the prepared materials, the one whose colours suit the viewer goes first — when something reliable is known about colours */
 function takeNext() {
   if (!S.queue.length) return style();
-  let bi = 0, bs = -1; S.queue.forEach((e, i) => { const s = B.colourFit(profile, e.item.keys) - i * 0.03; if (s > bs) { bs = s; bi = i; } });
-  return S.queue.splice(bs > 0.05 ? bi : 0, 1)[0];
+  /* one subject never comes twice in a row: a clip on the subject just shown waits for a turn (the clips that open the feed after
+     the first 5 seconds were prepared apart from the ones already standing in the line, so the two may meet) */
+  const was = S.hist[Math.min(S.pos, S.hist.length - 1)], last = was && was.item.topic, same = e => !!(last && e.item.topic && e.item.topic.id === last.id);
+  let first = -1, bi = -1, bs = -1; S.queue.forEach((e, i) => { if (same(e)) return; if (first < 0) first = i; const s = B.colourFit(profile, e.item.keys) - i * 0.03; if (s > bs) { bs = s; bi = i; } });
+  return S.queue.splice(first < 0 ? 0 : bs > 0.05 ? bi : first, 1)[0];
 }
 /* the first 5 seconds need eight pictures from eight different fields, ready before the viewer presses the button:
    the opening frames of eight clips — the ones that draw the eye then open the feed */
