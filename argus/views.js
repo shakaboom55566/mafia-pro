@@ -17,9 +17,37 @@ const swatch = key => { const [f, v] = key.split(':'); const c = f === 'hue' ? (
 const HOW = { exploit: 'по профилю', explore: 'разведка', probe: 'гипотеза', random: 'случайно (контроль)', gaze: 'взгляд', tap: 'выбор', back: 'возврат свайпом', again: 'повтор при листании' };
 const END = { max: 'досмотрел', away: 'отвёл взгляд', bored: 'интерес упал', skip: 'пролистал', teaser: 'переключился', time: 'время вышло', broken: 'не загрузилось' };
 const none = t => `<p class="empty">${t}</p>`;
+/* the signs of the face and head: names for a column, strength 0..100 (leaning is signed: towards the screen or away from it) */
+const SIGNS = ['smile', ...B.XF], cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), sgn = v => (v == null || Number.isNaN(v) ? '—' : (v < -0.005 ? '−' : '') + Math.round(Math.abs(v) * 100));
+const wgt = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',');
+const EVENT = new Set(['nod', 'shake', 'yawn']); // these happen or not: their name is enough
+/* what the face did on one showing, in a line: the strongest signs */
+const faceLine = f => (!f ? '—' : Object.entries(f).filter(([k, v]) => B.FACE_RU[k] && Math.abs(v) >= 0.1).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4).map(([k, v]) => (EVENT.has(k) ? B.FACE_RU[k] : k === 'lean' ? (v > 0 ? 'ближе к экрану' : 'дальше от экрана') : `${B.FACE_RU[k]} ${Math.round(v * 100)}`)).join(' · ') || 'спокойное лицо');
+
+/* ───────── Профиль: how the face of this viewer answers ───────── */
+function faceBlock(ctx) {
+  const fp = B.facePortrait(ctx.journal), tw = B.tuned(ctx.scorer), sc = ctx.scorer;
+  const head = `<h2>Как отвечает ваше лицо</h2><p class="sub">Что делали лицо и голова на показах, которые вы досмотрели, и на тех, с которых ушли в начале. Сила признака — от 0 до 100. Это признаки реакции, а не чтение мыслей: что каждый из них значит именно у вас, Аргус узнаёт из вашего же поведения. Уши не читаются (мимики у них нет, вместо них — голова), характер по форме лица не определяется.</p>`;
+  if (!fp.seen) return head + none('Показов с камерой ещё не было: мимика не читалась.');
+  /* in words: what is stronger on the showings watched to the end, and what on the ones left. Leaning is signed: «closer» on one side or «further» on the other */
+  const up = [], down = [];
+  for (const r of fp.rows.filter(x => Math.abs(x.diff) >= 0.05)) {
+    if (r.key !== 'lean') (r.diff > 0 ? up : down).push(r.ru);
+    else { if (r.stay >= 0.05) up.push('ближе к экрану'); else if (r.stay <= -0.05) up.push('дальше от экрана'); if (r.left >= 0.05) down.push('ближе к экрану'); else if (r.left <= -0.05) down.push('дальше от экрана'); }
+  }
+  const cmp = fp.ready
+    ? `<p class="say" id="face-say">${up.length || down.length ? [up.length ? `Когда вы досматриваете, заметнее: ${esc(up.join(', '))}.` : '', down.length ? `Когда уходите в начале: ${esc(down.join(', '))}.` : ''].filter(Boolean).join(' ') : 'Заметной разницы между досмотренными и брошенными показами на лице нет.'}</p>
+      <p class="sub" id="face-n">Досмотрено показов: ${fp.stayed} · брошено в начале: ${fp.left}. У «ближе к экрану» минус значит «дальше».</p>
+      <table class="tight" id="face-table"><thead><tr><th>Признак</th><th class="r">Досмотр</th><th class="r">Уход</th><th class="r">Разница</th></tr></thead><tbody>${fp.rows.map(r => `<tr data-k="${r.key}"><td>${esc(cap1(r.ru))}</td><td class="r">${sgn(r.stay)}</td><td class="r">${sgn(r.left)}</td><td class="r">${pts(r.diff)}</td></tr>`).join('')}</tbody></table>`
+    : `${none(`Сравнивать рано: нужно не меньше пяти досмотренных и пяти брошенных в начале показов с камерой (сейчас ${fp.stayed} и ${fp.left}). Пока — что лицо делало в среднем на ${B.plural(fp.seen, 'показе', 'показах', 'показах')}:`)}<div class="tags" id="face-all">${fp.rows.filter(r => Math.abs(r.all) >= 0.03).sort((a, b) => Math.abs(b.all) - Math.abs(a.all)).map(r => `<span class="tag">${esc(r.key === 'lean' && r.all < 0 ? 'дальше от экрана' : r.ru)} · ${Math.round(Math.abs(r.all) * 100)}</span>`).join('') || '<span class="tag">спокойное лицо</span>'}</div>`;
+  const learnt = sc.lessons + sc.labels;
+  const tune = `<h3 class="form-h">Что Аргус подстроил под вас</h3><p class="sub">Вес признака — насколько он в полную силу сдвигает оценку интереса: плюс — вверх, минус — вниз. У всех веса сначала одинаковые; дальше они сдвигаются по тому, что делало ваше лицо перед досмотром и перед уходом${sc.labels ? ', и по вашим поправкам «верно / мимо»' : ''}.</p>
+    ${tw.length ? `<table class="tight" id="face-weights"><thead><tr><th>Признак</th><th class="r">Сначала</th><th class="r">У вас</th><th>Чаще идёт</th></tr></thead><tbody>${tw.map(r => `<tr data-k="${r.key}"><td>${esc(cap1(r.ru))}</td><td class="r">${wgt(r.prior)}</td><td class="r">${wgt(r.w)}</td><td>${r.diff > 0 ? 'с досмотром' : 'с уходом'}</td></tr>`).join('')}</tbody></table>` : none(learnt ? `Заметных сдвигов пока нет (уроков: ${learnt}).` : 'Пока ничего: веса начальные. Аргус учится, когда вы досматриваете ролик до конца или уходите с него в начале.')}`;
+  return `${head}<div class="duo"><div>${cmp}</div><div>${tune}</div></div>`;
+}
 
 /* ───────── Профиль ───────── */
-let facet = 'topic';
+let facet = 'topic', cols = 'watch';
 export function renderProfile(el, ctx) {
   const { profile: p, habits, catalog: cat, scorer } = ctx, L = k => cat.label(k), full = k => `${FACET[k.split(':')[0]]}: ${L(k)}`;
   const sg = B.signal(p), seg = B.segments(p, cat), lat = B.latent(p, cat, 5), pal = B.palette(p), lz = B.lossZones(p, 6), h = habits.summary(), br = B.brief(p, habits, cat), buy = B.buying(ctx.triggers, cat);
@@ -72,13 +100,18 @@ export function renderProfile(el, ctx) {
         <dt>Главное успеть показать за</dt><dd>${br.creative.hook != null ? sec(br.creative.hook) + ' — за столько зритель решает «не моё»' : 'ещё не измерено'}</dd>
         <dt>Не показывать</dt><dd>${br.avoid.slice(0, 3).map(s => esc(L(s.key))).join(', ') || 'надёжных зон потери нет'}</dd>
       </dl>${br.offers.length ? `<div class="tags">${br.offers.map(o => `<span class="tag gold">${esc(o.offer)}</span>`).join('')}</div><p class="sub">Предложения — примеры из каталога теста, не настоящие товары.</p>` : ''}`}</div>
-    <div class="block wide"><h2>Ключи и статистика по каждому</h2><p class="sub">Каждый материал несёт набор ключей; по каждому ключу считается своя статистика. «К обычному» — разница с вашим средним, в пунктах; «надёжно» — отличие больше шума.</p>
+    <div class="block wide" id="face-block">${faceBlock(ctx)}</div>
+    <div class="block wide"><h2>Ключи и статистика по каждому</h2><p class="sub">Каждый материал несёт набор ключей; по каждому ключу считается своя статистика. «К обычному» — разница с вашим средним, в пунктах; «надёжно» — отличие больше шума; «недовольство» — самый сильный из отрицательных признаков лица. «Лицо и голова» — средняя сила каждого признака на показах с этим ключом.</p>
       <div class="filters">${Object.keys(FACET).map(f => `<button class="mini${f === facet ? ' sel' : ''}" data-facet="${f}" type="button">${esc(FACET[f])} · ${p.list(f).length}</button>`).join('')}</div>
-      ${rows.length ? `<div class="scroll"><table><thead><tr><th>Ключ</th><th class="r">Показов</th><th class="r">Интерес</th><th class="r">К обычному</th><th>Надёжно</th><th class="r">Внимание</th><th class="r">Улыбка</th><th class="r">Напряжение</th><th class="r">Отвлёкся</th><th class="r">Не досмотрел</th><th>Как найдено</th></tr></thead><tbody>
+      <div class="filters"><span class="sub">Столбцы:</span>${[['watch', 'Просмотр'], ['face', 'Лицо и голова']].map(([k, n]) => `<button class="mini${k === cols ? ' sel' : ''}" data-cols="${k}" type="button">${n}</button>`).join('')}</div>
+      ${!rows.length ? none('По этой группе ключей пока нет показов.' + (facet === 'people' ? ' «Лицо в кадре» читается с картинок только при включённой камере.' : '')) : cols === 'face' ? `<div class="scroll"><table id="keys-face"><thead><tr><th>Ключ</th><th class="r">Показов</th><th class="r">Интерес</th>${SIGNS.map(k => `<th class="r">${esc(cap1(B.FACE_RU[k]))}</th>`).join('')}</tr></thead><tbody>
+      ${rows.map(s => `<tr><td>${swatch(s.key)}${esc(L(s.key))} <small class="code">${esc(s.key)}</small></td><td class="r">${s.n}</td><td class="r">${pct(s.interest)}</td>${SIGNS.map(k => `<td class="r">${sgn(k === 'smile' ? s.smile : s.face && s.face[k])}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>` : `<div class="scroll"><table><thead><tr><th>Ключ</th><th class="r">Показов</th><th class="r">Интерес</th><th class="r">К обычному</th><th>Надёжно</th><th class="r">Внимание</th><th class="r">Радость</th><th class="r">Недовольство</th><th class="r">Отвлёкся</th><th class="r">Не досмотрел</th><th>Как найдено</th></tr></thead><tbody>
       ${rows.map(s => `<tr><td>${swatch(s.key)}${esc(L(s.key))} <small class="code">${esc(s.key)}</small></td><td class="r">${s.n}</td><td class="r">${pct(s.interest)}</td><td class="r">${pts(s.lift)}</td><td>${s.sig ? 'да' : '—'}</td><td class="r">${pct(s.attn)}</td><td class="r">${pct(s.smile)}</td><td class="r">${pct(s.neg)}</td><td class="r">${pct(s.away)}</td><td class="r">${pct(s.cut)}</td><td>${esc(HOW[s.how] || '—')}</td></tr>`).join('')}
-      </tbody></table></div>` : none('По этой группе ключей пока нет показов.' + (facet === 'people' ? ' «Лицо в кадре» читается с картинок только при включённой камере.' : ''))}</div>
+      </tbody></table></div>`}</div>
   </div></div>`;
   for (const b of el.querySelectorAll('[data-facet]')) b.addEventListener('click', () => { facet = b.dataset.facet; renderProfile(el, ctx); });
+  for (const b of el.querySelectorAll('[data-cols]')) b.addEventListener('click', () => { cols = b.dataset.cols; renderProfile(el, ctx); });
 }
 
 /* ───────── Моя страница ───────── */
@@ -151,8 +184,10 @@ export function exportData(ctx) {
   const { profile: p, habits, catalog: cat, scorer } = ctx, seg = B.segments(p, cat);
   return { tool: 'Argus GMM', exportedAt: new Date().toISOString(), views: p.total, averageInterest: +p.overall().toFixed(3), spread: +p.spread().toFixed(3), signal: B.signal(p).ok,
     segments: seg.flat ? [] : seg.list.map(s => ({ id: s.id, name: s.ru, share: +s.share.toFixed(3) })),
-    keys: p.shown().map(k => { const s = p.stat(k), r = v => (v == null ? null : +v.toFixed(3)); return { key: k, name: cat.label(k), views: s.n, interest: r(s.interest), lift: r(s.lift), reliable: s.sig, attention: r(s.attn), smile: r(s.smile), tension: r(s.neg), distracted: r(s.away), cutShort: r(s.cut), foundBy: s.how }; }),
-    habits: habits.summary(), reading: { weights: scorer.w, corrections: scorer.labels, accuracy: scorer.accuracy(), lessonsFromBehaviour: scorer.lessons }, buying: B.buying(ctx.triggers, cat), selfTest: B.selfTest(ctx.journal), journal: ctx.journal, triggers: ctx.triggers };
+    keys: p.shown().map(k => { const s = p.stat(k), r = v => (v == null ? null : +v.toFixed(3)); return { key: k, name: cat.label(k), views: s.n, interest: r(s.interest), lift: r(s.lift), reliable: s.sig, attention: r(s.attn), smile: r(s.smile), displeasure: r(s.neg), face: s.face && Object.fromEntries(Object.entries(s.face).map(([e, v]) => [e, r(v)])), distracted: r(s.away), cutShort: r(s.cut), foundBy: s.how }; }),
+    habits: habits.summary(), reading: { weights: scorer.w, startingWeights: B.PRIOR_W, tuned: B.tuned(scorer), corrections: scorer.labels, accuracy: scorer.accuracy(), lessonsFromBehaviour: scorer.lessons },
+    /* the face: the names of the signs, and what they did on the showings watched to the end and on the ones left early (per showing — journal[].face, per key — keys[].face) */
+    face: { signs: Object.fromEntries(SIGNS.map(k => [k, B.FACE_RU[k]])), portrait: B.facePortrait(ctx.journal) }, buying: B.buying(ctx.triggers, cat), selfTest: B.selfTest(ctx.journal), journal: ctx.journal, triggers: ctx.triggers };
 }
 export function renderData(el, ctx) {
   const { profile: p, habits, journal: j, triggers: tr, settings: st, catalog: cat } = ctx, h = habits.summary(), held = tr.filter(t => t.held === true).length, judged = tr.filter(t => t.held != null).length;
@@ -167,7 +202,7 @@ export function renderData(el, ctx) {
       <p class="sub">Камеру целиком выключает кнопка «Выключить камеру» наверху ленты.</p></div>
     <div class="block"><h2>Выгрузка и удаление</h2><div class="row"><button class="primary" id="data-export" type="button">Скачать всё (JSON)</button><button class="ghost" id="data-copy" type="button">Скопировать</button><button class="ghost" id="data-erase" type="button">Стереть всё</button></div><p class="sub" id="data-msg"></p></div>
     <div class="block wide"><h2>Триггеры</h2>${tr.length ? `<div class="scroll"><table><thead><tr><th>Время</th><th>Повод</th><th>Тема</th><th>Что показано</th><th>Внимание после</th><th>Взгляд на товар</th><th>«Хочу»</th></tr></thead><tbody>${tr.slice(0, 30).map(t => `<tr><td>${time(t.t)}</td><td>${{ gaze: 'взгляд задержался на метке', tap: 'нажатие на метку' }[t.kind] || 'интерес выше порога'}</td><td>${esc(cat.label('topic:' + t.topic))}</td><td>${esc(t.offer)}</td><td>${t.held == null ? '—' : t.held ? 'удержано' : 'ушло'}</td><td>${t.looked ? 'да' : '—'}</td><td>${t.tapped ? 'да' : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Триггеров пока не было.</p>'}</div>
-    <div class="block wide"><h2>Журнал показов</h2>${j.length ? `<div class="scroll"><table><thead><tr><th>Время</th><th>Материал</th><th>Формат</th><th>Почему показан</th><th class="r">Интерес</th><th class="r">Внимание</th><th class="r">Улыбка</th><th class="r">Досмотрено</th><th class="r">Секунд</th><th>Чем кончилось</th><th class="r">Ключей</th></tr></thead><tbody>${j.slice(0, 80).map(x => `<tr><td>${time(x.t)}</td><td class="t">${esc(x.title)}</td><td>${esc(FORMAT[x.format])}</td><td>${esc(HOW[x.how] || x.how)}</td><td class="r">${pct(x.interest)}</td><td class="r">${pct(x.attn)}</td><td class="r">${pct(x.smile)}</td><td class="r">${x.part == null ? '—' : pct(x.part) + '%'}</td><td class="r">${String(x.dur).replace('.', ',')}</td><td>${esc(END[x.end] || x.end)}</td><td class="r">${x.keys.length}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Журнал пуст.</p>'}</div>
+    <div class="block wide"><h2>Журнал показов</h2>${j.length ? `<div class="scroll"><table><thead><tr><th>Время</th><th>Материал</th><th>Формат</th><th>Почему показан</th><th class="r">Интерес</th><th class="r">Внимание</th><th>Лицо и голова</th><th class="r">Досмотрено</th><th class="r">Секунд</th><th>Чем кончилось</th><th class="r">Ключей</th></tr></thead><tbody>${j.slice(0, 80).map(x => `<tr><td>${time(x.t)}</td><td class="t">${esc(x.title)}</td><td>${esc(FORMAT[x.format])}</td><td>${esc(HOW[x.how] || x.how)}</td><td class="r">${pct(x.interest)}</td><td class="r">${pct(x.attn)}</td><td class="t f">${esc(x.attn == null ? '—' : x.face ? faceLine(x.face) : x.smile >= 0.1 ? `радость ${pct(x.smile)}` : '—')}</td><td class="r">${x.part == null ? '—' : pct(x.part) + '%'}</td><td class="r">${String(x.dur).replace('.', ',')}</td><td>${esc(END[x.end] || x.end)}</td><td class="r">${x.keys.length}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Журнал пуст.</p>'}</div>
   </div></div>`;
   const msg = t => (el.querySelector('#data-msg').textContent = t), json = () => JSON.stringify(exportData(ctx), null, 1);
   for (const c of el.querySelectorAll('[data-set]')) c.addEventListener('change', () => { st[c.dataset.set] = c.checked; ctx.save(); });

@@ -2,7 +2,8 @@
    node argus/test/e2e.mjs [--only <scenario>] [--live] [--shots <dir>] [--camera <file.y4m>]
    By default Wikipedia and Commons are answered by the test itself, so the run repeats exactly. --live relays the page's requests to the real
    sites (slowly, one at a time). --camera: a video of a face that the browser offers as its camera; without it the «камера» scenario is skipped.
-   The viewer is scripted through ?sim=1 (sense.js → SimSense): the test moves the face and the gaze, the page does everything else itself.
+   The viewer is scripted through ?sim=1 (sense.js → SimSense): the test moves the face (every zone of it, and the head) and the gaze,
+   the page does everything else itself.
    The finger is real: touch events are sent to the browser the way a touchscreen sends them. */
 import { createRequire } from 'node:module';
 import { execFile } from 'node:child_process';
@@ -13,6 +14,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { serve } from './serve.mjs';
 import { catalog } from '../catalog.js';
+import { PRIOR_W } from '../brain.js';
 import { GATE, GATE_KEY, GATE_SALT } from '../gate.js';
 import crypto from 'node:crypto';
 
@@ -146,6 +148,15 @@ async function finger(page) {
 const rect = (page, sel) => page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, shown: !e.hidden && cs.visibility !== 'hidden' && cs.display !== 'none' && r.width > 0 }; }, sel);
 const cardId = page => page.evaluate(() => { const c = window.__argus.S.cur; return c ? c.item.id : null; });
 
+/* what the panel says about the face right now: every zone and the expressions under them */
+const zonesNow = page => page.evaluate(() => ({ zones: Object.fromEntries([...document.querySelectorAll('#zones .zone')].map(z => [z.dataset.z, { name: z.firstElementChild.textContent, text: z.querySelector('.what span').textContent, bar: parseInt(z.querySelector('i').style.width, 10) || 0, on: z.classList.contains('on') }])), tags: [...document.querySelectorAll('#faces .tag')].map(t => t.textContent) }));
+/* the scripted face makes one movement and holds it: everything else is calm (window.__calm — the face as it was at the start), the eyes are on the clip */
+const keepCalm = page => page.evaluate(() => { window.__calm = Object.fromEntries(Object.entries(window.__argusSim).filter(([, v]) => typeof v === 'number')); });
+const mimic = (page, o = {}) => page.evaluate(o => { const r = document.getElementById('card').getBoundingClientRect(); Object.assign(window.__argusSim, window.__calm, { present: true, gaze: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height * 0.4) / innerHeight } }, o); }, o);
+/* a head that swings by itself (the page's clock moves it): deg degrees each way, hz times a second */
+const swing = (page, axis, deg, hz) => page.evaluate(([axis, deg, hz]) => { const t0 = performance.now(); clearInterval(window.__swing); window.__swing = setInterval(() => { window.__argusSim[axis] = deg * Math.sin(2 * Math.PI * hz * (performance.now() - t0) / 1000); }, 30); }, [axis, deg, hz]);
+const stopSwing = page => page.evaluate(() => { clearInterval(window.__swing); window.__argusSim.yaw = 0; window.__argusSim.pitch = 0; });
+
 /* ═════════ scenarios ═════════ */
 const domRu = id => catalog.domain(id).ru, lovedTopic = t => LIKES.includes(t.domain) || SURPRISE.includes(t.id), lovedNames = catalog.topics.filter(lovedTopic).map(t => t.ru);
 
@@ -242,7 +253,7 @@ async function scenarioViewer(browser, srv) {
   /* live panel */
   await run(page, 2600, () => viewer(page, { all: 'love' }));
   const meters = await page.locator('#meters .meter b').allInnerTexts(); check('живые показатели: внимание и интерес', meters.length === 2 && meters.every(m => /^\d+$/.test(m)) && Number(meters[0]) > 80 && Number(meters[1]) > 60, meters.join(' / '));
-  check('на панели — лицо по зонам и выражение', await page.locator('#zones .zone').count() >= 5 && await page.locator('#faces .tag').count() >= 1, (await page.locator('#faces .tag').allInnerTexts()).join(', '));
+  const pz = await zonesNow(page); check('B1 · на панели — лицо по зонам и выражение: восемь зон, у улыбающегося зрителя губы — «улыбка», брови — «подняты», выражение — радость', Object.keys(pz.zones).join() === 'forehead,brow,eyes,cheek,nose,lips,jaw,head' && pz.zones.lips.text === 'улыбка' && pz.zones.lips.on && pz.zones.brow.text === 'подняты' && pz.zones.nose.text === 'спокоен' && !pz.zones.nose.on && /^радость \d+/.test(pz.tags[0]), Object.values(pz.zones).map(v => `${v.name}: ${v.text}`).join(' · ') + ' → ' + pz.tags.join(', '));
   check('статус камеры и взгляда в шапке', /лицо в кадре · взгляд: по зонам/.test(await text(page, '#chip-cam')));
   const think = await text(page, '#think'); check('вывод Аргуса называет любимую область', LIKES.some(d => think.includes(domRu(d))), think);
   const acc0 = await page.evaluate(() => window.__argus.ctx.scorer.labels); await page.click('#fix-no'); const acc1 = await page.evaluate(() => window.__argus.ctx.scorer.labels);
@@ -280,6 +291,17 @@ async function scenarioViewer(browser, srv) {
   await keys.locator('[data-facet="hue"]').click(); await tick(40); const hueRow = await block(page, 'Ключи и статистика').locator('tbody tr').first().innerText(); check('у ключа цвета своя статистика: показы, интерес, отличие, надёжность, внимание, улыбка, напряжение, отвлечения, недосмотры', hueRow.split('\t').length === 11 && /hue:/.test(hueRow), hueRow.replace(/\t/g, ' | '));
   const table = await page.evaluate(() => { const { ctx } = window.__argus, n = {}; for (const j of ctx.journal) for (const k of j.keys) n[k] = (n[k] || 0) + 1; return ctx.profile.shown().filter(k => ctx.profile.keys[k].n !== n[k]).length; });
   check('счётчики показов по каждому ключу совпадают с журналом', table === 0, 'расхождений: ' + table);
+  /* how the face of this viewer answers: a smile and raised brows on what was watched to the end, a still face on what was left */
+  const fb = await text(page, '#face-block'), fRows = Object.fromEntries((await page.locator('#face-table tbody tr').evaluateAll(rs => rs.map(r => [r.dataset.k, [...r.children].map(c => c.textContent)])))), wRows = Object.fromEntries((await page.locator('#face-weights tbody tr').evaluateAll(rs => rs.map(r => [r.dataset.k, [...r.children].map(c => c.textContent)]))));
+  const fpN = await page.evaluate(() => { const j = window.__argus.ctx.journal.filter(x => x.attn != null && x.face); return [j.filter(x => x.part >= 0.9).length, j.filter(x => x.part < 0.4).length]; });
+  check('B8 · в профиле блок «Как отвечает ваше лицо»: на досмотренных — радость и удивление, на брошенных их нет; сказано словами и числами', /Как отвечает ваше лицо/.test(fb) && /Когда вы досматриваете, заметнее: [^.]*радость/.test(await text(page, '#face-say')) && fRows.smile && Number(fRows.smile[1]) >= 25 && Number(fRows.smile[2]) <= 12 && Number(fRows.smile[1]) - Number(fRows.smile[2]) >= 20 && /^\+\d+ п\.$/.test(fRows.smile[3]) && fRows.surprise && Number(fRows.surprise[1]) > Number(fRows.surprise[2]) && (await text(page, '#face-n')).startsWith(`Досмотрено показов: ${fpN[0]} · брошено в начале: ${fpN[1]}.`) && fpN[0] >= 5 && fpN[1] >= 5, `${(await text(page, '#face-say')).replace(/\s+/g, ' ')} · радость: ${fRows.smile && fRows.smile.slice(1).join(' / ')} · досмотрено ${fpN[0]}, брошено ${fpN[1]}`);
+  check('B7 · там же честно сказано: это признаки реакции, а не чтение мыслей; уши не читаются; характер по форме лица не определяется', /признаки реакции, а не чтение мыслей/.test(fb) && /Уши не читаются \(мимики у них нет, вместо них — голова\)/.test(fb) && /характер по форме лица не определяется/.test(fb));
+  const wS = await page.evaluate(() => window.__argus.ctx.scorer.w);
+  check('B8 · там же — что Аргус подстроил под этого зрителя: вес радости вырос (у него улыбка идёт с досмотром), начальный и нынешний вес названы', wRows.smile && wRows.smile[1] === '+1,70' && wRows.smile[2] === '+' + wS.smile.toFixed(2).replace('.', ',') && wS.smile > PRIOR_W.smile + 0.05 && wRows.smile[3] === 'с досмотром' && Object.keys(wRows).every(k => Math.abs(wS[k] - PRIOR_W[k]) >= 0.05), Object.entries(wRows).map(([k, r]) => `${r[0]}: ${r[1]} → ${r[2]} (${r[3]})`).join(' · '));
+  await page.locator('#face-block').scrollIntoViewIfNeeded(); await shot(page, 'v5b-profile-face');
+  await block(page, 'Ключи и статистика').locator('[data-cols="face"]').click(); await tick(40); const fth = await page.locator('#keys-face thead th').allInnerTexts(), frow = (await page.locator('#keys-face tbody tr').first().innerText()).split('\t');
+  check('B7 · признаки лица по каждому ключу: столбцы «Лицо и голова» в таблице ключей', fth.length === 17 && ['радость', 'удивление', 'сосредоточенность', 'скепсис', 'отвращение', 'скука'].every((n, i) => fth[3 + i].toLowerCase() === n) && frow.length === 17 && /hue:/.test(frow[0]) && frow.slice(3).every(c => /^(−?\d+|—)$/.test(c)), fth.slice(3).join(' | ') + ' · ' + frow.join(' | '));
+  await block(page, 'Ключи и статистика').locator('[data-cols="watch"]').click(); await tick(40);
   check('лайков в профиле нет: только считанные сигналы; склонения верны', /Лайков и анкет здесь нет/.test(prof) && !/\b1 показам|\b1 ответов|\b2 показов/.test(prof));
 
   /* my page */
@@ -306,6 +328,10 @@ async function scenarioViewer(browser, srv) {
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#data-export')]); const file = path.join(os.tmpdir(), 'argus-export-' + process.pid + '.json'); await dl.saveAs(file); const exp = JSON.parse(fs.readFileSync(file, 'utf8')); fs.rmSync(file);
   check('выгрузка: JSON с ключами, сегментами, привычками, покупательским интересом, журналом', exp.tool === 'Argus GMM' && exp.keys.length > 80 && exp.keys.every(k => k.name && k.views > 0) && exp.segments.length === 14 && exp.journal.length >= 150 && exp.habits.views >= 150 && exp.buying.length >= 1 && exp.reading.lessonsFromBehaviour >= 20 && exp.signal === true, `${exp.keys.length} ключей, ${exp.journal.length} записей`);
   check('в выгрузке нет ни кадров, ни координат лица', !/landmark|data:image|blob:/.test(JSON.stringify(exp)));
+  const SIGNS = ['smile', 'surprise', 'focus', 'skeptic', 'disgust', 'bored', 'awe', 'sad', 'tension', 'nod', 'shake', 'tilt', 'yawn', 'lean'], withFace = exp.journal.filter(x => x.face), camKeys = exp.keys.filter(k => k.face);
+  check('B7 · в выгрузке — лицо по каждому показу и по каждому ключу, названия признаков, портрет лица и подстроенные веса', withFace.length >= 150 && withFace.every(x => SIGNS.every(k => typeof x.face[k] === 'number')) && camKeys.length > 80 && camKeys.every(k => SIGNS.slice(1).every(e => typeof k.face[e] === 'number') && 'displeasure' in k) && exp.face.signs.bored === 'скука' && exp.face.signs.skeptic === 'скепсис' && exp.face.signs.disgust === 'отвращение' && exp.face.portrait.ready && exp.face.portrait.rows.some(r => r.key === 'smile' && r.diff > 0.2) && exp.reading.tuned.some(r => r.key === 'smile' && r.diff > 0) && exp.reading.startingWeights.bored === -1, `${withFace.length} показов с лицом, ${camKeys.length} ключей с лицом; подстроено: ${exp.reading.tuned.map(r => r.ru).join(', ')}`);
+  const jhead = await page.locator('#view-data table').last().locator('thead th').allInnerTexts(), jf = jhead.findIndex(t => /лицо и голова/i.test(t)), jcells = (await page.locator('#view-data table').last().locator('tbody tr').allInnerTexts()).map(r => r.split('\t')[jf]);
+  check('B7 · в журнале показов у каждого показа — что делало лицо', jf >= 0 && jcells.filter(c => /^радость \d+ · удивление \d+/.test(c)).length >= 10 && jcells.filter(c => c === 'спокойное лицо').length >= 5 && jcells.every(c => c && c !== '—'), jcells.slice(0, 4).join(' | '));
 
   /* persistence */
   const watched = new Set(await page.evaluate(() => window.__argus.ctx.journal.map(j => j.id)));
@@ -449,6 +475,112 @@ async function scenarioNoCamera(browser, srv) {
   const one = s.cur; await page.click('#btn-next'); await run(page, 400); const two = (await state(page)).cur; await page.click('#btn-next'); await run(page, 400); const three = (await state(page)).cur;
   check('A4 · одна тема не идёт дважды подряд, даже когда второй материал по ней уже стоял в очереди: он пропускает ход и не пропадает', twin && one.topic === twin.topic && two && two.topic !== one.topic && three && three.id === twin.id, twin ? `тема «${catalog.topic(twin.topic).ru}»: первый ${one.id}, второй — «${two && two.title}», третий ${three && three.id} (ждавший ${twin.id})` : 'второй материал не подготовлен');
   await ctx.close();
+}
+
+/* B: the whole face. A scripted face moves one zone at a time — the panel has to say exactly that; then the head, which stands in for the
+   ears; then the number on the clip; then a viewer who watches everything to the end and answers with the face alone. */
+const FACE_LIKES = ['food', 'music', 'travel', 'sport'];
+async function scenarioFace(browser, srv) {
+  console.log('\n— всё лицо: зоны, выражения, голова вместо ушей, оценка; зритель, который отвечает только лицом —');
+  let { ctx, page, problems } = await open(browser, srv, { query: '?sim=1', clock: true });
+  await run(page, 6000, async () => (await state(page)).cold < 8);
+  const hello = await text(page, '#over-welcome');
+  check('B1, B7 · перед началом сказано, что читается: мимика по зонам и голова, из них шесть выражений; и чего нет — ушей и чтения характера по форме лица', /больше двадцати движений: брови и лоб, веки, щёки, нос, губы, подбородок, челюсть, асимметрия/.test(hello) && /голова — наклоны, повороты, кивки, покачивания/.test(hello) && /радость, удивление, сосредоточенность, скепсис, отвращение, скука/.test(hello) && /ушей — мимики они не выражают, и камера их движений не читает, вместо них голова/.test(hello) && /по форме лица» — оно не работает/.test(hello) && /признак реакции, а не чтение мыслей/.test(hello));
+  check('пока камера не включена, панель лица пуста и говорит об этом', await page.locator('#zones .zone').count() === 0 && /Появится, когда камера увидит лицо/.test(await text(page, '#zones')));
+  await page.click('#btn-cam'); await run(page, 4000, async () => (await state(page)).mode !== 'cold'); await keepCalm(page);
+  await run(page, 7000, async () => (await state(page)).mode !== 'feed');
+  await page.evaluate(() => { window.__argus.ctx.settings.auto = false; }); // here the viewer turns the pages: a clip stays on the screen for as long as the face needs
+  await mimic(page); await run(page, 1600);
+  let z = await zonesNow(page);
+  check('B1 · панель «Лицо по зонам»: лоб, брови, глаза и веки, щёки, нос, губы, челюсть, голова — у спокойного лица каждая зона в покое', Object.values(z.zones).map(v => v.name).join() === 'Лоб,Брови,Глаза и веки,Щёки,Нос,Губы,Челюсть,Голова' && Object.values(z.zones).map(v => v.text).join() === 'спокоен,спокойны,спокойны,спокойны,спокоен,спокойны,сомкнута,прямо' && Object.values(z.zones).every(v => !v.on && v.bar < 5) && z.tags.join() === 'спокойное лицо', Object.values(z.zones).map(v => `${v.name}: ${v.text}`).join(' · ') + ' → ' + z.tags.join(', '));
+  const notes = (await text(page, '#zones-note')) + ' ' + (await text(page, '#faces-note'));
+  check('B4, B6, B7 · на панели сказано: лоб читается по бровям; уши не читаются, вместо них голова; это не чтение мыслей и не характер по форме лица', /Лоб читается по бровям: это они его поднимают и морщат/.test(notes) && /Уши не читаются — мимики у них нет; вместо них голова/.test(notes) && /Признаки реакции, а не чтение мыслей/.test(notes) && /Характер по форме лица не определяется/.test(notes) && !/уш/i.test(Object.values(z.zones).map(v => v.name).join()), notes);
+
+  /* one movement at a time: [requirement, what the face does, the zone, what the zone must say, the expression it adds up to] */
+  const up = { browUp: 0.6, browOuter: 0.6, browInner: 0.6 }, one = { browAsym: 0.45, browOuter: 0.25, browUp: 0.25 };
+  const moves = [
+    ['B2', { smile: 0.6 }, 'lips', 'улыбка', /^радость \d+/], ['B2', { frown: 0.5 }, 'lips', 'уголки вниз', /^огорчение \d+/], ['B2', { lipPress: 0.6 }, 'lips', 'сжаты', /^напряжение \d+/], ['B2', { lipPucker: 0.6 }, 'lips', 'трубочкой', /^рот приоткрыт \d+/],
+    ['B2', { smileAsym: 0.45 }, 'lips', 'усмешка', /^скепсис \d+/], ['B2', { upperLipUp: 0.6 }, 'lips', 'верхняя поднята', /^отвращение \d+/], ['B2', { mouthSide: 0.45 }, 'lips', 'в сторону', /^скепсис \d+/], ['B2', { lowerLipDown: 0.5 }, 'lips', 'нижняя опущена', null],
+    ['B3', { sneer: 0.6 }, 'nose', 'сморщен', /^отвращение \d+/],
+    ['B5', up, 'brow', 'подняты', /^удивление \d+/], ['B5', { browDown: 0.5 }, 'brow', 'сведены', /^сосредоточенность \d+/], ['B5', { browInner: 0.6, browUp: 0.6 }, 'brow', 'внутренние края вверх', /^удивление \d+/], ['B5', one, 'brow', 'одна выше другой', /^скепсис \d+/],
+    ['B6', up, 'forehead', 'поднят бровями', null], ['B6', { browDown: 0.5 }, 'forehead', 'нахмурен бровями', null],
+    ['B1', { eyeWide: 0.5 }, 'eyes', 'раскрыты', /^удивление \d+/], ['B1', { eyeSquint: 0.5 }, 'eyes', 'прищур', /^сосредоточенность \d+/], ['B1', { eyesClosed: 0.4, lidLow: 0.8 }, 'eyes', 'веки опущены', /^скука \d+/],
+    ['B1', { cheekRaise: 0.5 }, 'cheek', 'подняты', null], ['B1', { cheekPuff: 0.5 }, 'cheek', 'надуты', null],
+    ['B1', { jawOpen: 0.5 }, 'jaw', 'приоткрыта', /^рот приоткрыт \d+/], ['B1', { chinRaise: 0.6 }, 'jaw', 'подбородок поджат', /^скепсис \d+/], ['B1', { jawSide: 0.4 }, 'jaw', 'в сторону', null],
+    ['B4', { roll: 12 }, 'head', 'наклон к плечу', null], ['B4', { yaw: 12 }, 'head', 'повёрнута в сторону', null], ['B4', { pitch: 9 }, 'head', 'опущена', null], ['B4', { pitch: -9 }, 'head', 'поднята', null], ['B4', { scale: 0.23 }, 'head', 'ближе к экрану', null], ['B4', { scale: 0.17 }, 'head', 'дальше от экрана', /^скука \d+/],
+  ];
+  const got = [];
+  for (const [req, o, zone, want, tag] of moves) { await mimic(page, o); await run(page, 800); const r = await zonesNow(page), v = r.zones[zone]; got.push({ req, zone, want, o, text: v.text, ok: v.text === want && v.on && v.bar >= 15 && (!tag || r.tags.some(t => tag.test(t))), tags: r.tags, others: Object.entries(r.zones).filter(([k, x]) => x.on && k !== zone).map(([k]) => k) }); await mimic(page); await run(page, 400); }
+  const part = (req, zone) => got.filter(g => g.req === req && (!zone || g.zone === zone)), say = a => a.map(g => `${Object.keys(g.o).join('+')} → «${g.text}» [${g.tags.join(', ')}]${g.ok ? '' : ' ✗ ждали «' + g.want + '»'}`).join(' · ');
+  check('B2 · губы: улыбка, уголки вниз, сжаты, трубочкой, усмешка, верхняя поднята, в сторону, нижняя опущена — каждое видно в зоне «Губы» и в выражении', part('B2').length === 8 && part('B2').every(g => g.ok), say(part('B2')));
+  check('B3 · нос: сморщен — видно в зоне «Нос» и читается как отвращение; остальные зоны в покое', part('B3').length === 1 && part('B3').every(g => g.ok && g.others.length === 0), say(part('B3')));
+  check('B5 · брови: подняты, сведены, внутренние края вверх, одна выше другой — каждое видно в зоне «Брови» и в выражении', part('B5').length === 4 && part('B5').every(g => g.ok), say(part('B5')));
+  check('B6 · лоб: своя зона; поднят и нахмурен бровями — так и написано', part('B6').length === 2 && part('B6').every(g => g.ok && g.others.includes('brow')), say(part('B6')));
+  check('B1 · веки, щёки и челюсть: раскрыты, прищур, веки опущены; подняты, надуты; приоткрыта, подбородок поджат, в сторону', part('B1').length === 8 && part('B1').every(g => g.ok), say(part('B1')));
+  check('B4 · голова вместо ушей: наклон к плечу, поворот в сторону, опущена, поднята, ближе к экрану, дальше от экрана — в зоне «Голова»', part('B4').length === 6 && part('B4').every(g => g.ok), say(part('B4')));
+  const six = { 'радость': 0, 'удивление': 0, 'сосредоточенность': 0, 'скепсис': 0, 'отвращение': 0, 'скука': 0 }; for (const g of got) for (const t of g.tags) { const n = t.replace(/ \d+$/, ''); if (n in six) six[n]++; }
+  check('B7 · все шесть обещанных выражений показаны под своими именами: радость, удивление, сосредоточенность, скепсис, отвращение, скука', Object.values(six).every(n => n >= 1) && !got.some(g => g.tags.some(t => /сомнение|неприязнь/.test(t))), Object.entries(six).map(([k, n]) => `${k} ×${n}`).join(', '));
+  await mimic(page, { smile: 0.6, cheekRaise: 0.4 }); await run(page, 800); await shot(page, 'f1-panel-joy'); await mimic(page, { eyesClosed: 0.4, lidLow: 0.8, scale: 0.17 }); await run(page, 800); await shot(page, 'f2-panel-bored');
+  /* lids that only follow eyes looking down are not «heavy» */
+  await mimic(page, { eyesClosed: 0.4, lidLow: 0.52 }); await run(page, 800); z = await zonesNow(page);
+  check('B7 · глаза, опущенные к подписи, — не «веки опущены» и не скука', z.zones.eyes.text === 'спокойны' && !z.tags.some(t => /скука/.test(t)), z.zones.eyes.text + ' → ' + z.tags.join(', '));
+  await mimic(page); await run(page, 600);
+
+  /* the head: nods and shakes are counted during the showing and shown at the moment they happen */
+  const counts = () => page.evaluate(() => { const e = window.__argus.S.cur.exp; return { nods: e.nods, shakes: e.shakes, yawns: e.yawns }; });
+  const head = async ms => { const seen = new Set(); await run(page, ms, async () => { seen.add((await zonesNow(page)).zones.head.text); }); return [...seen]; };
+  await swing(page, 'pitch', 8, 1.6); let texts = await head(2400); await stopSwing(page); await run(page, 400); let n = await counts(); z = await zonesNow(page);
+  check('B4 · кивок: голова качнулась вверх-вниз — в зоне «Голова» написано «кивок», в выражениях счётчик', n.nods >= 1 && n.shakes === 0 && texts.some(t => /^кивок/.test(t)) && z.tags.some(t => /^кивок ×\d/.test(t)), `кивков ${n.nods}, покачиваний ${n.shakes}; голова: ${texts.join(' | ')} → ${z.tags.join(', ')}`);
+  await run(page, 1800); const n1 = await counts();
+  await swing(page, 'yaw', 10, 1.5); texts = await head(2400); await stopSwing(page); await run(page, 400); n = await counts(); z = await zonesNow(page);
+  check('B4 · покачивание: голова качнулась из стороны в сторону — «покачивание», счётчик; кивков не прибавилось', n.shakes >= 1 && n.nods === n1.nods && texts.some(t => /^покачивание/.test(t)) && z.tags.some(t => /^покачивание головой ×\d/.test(t)), `покачиваний ${n.shakes}; голова: ${texts.join(' | ')} → ${z.tags.join(', ')}`);
+  await run(page, 1800); const n2 = await counts();
+  await swing(page, 'yaw', 12, 1 / 6); texts = await head(6000); await stopSwing(page); await run(page, 400); n = await counts();
+  check('B4 · медленный поворот головы туда и обратно — это поворот, а не жест', n.shakes === n2.shakes && n.nods === n2.nods && texts.includes('повёрнута в сторону') && !texts.some(t => /кивок|покачивание/.test(t)), `голова: ${texts.join(' | ')}`);
+  /* a yawn: the jaw wide open for longer than a second */
+  await mimic(page, { jawOpen: 0.7 }); await run(page, 600); const gasp = await zonesNow(page); await run(page, 1200); const yawn = await zonesNow(page); n = await counts(); await mimic(page); await run(page, 600);
+  check('B7 · зевок: открытый рот сначала «рот приоткрыт», дольше секунды — зевок', gasp.tags.some(t => /^рот приоткрыт/.test(t)) && !gasp.tags.includes('зевок') && yawn.tags.includes('зевок') && !yawn.tags.some(t => /^рот приоткрыт/.test(t)) && n.yawns === 1 && yawn.zones.jaw.text === 'приоткрыта', `через 0,6 с: ${gasp.tags.join(', ')} · через 1,8 с: ${yawn.tags.join(', ')}`);
+
+  /* the number on the clip answers the face — at the same attention */
+  await showNow(page, catalog.topics.find(t => clipsOf(t) !== 'none' && !FACE_LIKES.includes(t.domain)).id, 'video'); await mimic(page); await run(page, 3000);
+  const num = async () => ({ fix: Number(await text(page, '#fix-score')), meter: Number(await page.locator('#meters [data-m="int"] b').innerText()), att: Number(await page.locator('#meters [data-m="att"] b').innerText()), heat: await page.evaluate(() => parseInt(document.getElementById('heat').style.width, 10)) });
+  const calm = await num(); await mimic(page, { smile: 0.6, cheekRaise: 0.4 }); await run(page, 4000); const glad = await num(); await mimic(page, { sneer: 0.6, upperLipUp: 0.5 }); await run(page, 9000); const sour = await num();
+  check('B8 · число «интерес» на ролике отвечает на лицо: спокойное — около 60, улыбка поднимает, отвращение роняет ниже спокойного; внимание всё время то же', calm.fix > 52 && calm.fix < 68 && glad.fix >= calm.fix + 8 && sour.fix <= calm.fix - 4 && [calm, glad, sour].every(x => x.att >= 95 && Math.abs(x.fix - x.meter) <= 4 && Math.abs(x.heat - x.fix) <= 2), `спокойное ${calm.fix} → улыбка ${glad.fix} → отвращение ${sour.fix}; внимание ${calm.att}/${glad.att}/${sour.att}`);
+  await page.click('#btn-next'); await run(page, 400); const j0 = await page.evaluate(() => window.__argus.ctx.journal[0]);
+  check('B7 · что делало лицо, сохранено по этому показу: каждый признак числом', j0.face && ['smile', 'surprise', 'focus', 'skeptic', 'disgust', 'bored', 'awe', 'sad', 'tension', 'nod', 'shake', 'tilt', 'yawn', 'lean'].every(k => typeof j0.face[k] === 'number') && j0.face.disgust > 0.3 && j0.face.smile > 0.1 && j0.face.bored < 0.05 && j0.neg > 0.3, JSON.stringify(j0.face));
+  check('без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
+
+  /* a viewer who answers with the face alone: watches every clip to the end with the eyes on it; what is liked is met with a smile,
+     the rest — with a wrinkled nose or with heavy lids, drawn back from the screen */
+  ({ ctx, page, problems } = await open(browser, srv, { query: '?sim=1', clock: true }));
+  await run(page, 6000, async () => (await state(page)).cold < 8); await page.click('#btn-cam'); await run(page, 4000, async () => (await state(page)).mode !== 'cold'); await keepCalm(page); await run(page, 7000, async () => (await state(page)).mode !== 'feed');
+  const faceViewer = () => page.evaluate(likes => {
+    const { S } = window.__argus, c = S.cur; if (!c) return; const r = document.getElementById('card').getBoundingClientRect(), it = c.item, n = [...it.id].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+    Object.assign(window.__argusSim, window.__calm, { present: true, gaze: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height * 0.4) / innerHeight } }, it.topic && likes.includes(it.topic.domain) ? { smile: 0.5, cheekRaise: 0.3, browUp: 0.25 } : n % 2 ? { sneer: 0.55, upperLipUp: 0.4 } : { eyesClosed: 0.4, lidLow: 0.8, scale: 0.18 });
+  }, FACE_LIKES);
+  const seen = []; let last = null;
+  await run(page, 1500000, async () => { await faceViewer(); const x = await state(page); if (x.cur && x.cur.id !== last) { last = x.cur.id; seen.push(x.cur); } return x.views < 70; });
+  const jr = await page.evaluate(() => window.__argus.ctx.journal), s = await state(page), mine = x => FACE_LIKES.includes((catalog.topic(x.topic) || {}).domain), m = a => a.reduce((x, y) => x + y.interest, 0) / Math.max(1, a.length);
+  check('B8 · время просмотра и внимание одни и те же: каждый показ досмотрен до конца, глаза на ролике', jr.length >= 70 && jr.every(x => x.end === 'max' && x.part >= 0.97 && x.attn >= 0.97), `${jr.length} показов; не досмотрено: ${jr.filter(x => x.end !== 'max').length}; внимание от ${Math.min(...jr.map(x => x.attn))}`);
+  const loved = jr.filter(mine), rest = jr.filter(x => !mine(x));
+  check('B8 · интерес считается по лицу: любимое (улыбка) — высоко, остальное (отвращение, скука) — ниже неподвижного лица', loved.length >= 15 && rest.length >= 15 && m(loved) > 0.75 && m(rest) < 0.45 && Math.max(...rest.map(x => x.interest)) < 0.55, `любимое ${Math.round(m(loved) * 100)} (${loved.length}), остальное ${Math.round(m(rest) * 100)} (${rest.length})`);
+  const lovedSeen = seen.filter(x => x.topic).map(x => FACE_LIKES.includes(x.domain)), share = a => a.filter(Boolean).length / Math.max(1, a.length), uni = catalog.topics.filter(t => FACE_LIKES.includes(t.domain)).length / catalog.topics.length;
+  /* (how fast the feed finds the favourites differs from run to run; what must hold: far above chance, and the end not below the whole) */
+  check('B8 · и в выборе следующего ролика лицо участвует: любимое показывается намного чаще, чем выпало бы случайно', share(lovedSeen.slice(-25)) >= 0.45 && share(lovedSeen.slice(-25)) > uni * 2 && share(lovedSeen) > uni * 1.7, `доля любимого: первые 15 — ${Math.round(share(lovedSeen.slice(0, 15)) * 100)}%, вся лента — ${Math.round(share(lovedSeen) * 100)}%, последние 25 — ${Math.round(share(lovedSeen.slice(-25)) * 100)}%, случайно было бы ${Math.round(uni * 100)}%`);
+  check('B8 · зритель, который только досматривает, ничему не «учит»: веса признаков остались начальными', s.lessons === 0 && JSON.stringify(await page.evaluate(() => window.__argus.ctx.scorer.w)) === JSON.stringify(PRIOR_W), 'уроков: ' + s.lessons);
+  await page.click('[data-tab="profile"]'); await tick(60); await page.locator('#face-block').scrollIntoViewIfNeeded(); await shot(page, 'f3-profile-face-only');
+  const names = catalog.topics.filter(t => FACE_LIKES.includes(t.domain)).map(t => t.ru), holds = await block(page, 'Что вас держит').locator('.bar span').allInnerTexts(), tagsD = await block(page, 'Что вас держит').locator('.tag').allInnerTexts();
+  check('B8 · профиль верный: «Что вас держит» — только любимые темы и области', holds.length >= 3 && holds.every(h => names.some(nm => h.startsWith(nm))) && tagsD.every(t => FACE_LIKES.map(domRu).some(d => t.startsWith(d))), holds.map(x => x.replace(/\s+/g, ' ')).join(', ') + ' · ' + tagsD.join(', '));
+  const fb = await text(page, '#face-block');
+  check('B8 · «Как отвечает ваше лицо»: уходов в начале не было — сравнения нет, названо, что лицо делало; веса начальные', /Сравнивать рано/.test(fb) && /сейчас \d+ и 0/.test(fb) && ['радость', 'отвращение', 'скука'].every(k => new RegExp(k + ' · \\d+').test(fb)) && /Пока ничего: веса начальные/.test(fb) && await page.locator('#face-table').count() === 0, fb.replace(/\s+/g, ' ').slice(300, 620));
+  const keys = block(page, 'Ключи и статистика'); await keys.locator('[data-facet="domain"]').click(); await tick(40); await block(page, 'Ключи и статистика').locator('[data-cols="face"]').click(); await tick(40);
+  const th = await page.locator('#keys-face thead th').allInnerTexts(), rows = (await page.locator('#keys-face tbody tr').allInnerTexts()).map(r => r.split('\t')), col = n => th.findIndex(t => t.toLowerCase() === n), lovedRows = rows.filter(r => FACE_LIKES.map(domRu).some(d => r[0].startsWith(d)) && Number(r[1]) >= 3), coldRows = rows.filter(r => !FACE_LIKES.map(domRu).some(d => r[0].startsWith(d))); // (the feed soon stops showing what is met with a sour face: most of these fields were shown once or twice)
+  check('B7 · признаки лица по ключам: в таблице ключей столбцы «Лицо и голова» — радость, удивление, сосредоточенность, скепсис, отвращение, скука и остальные', ['радость', 'удивление', 'сосредоточенность', 'скепсис', 'отвращение', 'скука', 'рот приоткрыт', 'огорчение', 'напряжение', 'кивок', 'покачивание головой', 'наклон головы', 'зевок', 'ближе к экрану'].every(n => col(n) >= 3) && th.length === 17 && lovedRows.length >= 2 && lovedRows.every(r => Number(r[col('радость')]) >= 30 && Number(r[col('отвращение')]) <= 8) && coldRows.length >= 5 && coldRows.every(r => Number(r[col('радость')]) <= 8 && Number(r[col('отвращение')]) + Number(r[col('скука')]) >= 20), th.slice(3).join(' | ') + ' · ' + lovedRows.slice(0, 2).map(r => r[0].split(' ')[0] + ': радость ' + r[col('радость')]).join(', ') + ' · ' + coldRows.slice(0, 2).map(r => r[0].split(' ')[0] + ': отвращение ' + r[col('отвращение')] + ', скука ' + r[col('скука')]).join(', ') + ` · столбцов ${th.length}, любимых областей ${lovedRows.length}, остальных ${coldRows.length}; не сошлось: ${[...lovedRows.filter(r => !(Number(r[col('радость')]) >= 30 && Number(r[col('отвращение')]) <= 8)), ...coldRows.filter(r => !(Number(r[col('радость')]) <= 8 && Number(r[col('отвращение')]) + Number(r[col('скука')]) >= 20))].map(r => r.join('/')).join(' ; ') || 'нет'}`);
+  await shot(page, 'f4-profile-keys-face');
+  await page.click('[data-tab="data"]'); await tick(60); const jt = page.locator('#view-data table').last(), jh = await jt.locator('thead th').allInnerTexts(), fc = jh.indexOf('Лицо и голова'.toUpperCase()) >= 0 ? jh.indexOf('Лицо и голова'.toUpperCase()) : jh.findIndex(t => /лицо и голова/i.test(t)), cells = (await jt.locator('tbody tr').allInnerTexts()).map(r => r.split('\t')[fc]);
+  check('B7 · признаки лица по показам: в журнале «Данных» у каждого показа — что делало лицо', fc >= 0 && cells.length >= 60 && cells.some(c => /^радость \d+/.test(c)) && cells.some(c => /отвращение \d+/.test(c)) && cells.some(c => /скука \d+/.test(c) && /дальше от экрана/.test(c)) && cells.every(c => c && c !== '—'), cells.slice(0, 5).join(' | '));
+  await shot(page, 'f5-data-journal');
+  check('без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
 }
 
 /* A2: the swipes — with a finger and with a mouse, the wheel, the keys, the buttons; the history back and forth; the tap. Real time. */
@@ -660,6 +792,10 @@ async function scenarioCamera(srv) {
   await page.waitForFunction(() => window.__argus.S.cur && window.__argus.S.cur.exp.attT > 2.5, null, { timeout: 40000 });
   const live = await page.evaluate(() => ({ att: window.__argus.S.cur.exp.attT, dur: window.__argus.S.cur.exp.dur, live: window.__argus.S.live, fps: document.querySelector('#agents li[data-a="eye"] span').textContent, meters: [...document.querySelectorAll('#meters .meter b')].map(b => b.textContent), chip: document.getElementById('chip-cam').textContent, cam: !document.getElementById('cam-box').hidden }));
   check('внимание и интерес считаются по живому лицу', live.att / live.dur > 0.9 && live.live > 0.3 && /^\d+$/.test(live.meters[0]) && /^\d+$/.test(live.meters[1]), `внимание ${Math.round(live.att / live.dur * 100)}%, интерес ${Math.round(live.live * 100)}; ${live.fps}`);
+  const MV = ['browInner', 'browOuter', 'browUp', 'browDown', 'browAsym', 'eyeWide', 'eyeSquint', 'eyesClosed', 'lidLow', 'cheekRaise', 'cheekPuff', 'sneer', 'smile', 'smileAsym', 'frown', 'lipPress', 'lipPucker', 'lipFunnel', 'lipStretch', 'upperLipUp', 'lowerLipDown', 'lipRoll', 'dimple', 'mouthSide', 'chinRaise', 'jawOpen', 'jawSide', 'jawForward'];
+  const smp2 = await page.evaluate(() => window.__argus.S.sample), cz = await zonesNow(page);
+  check('B1 · настоящая модель отдаёт все движения лица числами от 0 до 1 — брови, веки, щёки, нос, губы, подбородок, челюсть — и три угла головы', MV.every(k => typeof smp2[k] === 'number' && smp2[k] >= 0 && smp2[k] <= 1) && ['yaw', 'pitch', 'roll', 'scale'].every(k => typeof smp2[k] === 'number' && Number.isFinite(smp2[k])) && smp2.lidLow > 0.1 && smp2.lidLow < 0.9, MV.filter(k => smp2[k] >= 0.1).map(k => `${k} ${smp2[k].toFixed(2)}`).join(', ') + ` · наклон ${smp2.roll.toFixed(1)}°`);
+  check('B1 · на настоящей модели панель «Лицо по зонам» заполнена по всем восьми зонам, под ней — выражение и пояснения', Object.values(cz.zones).map(v => v.name).join() === 'Лоб,Брови,Глаза и веки,Щёки,Нос,Губы,Челюсть,Голова' && Object.values(cz.zones).every(v => v.text.length >= 5 && v.bar >= 0 && v.bar <= 100) && cz.tags.length >= 1 && cz.tags.every(t => t.length > 3) && /Уши не читаются/.test(await text(page, '#zones-note')) && /не чтение мыслей/.test(await text(page, '#faces-note')), Object.values(cz.zones).map(v => `${v.name}: ${v.text}`).join(' · ') + ' → ' + cz.tags.join(', '));
   check('окно камеры с пометкой «видео не покидает устройство», кнопка «Выключить камеру»', live.cam && /не покидает устройство/.test(await text(page, '#cam-note')) && /лицо в кадре/.test(live.chip) && /Выключить камеру/.test(await text(page, '#btn-cam-toggle'))); await shot(page, 'c2-feed');
   const stack = await page.evaluate(() => { const live = document.getElementById('live'), rows = [...live.children].filter(e => !e.hidden && getComputedStyle(e).display !== 'none' && getComputedStyle(e).position !== 'absolute').map(e => { const r = e.getBoundingClientRect(); return { id: e.id || e.className || e.tagName, t: r.top, b: r.bottom, h: r.height }; }); return { rows: rows.length, over: rows.filter((r, i) => i && r.t < rows[i - 1].b - 0.5).map(r => r.id), cam: rows[0] }; });
   check('панель показателей с окном камеры: строки идут одна под другой, окно камеры ничего не закрывает', stack.rows >= 8 && stack.over.length === 0 && stack.cam.id === 'cam-box' && stack.cam.h > 150, `строк ${stack.rows}, окно камеры ${Math.round(stack.cam.h)} px, наложений: ${stack.over.join(', ') || 'нет'}`);
@@ -766,6 +902,7 @@ try {
   if (want('nosignal')) await scenarioNoSignal(browser, srv);
   if (want('bias')) await scenarioGazeBias(browser, srv);
   if (want('nocam')) await scenarioNoCamera(browser, srv);
+  if (want('face')) await scenarioFace(browser, srv);
   if (want('swipe')) await scenarioSwipe(browser, srv);
   if (want('layout')) await scenarioLayout(browser, srv);
   if (want('site')) await scenarioSite(browser, srv);

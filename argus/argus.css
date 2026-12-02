@@ -145,10 +145,12 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .cam-note { font-size: 11.5px; color: var(--mute); margin-top: -4px; }
 .meters, .zones { display: grid; gap: 7px; }
 .meter, .zone { display: grid; grid-template-columns: 96px minmax(0, 1fr) 30px; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mute); }
-.zone { grid-template-columns: 96px minmax(0, 1fr); }
-.zone .what { color: var(--fg); display: flex; align-items: center; gap: 8px; min-width: 0; }
+.zone { grid-template-columns: 86px minmax(0, 1fr); }
+.zone .what { display: flex; align-items: center; gap: 8px; min-width: 0; } /* a zone at rest is written dim, a zone that moves — bright */
+.zone.on .what { color: var(--fg); }
 .zone .what span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zone .track { flex: 0 0 64px; }
+.zone .track { flex: 0 0 44px; }
+.live .fine { margin-top: -4px; font-size: 11.5px; }
 .meter .track, .zone .track { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
 .meter .track i, .zone .track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s linear; }
 .meter.gold .track i { background: var(--gold); } .meter.bad .track i { background: var(--bad); }
@@ -199,6 +201,15 @@ th { color: var(--mute); font-weight: 500; font-size: 11.5px; letter-spacing: .0
 td.r, th.r { text-align: right; padding-right: 14px; }
 td.t { white-space: normal; min-width: 150px; max-width: 320px; }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters .sub { margin: 0; align-self: center; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 28px; align-items: start; }
+.duo > div { display: grid; gap: 10px; min-width: 0; }
+.say { font-size: 13.5px; }
+td.f { min-width: 170px; color: #cfd8e1; }
+/* a small table that has to fit a phone without a sideways scroll: names may wrap, numbers stay whole */
+table.tight th, table.tight td { white-space: normal; padding-right: 8px; }
+table.tight .r { white-space: nowrap; padding-right: 10px; }
+table.tight th { position: static; }
 .note { font-size: 12.5px; color: var(--mute); border-left: 2px solid var(--line); padding-left: 10px; max-width: 80ch; }
 .note.warn { border-color: var(--gold); }
 .big-num { font-size: 30px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -268,7 +279,7 @@ td.t { white-space: normal; min-width: 150px; max-width: 320px; }
   /* the camera picture is small here, its note stands beside it; everything else takes the whole width */
   .live.with-cam { grid-template-columns: 110px minmax(0, 1fr); }
   .live.with-cam .cam-note { align-self: center; margin: 0; }
-  .meters, .live h3, .zones, #faces, .agents, .think { grid-column: 1 / -1; }
+  .meters, .live h3, .zones, #faces, .live .fine, .agents, .think { grid-column: 1 / -1; }
   .kv.stack { grid-template-columns: minmax(0, 1fr); gap: 1px 0; } .kv.stack dd { text-align: left; margin-bottom: 7px; }
 }
 /* on a phone a tap on the clip pauses it and a tap resumes, as in any feed of clips: the button in the bar would only crowd it

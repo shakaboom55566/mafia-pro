@@ -29,9 +29,10 @@ export function rng(seed = Date.now()) {
 }
 
 /* ───────── the viewer's own neutral face: every expression is measured against it ───────── */
-/* movements of the face read by sense.js, each 0..1: forehead and brows, lids, cheeks, nose, lips, jaw */
-export const MOVES = ['smile', 'browUp', 'browInner', 'browOuter', 'browDown', 'browAsym', 'eyeWide', 'eyeSquint', 'cheekRaise', 'cheekPuff', 'sneer', 'frown', 'smileAsym', 'lipPress', 'lipPucker', 'lipFunnel', 'lipStretch', 'upperLipUp', 'lowerLipDown', 'lipRoll', 'dimple', 'jawOpen', 'jawSide', 'tongue'];
-const EXPR = [...MOVES, 'scale', 'yaw', 'pitch', 'roll'], POSE = new Set(['scale', 'yaw', 'pitch', 'roll']);
+/* movements of the face read by sense.js, each 0..1: brows (and the forehead they move), lids, cheeks, nose, lips, chin, jaw.
+   The ears are not here: they take no part in expressions and the camera gives no number for them — the head's own moves stand in */
+export const MOVES = ['smile', 'browUp', 'browInner', 'browOuter', 'browDown', 'browAsym', 'eyeWide', 'eyeSquint', 'eyesClosed', 'cheekRaise', 'cheekPuff', 'sneer', 'frown', 'smileAsym', 'lipPress', 'lipPucker', 'lipFunnel', 'lipStretch', 'upperLipUp', 'lowerLipDown', 'lipRoll', 'dimple', 'mouthSide', 'chinRaise', 'jawOpen', 'jawSide', 'jawForward'];
+const EXPR = [...MOVES, 'lidLow', 'scale', 'yaw', 'pitch', 'roll'], POSE = new Set(['scale', 'yaw', 'pitch', 'roll']);
 export class Baseline {
   constructor(saved) { this.n = 0; this.m = {}; this.blinkPerMin = 0; this._bt = 0; this._bn = 0; this._closed = false; for (const k of EXPR) this.m[k] = 0; if (saved) Object.assign(this, saved); }
   /* the first seconds (calibration) set the neutral level. Afterwards posture (head angle, distance) is followed over minutes;
@@ -58,44 +59,72 @@ export class Baseline {
    An expression is a pattern of movements (after the Facial Action Coding System), each 0..1 above the person's own neutral face.
    It is a sign of a reaction, not a reading of thoughts: how much each sign means for THIS person is learned (Scorer.tune).
    What is deliberately not here: «character by the shape of the face» — that does not work and is not attempted. */
-export const FACE_RU = { smile: 'радость', surprise: 'удивление', focus: 'сосредоточенность', awe: 'рот приоткрыт', doubt: 'сомнение', disgust: 'неприязнь', sad: 'огорчение', tension: 'напряжение', nod: 'кивок', shake: 'покачивание головой', yawn: 'зевок', lean: 'приближение' };
+export const FACE_RU = { smile: 'радость', surprise: 'удивление', focus: 'сосредоточенность', skeptic: 'скепсис', disgust: 'отвращение', bored: 'скука', awe: 'рот приоткрыт', sad: 'огорчение', tension: 'напряжение',
+  nod: 'кивок', shake: 'покачивание головой', tilt: 'наклон головы', yawn: 'зевок', lean: 'ближе к экрану', blink: 'редкое моргание' };
+/* The head against its usual position: tilt to the shoulder, turn aside, chin down (+) or up (−), closer to the screen or further from it.
+   Each starts past a dead zone — a head is never quite still (3° of tilt, 4° of turn), and the distance, told by the width of the face
+   between the eyes, moves by a few percent with a squint (4%). */
+export function pose(s, base) {
+  const m = base.m, k = m.scale > 0 ? s.scale / m.scale - 1 : 0, off = (a, b, dead, full) => clamp((Math.abs((a || 0) - (b || 0)) - dead) / (full - dead));
+  return { tilt: off(s.roll, m.roll, 3, 18), turn: off(s.yaw, m.yaw, 4, 30), drop: off(s.pitch, m.pitch, 4, 25) * Math.sign((s.pitch || 0) - (m.pitch || 0)), near: clamp((k - 0.04) * 7), far: clamp((-k - 0.04) * 7) };
+}
+/* Heavy lids, 0..1. Two readings have to agree: the model says the eyes are more shut than this person's usual (but not shut — that is
+   a blink), AND on the picture the upper lid has really come down over the iris (lidLow). Eyes that merely look down — at the caption,
+   say — take the lid with them: the first reading rises, the second does not, and that is not counted. */
+function heavy(s, base) {
+  if (s.eyesClosed > 0.55 || typeof s.lidLow !== 'number') return 0;
+  const b = base.m.lidLow || 0, shut = clamp(((s.eyesClosed || 0) - (base.m.eyesClosed || 0) - 0.08) / 0.3), over = b < 1 ? clamp(((s.lidLow - b) / (1 - b) - 0.2) / 0.4) : 0;
+  return Math.min(shut, over);
+}
 export function expressions(s, base) {
-  const r = (k, gain = 0.5) => base.rel(s, k, gain);
-  const smile = r('smile', 0.55), cheek = r('cheekRaise'), browUp = Math.max(r('browUp'), r('browInner'), r('browOuter')), browDown = r('browDown'), wide = r('eyeWide', 0.45), squint = r('eyeSquint'), jaw = r('jawOpen'),
-    nose = r('sneer', 0.45), upLip = r('upperLipUp'), frown = r('frown', 0.45), press = r('lipPress'), roll = r('lipRoll'), asym = Math.max(r('smileAsym', 0.35), r('browAsym', 0.35)), round = Math.max(r('lipFunnel'), r('lipPucker')),
-    tilt = clamp(Math.abs((s.roll || 0) - (base.m.roll || 0)) / 18);
-  return {
-    smile: clamp(smile * (0.65 + 0.35 * Math.min(1, cheek * 2))),          // a smile that reaches the cheeks counts in full, a smile of the lips alone — two thirds
+  const r = (k, gain = 0.5) => base.rel(s, k, gain), p = pose(s, base);
+  const lips = r('smile', 0.55), cheek = Math.max(r('cheekRaise'), r('eyeSquint')), browUp = Math.max(r('browUp'), r('browInner'), r('browOuter')), browDown = r('browDown'), wide = r('eyeWide', 0.45), squint = r('eyeSquint'), jaw = r('jawOpen'),
+    nose = r('sneer', 0.45), upLip = r('upperLipUp'), frown = r('frown', 0.45), press = r('lipPress'), roll = r('lipRoll'), chin = r('chinRaise'), round = Math.max(r('lipFunnel'), r('lipPucker')),
+    asym = Math.max(r('smileAsym', 0.35), r('browAsym', 0.35), r('mouthSide', 0.35));
+  const lid = heavy(s, base) * (1 - wide);
+  const e = {
+    smile: clamp(lips * (0.65 + 0.35 * Math.min(1, cheek * 2))),            // a smile that reaches the cheeks and the eyes counts in full, a smile of the lips alone — two thirds
     surprise: clamp(0.55 * browUp + 0.3 * wide + 0.15 * jaw),              // brows up, eyes wide, jaw drops
-    focus: clamp((0.7 * squint + 0.3 * browDown) * (1 - Math.max(nose, frown, smile))), // lids tighten, brows draw slightly — and nothing else
+    focus: clamp((0.7 * squint + 0.3 * browDown) * (1 - Math.max(nose, frown, lips))), // lids tighten, brows draw slightly — and nothing else
     awe: clamp((0.6 * jaw + 0.4 * round) * (1 - squint)),                  // lips part or round («о-о»), eyes stay open
-    doubt: clamp(0.5 * asym + 0.25 * tilt + 0.25 * press),                 // one brow or one corner of the mouth, head to the side, lips pressed
-    disgust: clamp(0.6 * nose + 0.4 * upLip),                              // nose wrinkles, upper lip rises
+    skeptic: clamp((0.6 * asym + 0.25 * chin + 0.15 * press) * (1 + 0.3 * p.tilt)), // one brow, one corner of the mouth or the mouth pulled aside; the chin pushed up, lips pressed; a head tilted aside adds to it
+    disgust: clamp((0.6 * nose + 0.4 * upLip) * (1 - lips)),               // the nose wrinkles, the upper lip rises (in a broad smile they do too — that is laughter)
     sad: clamp(0.65 * frown + 0.35 * Math.min(r('browInner'), frown * 2)), // corners of the mouth down, inner brows up
     tension: clamp(0.5 * press + 0.3 * roll + 0.2 * browDown),             // lips pressed or sucked in, brows drawn
-    tilt,
   };
+  /* boredom has no movement of its own — it is a face that has gone slack: no other expression on it, while the lids hang heavy
+     or the head has drawn back from the screen. (What else belongs to it is counted over the whole showing: Exposure.features) */
+  e.bored = clamp((1 - Math.max(e.smile, e.surprise, e.focus, e.awe, e.skeptic, e.disgust, e.sad, e.tension)) * (0.65 * lid + 0.35 * p.far));
+  e.tilt = p.tilt;
+  return e;
 }
-/* the zones of the face for the screen: what each of them is doing right now */
-export function zones(s, base) {
-  const r = (k, gain = 0.5) => base.rel(s, k, gain), top = list => list.sort((a, b) => b[1] - a[1])[0], word = ([w, v], idle) => (v >= 0.15 ? w : idle);
-  const z = (id, ru, list, idle) => { const t = top(list); return { id, ru, v: t[1], text: word(t, idle) }; };
-  const lean = base.m.scale > 0 ? clamp((s.scale / base.m.scale - 1) * 6) : 0, turn = clamp(Math.max(Math.abs(s.yaw - base.m.yaw) / 30, Math.abs(s.pitch - base.m.pitch) / 25));
+/* The zones of the face for the screen: what each of them is doing right now — its strongest movements, the bar shows the strongest.
+   gesture: 'nod' | 'shake' while the head has just made one */
+export function zones(s, base, gesture = null) {
+  const r = (k, gain = 0.5) => base.rel(s, k, gain), p = pose(s, base);
+  /* text: the strongest movement, and the second one when the two make a short line (the panel is narrow); on: all of them */
+  const z = (id, ru, list, idle) => { const on = list.filter(x => x[1] >= 0.15).sort((a, b) => b[1] - a[1]).map(x => x[0]), two = on.slice(0, 2).join(', '); return { id, ru, v: Math.max(0, ...list.map(x => x[1])), text: !on.length ? idle : two.length <= 22 ? two : on[0], on }; };
+  const up = r('browUp'), outer = r('browOuter'), inner = r('browInner'), down = r('browDown'), house = inner >= 0.15 && inner > 2 * outer + 0.1; // only the inner ends rise («домиком»), the outer ones stay
   return [
-    z('brow', 'Лоб и брови', [['подняты', Math.max(r('browUp'), r('browInner'), r('browOuter'))], ['сведены', r('browDown')], ['одна бровь', r('browAsym', 0.35)]], 'спокойны'),
-    z('eyes', 'Глаза и веки', [['раскрыты', r('eyeWide', 0.45)], ['прищур', r('eyeSquint')], ['закрыты', s.eyesClosed > 0.55 ? 1 : 0]], 'спокойны'),
+    /* the forehead has no number of its own: the brows lift it (creases across) and draw it together (a fold over the nose) */
+    z('forehead', 'Лоб', [['поднят бровями', Math.max(up, inner)], ['нахмурен бровями', down]], 'спокоен'),
+    z('brow', 'Брови', [['подняты', house ? outer : Math.max(up, outer)], ['внутренние края вверх', house ? inner : 0], ['сведены', down], ['одна выше другой', r('browAsym', 0.35)]], 'спокойны'),
+    z('eyes', 'Глаза и веки', [['раскрыты', r('eyeWide', 0.45)], ['прищур', r('eyeSquint')], ['веки опущены', heavy(s, base)], ['закрыты', s.eyesClosed > 0.55 ? 1 : 0]], 'спокойны'),
     z('cheek', 'Щёки', [['подняты', r('cheekRaise')], ['надуты', r('cheekPuff')]], 'спокойны'),
     z('nose', 'Нос', [['сморщен', r('sneer', 0.45)]], 'спокоен'),
-    z('lips', 'Губы', [['улыбка', r('smile', 0.55)], ['уголки вниз', r('frown', 0.45)], ['сжаты', Math.max(r('lipPress'), r('lipRoll'))], ['трубочкой', Math.max(r('lipPucker'), r('lipFunnel'))], ['усмешка', r('smileAsym', 0.35)], ['верхняя поднята', r('upperLipUp')]], 'спокойны'),
-    z('jaw', 'Челюсть', [['приоткрыта', r('jawOpen')], ['в сторону', r('jawSide')]], 'сомкнута'),
-    z('head', 'Голова', [['наклон', clamp(Math.abs((s.roll || 0) - (base.m.roll || 0)) / 18)], ['ближе к экрану', lean], ['повёрнута', turn]], 'прямо'),
+    z('lips', 'Губы', [['улыбка', r('smile', 0.55)], ['уголки вниз', r('frown', 0.45)], ['сжаты', Math.max(r('lipPress'), r('lipRoll'))], ['трубочкой', Math.max(r('lipPucker'), r('lipFunnel'))], ['усмешка', r('smileAsym', 0.35)], ['в сторону', r('mouthSide', 0.35)],
+      ['верхняя поднята', r('upperLipUp')], ['нижняя опущена', r('lowerLipDown')], ['растянуты', r('lipStretch')], ['уголки поджаты', r('dimple')]], 'спокойны'),
+    z('jaw', 'Челюсть', [['приоткрыта', r('jawOpen')], ['в сторону', r('jawSide')], ['выдвинута', r('jawForward')], ['подбородок поджат', r('chinRaise')]], 'сомкнута'),
+    z('head', 'Голова', [[gesture === 'nod' ? 'кивок' : 'покачивание', gesture ? 1 : 0], ['наклон к плечу', p.tilt], ['повёрнута в сторону', p.turn], [p.drop > 0 ? 'опущена' : 'поднята', Math.abs(p.drop)], ['ближе к экрану', p.near], ['дальше от экрана', p.far]], 'прямо'),
   ];
 }
-/* a nod or a shake of the head: the angle swings back and forth at least three times within two seconds */
+/* A nod or a shake of the head: the angle swings back and forth at least three times within two seconds, by four degrees or more
+   (five for a shake). The angle is smoothed first: the reading of a still head trembles by a degree or so, and that must not nod. */
 export class Gestures {
   constructor() { this.a = { nod: this._axis(), shake: this._axis() }; this.quiet = 0; }
-  _axis() { return { ext: null, dir: 0, turns: [] }; }
-  _feed(ax, v, t, thr) {
+  _axis() { return { v: null, ext: null, dir: 0, turns: [] }; }
+  _feed(ax, raw, t, thr) {
+    const v = ax.v = ax.v == null ? raw : ax.v + (raw - ax.v) * 0.6;
     if (ax.ext == null) { ax.ext = v; return 0; }
     const d = v - ax.ext;
     if (ax.dir === 0) { if (Math.abs(d) >= thr) { ax.dir = Math.sign(d); ax.ext = v; } return 0; }
@@ -121,7 +150,8 @@ export const attending = (s, base, onCard = null) => !!(s && s.present && base.f
 export class Exposure {
   /* camera: samples will come; cap: the longest this material stays on the screen, seconds */
   constructor({ camera = true, cap = 10 } = {}) {
-    Object.assign(this, { camera, cap, dur: 0, presentT: 0, attT: 0, x: { smile: 0, surprise: 0, focus: 0, awe: 0, doubt: 0, disgust: 0, sad: 0, tension: 0, tilt: 0 }, lean: 0, peakSmile: 0, nods: 0, shakes: 0, yawns: 0, _yawn: 0, _yawned: false, _g: new Gestures(),
+    Object.assign(this, { camera, cap, dur: 0, presentT: 0, attT: 0, x: { smile: 0, surprise: 0, focus: 0, awe: 0, skeptic: 0, disgust: 0, sad: 0, tension: 0, bored: 0, tilt: 0 }, lean: 0, peakSmile: 0, nods: 0, shakes: 0, yawns: 0, slow: 0, gesture: null, gestureAt: -9,
+      _yawn: 0, _yawned: false, _held: 0, _slow: false, _g: new Gestures(),
       awayCount: 0, firstAwayAt: null, _awayRun: 0, _wasAtt: false, _counted: false, blinks: 0, _closed: false, closedRun: 0, expanded: false, skipped: false, hoverT: 0, idleT: 0, endedBy: null });
   }
   /* s: sample or null (no camera); onCard: true / false / null — where the gaze is, when it is known; hover: the pointer is on the material */
@@ -132,13 +162,18 @@ export class Exposure {
     if (s && s.present) {
       this.presentT += dt;
       const closed = s.eyesClosed > 0.55; if (closed && !this._closed) this.blinks++; this._closed = closed; this.closedRun = closed ? this.closedRun + dt : 0;
+      /* a slow blink: the lids stay shut for close to half a second — a usual blink takes a fifth of one */
+      if (closed && this.closedRun >= 0.4 && !this._slow) { this._slow = true; this.slow++; } if (!closed) this._slow = false;
       att = attending(s, base, onCard) && this.closedRun < 0.8;
       /* a yawn: the jaw wide open for more than a second (a word or a gasp is shorter) — counted whether or not the eyes stay on the screen */
-      this._yawn = base.rel(s, 'jawOpen', 0.5) > 0.6 ? this._yawn + dt : 0; if (this._yawn >= 1.2 && !this._yawned) { this._yawned = true; this.yawns++; } if (this._yawn === 0) this._yawned = false;
-      const g = this._g.add(s.yaw, s.pitch, this.presentT); if (g === 'nod') this.nods++; else if (g === 'shake') this.shakes++;
+      this._yawn = base.rel(s, 'jawOpen', 0.5) > 0.6 ? this._yawn + dt : 0; if (this._yawn >= 1.2 && !this._yawned) { this._yawned = true; this.yawns++; }
+      if (this._yawn === 0) { if (!this._yawned) this.x.awe += this._held; this._held = 0; this._yawned = false; }
+      const g = this._g.add(s.yaw, s.pitch, this.presentT); if (g === 'nod') this.nods++; else if (g === 'shake') this.shakes++; if (g) { this.gesture = g; this.gestureAt = this.presentT; }
       if (att) {
         this.attT += dt;
-        const e = expressions(s, base); for (const k of Object.keys(this.x)) this.x[k] += e[k] * dt; this.peakSmile = Math.max(this.peakSmile, e.smile);
+        const e = expressions(s, base); this.peakSmile = Math.max(this.peakSmile, e.smile);
+        if (this._yawn > 0) { this._held += e.awe * dt; e.awe = 0; } // a mouth wide open may yet prove a yawn: its «рот приоткрыт» waits until the jaw shuts, and a yawn's is dropped
+        for (const k of Object.keys(this.x)) this.x[k] += e[k] * dt;
         if (base.m.scale > 0) this.lean += (s.scale / base.m.scale - 1) * dt;
       }
     }
@@ -150,6 +185,8 @@ export class Exposure {
     return att;
   }
   awayRun() { return this._awayRun; }
+  /* the nod or shake the head has just made (for a second and a half after it), for the screen */
+  gestureNow() { return this.gesture && this.presentT - this.gestureAt < 1.5 ? this.gesture : null; }
   /* The showing ended while the viewer was not looking: the last unattended seconds are not part of it.
      How it ended is told by how much of the material was watched, not by a penalty for the exit itself. */
   trim() {
@@ -165,9 +202,11 @@ export class Exposure {
       attn: cam ? clamp(this.attT / d) : null,
       /* how much of the material was watched: −1 = left at once, +0.3 = to the end. Time alone never makes a material «loved» */
       dwell: part * 1.3 - 1,
-      smile: m('smile'), surprise: m('surprise'), focus: m('focus'), awe: m('awe'), doubt: m('doubt'), disgust: m('disgust'), sad: m('sad'), tension: m('tension'),
+      smile: m('smile'), surprise: m('surprise'), focus: m('focus'), awe: cam ? clamp((this.x.awe + (this._yawned ? 0 : this._held)) / a) : null, skeptic: m('skeptic'), disgust: m('disgust'), sad: m('sad'), tension: m('tension'),
+      /* boredom over the showing: how much of it the face was slack (heavy lids, drawn back), plus slow blinks — a quarter for one in ten seconds, up to a half */
+      bored: cam ? clamp(this.x.bored / a + Math.min(0.5, 0.25 * this.slow / Math.max(1, d / 10))) : null,
       lean: cam ? clamp(this.lean / a * 6, -1, 1) : null,
-      nod: per10(this.nods), shake: per10(this.shakes), yawn: cam ? clamp(this.yawns) : null,
+      nod: per10(this.nods), shake: per10(this.shakes), tilt: m('tilt'), yawn: cam ? clamp(this.yawns) : null,
       /* looked away and came back: distraction during the viewing (the final exit is not counted here) */
       away: cam ? clamp((this.awayCount - (this._counted && this._awayRun > 0 ? 1 : 0)) / (d / 8)) : null,
       /* buttons count only without a camera — with it the score is made of face and gaze alone */
@@ -179,23 +218,24 @@ export class Exposure {
       part,
     };
     /* one number for «the face did not like it» — for the tables; the model itself weighs each sign separately */
-    f.neg = cam ? Math.max(f.disgust, f.sad, 0.7 * f.tension, 0.7 * f.doubt) : null;
+    f.neg = cam ? Math.max(f.disgust, f.sad, 0.7 * f.tension, 0.7 * f.skeptic, 0.7 * f.bored) : null;
     return f;
   }
 }
 
 /* ───────── interest: one number 0..1 from the features ───────── */
-export const FEATS = ['attn', 'dwell', 'smile', 'surprise', 'focus', 'awe', 'doubt', 'disgust', 'sad', 'tension', 'lean', 'nod', 'shake', 'yawn', 'away', 'blink'];
+export const FEATS = ['attn', 'dwell', 'smile', 'surprise', 'focus', 'awe', 'skeptic', 'disgust', 'sad', 'tension', 'bored', 'lean', 'nod', 'shake', 'tilt', 'yawn', 'away', 'blink'];
 /* the signs of the face and head: their weights are the ones learned for each person */
-export const FACE = ['smile', 'surprise', 'focus', 'awe', 'doubt', 'disgust', 'sad', 'tension', 'lean', 'nod', 'shake', 'yawn', 'blink'];
-/* A still face that watched to the end gives about 60; leaving in the first fifth about 15; a real smile to the end about 80. */
-export const PRIOR_W = { bias: -2.6, attn: 2.4, dwell: 2.0, smile: 1.7, surprise: 0.8, focus: 0.5, awe: 0.5, doubt: -0.6, disgust: -1.5, sad: -0.9, tension: -0.5, lean: 0.8, nod: 0.6, shake: -0.7, yawn: -1.2, away: -1.2, blink: 0.3 };
+export const FACE = ['smile', 'surprise', 'focus', 'awe', 'skeptic', 'disgust', 'sad', 'tension', 'bored', 'lean', 'nod', 'shake', 'tilt', 'yawn', 'blink'];
+/* A still face that watched to the end gives about 60; leaving in the first fifth about 15; a real smile to the end about 80.
+   A head tilted to the shoulder starts at zero: by itself it says nothing — it gets a weight only if, for this person, it goes with staying or with leaving. */
+export const PRIOR_W = { bias: -2.6, attn: 2.4, dwell: 2.0, smile: 1.7, surprise: 0.8, focus: 0.5, awe: 0.5, skeptic: -0.6, disgust: -1.5, sad: -0.9, tension: -0.5, bored: -1.0, lean: 0.8, nod: 0.6, shake: -0.7, tilt: 0, yawn: -1.2, away: -1.2, blink: 0.3 };
 /* without a camera only the time and the actions exist — they carry the whole answer */
 export const NOCAM_W = { bias: 0, dwell: 2.2, action: 1.7 };
 const DONE = 0.3; // the value of «dwell» for a material watched to the end
 
 export class Scorer {
-  constructor(saved) { this.w = { ...PRIOR_W }; this.labels = 0; this.hits = 0; this.lessons = 0; if (saved) { for (const k of Object.keys(PRIOR_W)) if (typeof (saved.w || {})[k] === 'number') this.w[k] = saved.w[k]; this.labels = saved.labels || 0; this.hits = saved.hits || 0; this.lessons = saved.lessons || 0; } }
+  constructor(saved) { this.w = { ...PRIOR_W }; this.labels = 0; this.hits = 0; this.lessons = 0; this._stay = this._left = null; if (saved) { for (const k of Object.keys(PRIOR_W)) if (typeof (saved.w || {})[k] === 'number') this.w[k] = saved.w[k]; this.labels = saved.labels || 0; this.hits = saved.hits || 0; this.lessons = saved.lessons || 0; } }
   z(f) { if (f.attn == null) return NOCAM_W.bias + NOCAM_W.dwell * f.dwell + NOCAM_W.action * (f.action || 0); let z = this.w.bias; for (const k of FEATS) if (f[k] != null) z += this.w[k] * f[k]; return z; }
   interest(f) { return sigmoid(this.z(f)); }
   /* while a material is still on the screen: what the interest will be if the viewer goes on like this to the end.
@@ -208,10 +248,14 @@ export class Scorer {
     this._step({ ...f, dwell: DONE }, liked ? 1 : 0, lr, FEATS, true);
   }
   /* Learning the person's own habits without buttons: what the face did before the viewer stayed to the end or left early.
-     Only the weights of the facial signs move — which of them, for this person, go with staying. */
+     Only the weights of the facial signs move — which of them, for this person, go with staying.
+     A lesson needs both sides: someone who watches everything to the end (or leaves everything) shows no difference to learn from,
+     and one-sided lessons would only push every sign the same way. So a «stayed» waits for a «left», and the two are taken together. */
   tune(f, stayed, lr = 0.06) {
     if (f.attn == null) return;
-    this.lessons++; this._step({ ...f, dwell: 0, attn: 1, away: 0 }, stayed ? 1 : 0, lr, FACE, false);
+    const x = { ...f, dwell: 0, attn: 1, away: 0 }, mine = stayed ? '_stay' : '_left', theirs = stayed ? '_left' : '_stay', other = this[theirs];
+    if (!other) { this[mine] = x; return; }
+    this[theirs] = null; this.lessons += 2; this._step(other, stayed ? 0 : 1, lr, FACE, false); this._step(x, stayed ? 1 : 0, lr, FACE, false);
   }
   _step(f, y, lr, keys, bias) {
     const g = y - sigmoid(this.z(f));
@@ -226,7 +270,7 @@ export class Scorer {
    key = "<facet>:<value>": topic:coffee, domain:food, format:video, who:masters, mood:calm, hue:blue, tone:dark, sat:vivid, temp:warm, style:neon */
 const blank = () => ({ n: 0, w: 0, s: 0, q: 0, cw: 0, attn: 0, smile: 0, neg: 0, away: 0, x: {}, cut: 0, cold: 0, coldS: 0, how: null, last: 0 });
 /* the other signs of the face kept per key (smile and «neg» have their own columns) */
-export const XF = ['surprise', 'focus', 'awe', 'doubt', 'disgust', 'sad', 'tension', 'nod', 'shake', 'yawn', 'lean'];
+export const XF = ['surprise', 'focus', 'skeptic', 'disgust', 'bored', 'awe', 'sad', 'tension', 'nod', 'shake', 'tilt', 'yawn', 'lean'];
 const OWN = new Set(['hue', 'tone', 'sat', 'temp', 'style']);
 export class Profile {
   constructor(saved) { this.keys = {}; this.total = 0; this.wsum = 0; this.ssum = 0; this.qsum = 0; if (saved) { this.keys = saved.keys || {}; for (const k of Object.values(this.keys)) for (const [f, v] of Object.entries(blank())) if (k[f] === undefined) k[f] = v; this.total = saved.total || 0; this.wsum = saved.wsum || 0; this.ssum = saved.ssum || 0; this.qsum = saved.qsum || 0; } }
@@ -534,12 +578,17 @@ export function brief(p, habits, cat) {
 
 /* How this person's face answers: what it does on the showings watched to the end, and on the ones left early.
    The split is by behaviour (stayed / left), not by the interest number — that number is itself made of the face.
-   journal: [{part, attn, face: {smile, surprise, …}}]. Returns the signs ordered by how much they differ, or ready: false. */
+   journal: [{part, attn, face: {smile, surprise, …}}]. Returns the signs (all: over every showing with a camera) ordered by how much
+   they differ between the two; ready: false while either group is smaller than five — then there is nothing to compare. */
 export function facePortrait(journal) {
   const cam = journal.filter(j => j.attn != null && j.face), stay = cam.filter(j => j.part >= 0.9), left = cam.filter(j => j.part < 0.4), keys = ['smile', ...XF];
   const avg = (a, k) => (a.length ? a.reduce((x, j) => x + (j.face[k] || 0), 0) / a.length : 0);
-  const rows = keys.map(k => ({ key: k, ru: FACE_RU[k] || k, stay: avg(stay, k), left: avg(left, k) })).map(r => ({ ...r, diff: r.stay - r.left })).filter(r => Math.max(r.stay, r.left) >= 0.03).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
-  return { ready: stay.length >= 5 && left.length >= 5, stayed: stay.length, left: left.length, rows };
+  const rows = keys.map(k => ({ key: k, ru: FACE_RU[k] || k, all: avg(cam, k), stay: avg(stay, k), left: avg(left, k) })).map(r => ({ ...r, diff: r.stay - r.left })).filter(r => Math.max(Math.abs(r.all), Math.abs(r.stay), Math.abs(r.left)) >= 0.03).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff) || Math.abs(b.all) - Math.abs(a.all));
+  return { ready: stay.length >= 5 && left.length >= 5, seen: cam.length, stayed: stay.length, left: left.length, rows };
+}
+/* Which signs came to weigh more or less for this person than they do to begin with (Scorer.tune, Scorer.learn). */
+export function tuned(scorer) {
+  return FACE.map(k => ({ key: k, ru: FACE_RU[k] || k, prior: PRIOR_W[k], w: scorer.w[k], diff: scorer.w[k] - PRIOR_W[k] })).filter(r => Math.abs(r.diff) >= 0.05).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
 }
 
 /* buying interest: not «it is interesting», but what the viewer did when a product was put in front of them.

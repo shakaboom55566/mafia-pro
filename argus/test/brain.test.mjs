@@ -14,7 +14,9 @@ import crypto from 'node:crypto';
 const here = path.dirname(fileURLToPath(import.meta.url)), fx = n => JSON.parse(fs.readFileSync(path.join(here, 'fixtures', n), 'utf8'));
 B.setFieldOf(fieldOfTopic);
 let n = 0; const test = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
-const face = (o = {}) => ({ present: true, yaw: 0, pitch: 0, smile: 0.05, browUp: 0.05, browDown: 0.03, eyeWide: 0.05, frown: 0.02, sneer: 0.02, eyesClosed: 0.05, scale: 0.2, lookMax: 0, ...o });
+/* a calm face: every movement the camera gives, at the low level a real calm face has */
+const CALM = Object.fromEntries(B.MOVES.map(k => [k, 0.03]));
+const face = (o = {}) => ({ present: true, yaw: 0, pitch: 0, roll: 0, ...CALM, smile: 0.05, browUp: 0.05, eyeWide: 0.05, frown: 0.02, sneer: 0.02, eyesClosed: 0.05, lidLow: 0.5, scale: 0.2, lookMax: 0, ...o });
 const base = () => { const b = new B.Baseline(); for (let i = 0; i < 40; i++) b.add(face(), 0.1); return b; };
 /* one showing, the way the page does it: seconds of a given face (10 samples a second), then the unattended tail is cut */
 const view = (segments, { camera = true, cap = 10, skip = false, expand = false, end = null } = {}) => { const b = base(), e = new B.Exposure({ camera, cap }); for (const [sec, s, opt] of segments) for (let i = 0; i < Math.round(sec * 10); i++) e.add(camera ? s : null, 0.1, b, opt || {}); e.skipped = skip; e.expanded = expand; e.endedBy = end; e.trim(); return { e, f: e.features(b), b }; };
@@ -22,6 +24,9 @@ const view = (segments, { camera = true, cap = 10, skip = false, expand = false,
 const love = cap => view([[cap, face({ smile: 0.5, browUp: 0.25 })]], { cap, end: 'max' });
 const watch = cap => view([[cap, face()]], { cap, end: 'max' });
 const leave = cap => view([[1.2, face()], [1.3, face({ yaw: 45 })]], { cap, end: 'away' });
+/* and two ways to watch to the end without liking it: with a wrinkled nose, and with heavy lids, drawn back from the screen */
+const grim = cap => view([[cap, face({ sneer: 0.55, upperLipUp: 0.4 })]], { cap, end: 'max' });
+const dull = cap => view([[cap, face({ eyesClosed: 0.4, lidLow: 0.8, scale: 0.18 })]], { cap, end: 'max' });
 
 test('каталог: 204 темы в 23 областях, ссылки целы', () => {
   assert.equal(catalog.topics.length, 204); assert.equal(catalog.domains.length, 23); assert.equal(new Set(catalog.topics.map(t => t.id)).size, 204); assert.equal(catalog.archetypes.length, 14);
@@ -88,6 +93,200 @@ test('обучение: поправки зрителя и его собстве
   assert.ok(t.w.surprise >= B.PRIOR_W.surprise - 1.2 && t.w.attn === B.PRIOR_W.attn && t.w.dwell === B.PRIOR_W.dwell, 'остальные веса на месте');
 });
 
+/* ───────── the whole face: brows and forehead, lids, cheeks, nose, lips, chin, jaw — and the head in place of the ears ───────── */
+const read = (o, b = base()) => B.expressions(face(o), b);
+const lead = e => Object.entries(e).filter(([k]) => k !== 'tilt').sort((x, y) => y[1] - x[1])[0][0];
+/* a head that swings: deg degrees each way, hz times a second — fed to one showing the way the page does it */
+const swing = (axis, deg, hz, sec, cap = 10) => { const b = base(), e = new B.Exposure({ cap }); for (let i = 0; i < sec * 10; i++) e.add(face({ [axis]: deg * Math.sin(2 * Math.PI * hz * i / 10) }), 0.1, b); for (let i = sec * 10; i < cap * 10; i++) e.add(face(), 0.1, b); e.endedBy = 'max'; return { e, f: e.features(b), b }; };
+
+test('мимика: шесть выражений — радость, удивление, сосредоточенность, скепсис, отвращение, скука — и ещё три; каждое складывается из движений своих зон', () => {
+  for (const [k, v] of Object.entries(read({}))) assert.ok(v < 0.02, `спокойное лицо ничего не выражает: ${k} ${v}`);
+  assert.deepEqual(['smile', 'surprise', 'focus', 'skeptic', 'disgust', 'bored'].map(k => B.FACE_RU[k]), ['радость', 'удивление', 'сосредоточенность', 'скепсис', 'отвращение', 'скука']);
+  const cases = {
+    smile: [{ smile: 0.6 }, { smile: 0.6, cheekRaise: 0.5 }, { smile: 0.45, eyeSquint: 0.4 }],                       // lips; lips and cheeks; lips and eyes
+    surprise: [{ browUp: 0.6, browInner: 0.6, browOuter: 0.6 }, { browUp: 0.5, browOuter: 0.5, eyeWide: 0.6, jawOpen: 0.3 }], // brows; brows, lids and jaw
+    focus: [{ eyeSquint: 0.5 }, { eyeSquint: 0.45, browDown: 0.4 }],                                                   // lids; lids and brows
+    skeptic: [{ browAsym: 0.45, browOuter: 0.25, browUp: 0.25 }, { smileAsym: 0.4, smile: 0.25 }, { mouthSide: 0.4 }, { chinRaise: 0.6, lipPress: 0.5, roll: 14 }], // one brow; one corner of the mouth; the mouth aside; chin, lips and a tilted head
+    disgust: [{ sneer: 0.6 }, { sneer: 0.4, upperLipUp: 0.5 }, { upperLipUp: 0.6 }],                                    // nose; nose and upper lip; upper lip
+    bored: [{ eyesClosed: 0.4, lidLow: 0.8 }, { scale: 0.165 }, { eyesClosed: 0.4, lidLow: 0.8, scale: 0.17 }],          // heavy lids; drawn back from the screen; both
+    awe: [{ jawOpen: 0.5 }, { lipFunnel: 0.6, jawOpen: 0.2 }],
+    sad: [{ frown: 0.5 }, { frown: 0.4, browInner: 0.5, browUp: 0.5 }],
+    tension: [{ lipPress: 0.6 }, { lipRoll: 0.5, browDown: 0.3 }],
+  };
+  for (const [name, list] of Object.entries(cases)) for (const o of list) { const e = read(o); assert.equal(lead(e), name, `${B.FACE_RU[name]} ← ${JSON.stringify(o)}: ${JSON.stringify(Object.fromEntries(Object.entries(e).map(([k, v]) => [k, +v.toFixed(2)])))}`); assert.ok(e[name] >= 0.3, `${name} ${e[name]}`); }
+  /* a smile that reaches the cheeks or the eyes is worth more than a smile of the lips alone */
+  assert.ok(read({ smile: 0.6, cheekRaise: 0.5 }).smile > read({ smile: 0.6 }).smile + 0.2);
+  /* what an expression is not */
+  const laugh = read({ smile: 0.7, sneer: 0.5, upperLipUp: 0.5 }); assert.ok(laugh.disgust < 0.05 && lead(laugh) === 'smile', 'сморщенный нос в широкой улыбке — смех, а не отвращение');
+  assert.ok(read({ roll: 16 }).skeptic < 0.02, 'наклон головы без мимики — не скепсис'); assert.ok(read({ browAsym: 0.45, roll: 16 }).skeptic > read({ browAsym: 0.45 }).skeptic + 0.1, 'но к приподнятой брови он добавляет');
+  assert.ok(read({ lipPress: 0.6, chinRaise: 0.6 }).skeptic >= 0.3, 'поджатые губы и подбородок: и скепсис, и напряжение');
+  assert.ok(read({ eyesClosed: 0.4, lidLow: 0.52 }).bored < 0.02, 'глаза опущены к подписи, веко ушло вниз вместе с радужкой — не скука');
+  assert.ok(read({ eyesClosed: 0.9, lidLow: 0.95 }).bored < 0.02, 'моргание — не скука');
+  const lively = read({ smile: 0.6, eyesClosed: 0.4, lidLow: 0.8 }); assert.ok(lively.bored < 0.25 && lead(lively) === 'smile', 'тяжёлые веки на улыбающемся лице — не скука: ' + lively.bored);
+  assert.ok(read({ eyeSquint: 0.5, smile: 0.6 }).focus < 0.2, 'прищур в улыбке — радость, не сосредоточенность');
+});
+
+test('лицо по зонам: лоб, брови, веки, щёки, нос, губы, челюсть и голова; каждое движение, которое читает камера, видно в своей зоне; у ушей зоны нет', () => {
+  const b = base(), Z = (o, g) => Object.fromEntries(B.zones(face(o), b, g).map(z => [z.id, z]));
+  assert.deepEqual(B.zones(face(), b).map(z => z.ru), ['Лоб', 'Брови', 'Глаза и веки', 'Щёки', 'Нос', 'Губы', 'Челюсть', 'Голова']);
+  const idle = Object.values(Z({})); assert.deepEqual(idle.map(z => z.text), ['спокоен', 'спокойны', 'спокойны', 'спокойны', 'спокоен', 'спокойны', 'сомкнута', 'прямо']); assert.ok(idle.every(z => z.v < 0.05 && z.on.length === 0));
+  const table = [
+    ['brow', { browUp: 0.6, browOuter: 0.6, browInner: 0.6 }, 'подняты'], ['forehead', { browUp: 0.6, browOuter: 0.6, browInner: 0.6 }, 'поднят бровями'],
+    ['brow', { browUp: 0.6, browInner: 0.6 }, 'внутренние края вверх'], ['forehead', { browUp: 0.6, browInner: 0.6 }, 'поднят бровями'],
+    ['brow', { browDown: 0.5 }, 'сведены'], ['forehead', { browDown: 0.5 }, 'нахмурен бровями'],
+    ['brow', { browAsym: 0.4, browOuter: 0.25, browUp: 0.25 }, 'одна выше другой'],
+    ['eyes', { eyeWide: 0.5 }, 'раскрыты'], ['eyes', { eyeSquint: 0.5 }, 'прищур'], ['eyes', { eyesClosed: 0.4, lidLow: 0.8 }, 'веки опущены'], ['eyes', { eyesClosed: 0.9 }, 'закрыты'], ['eyes', { eyesClosed: 0.4, lidLow: 0.52 }, 'спокойны'],
+    ['cheek', { cheekRaise: 0.5 }, 'подняты'], ['cheek', { cheekPuff: 0.5 }, 'надуты'],
+    ['nose', { sneer: 0.5 }, 'сморщен'],
+    ['lips', { smile: 0.6 }, 'улыбка'], ['lips', { frown: 0.5 }, 'уголки вниз'], ['lips', { lipPress: 0.5 }, 'сжаты'], ['lips', { lipRoll: 0.5 }, 'сжаты'], ['lips', { lipPucker: 0.5 }, 'трубочкой'], ['lips', { lipFunnel: 0.5 }, 'трубочкой'],
+    ['lips', { smileAsym: 0.4 }, 'усмешка'], ['lips', { mouthSide: 0.4 }, 'в сторону'], ['lips', { upperLipUp: 0.5 }, 'верхняя поднята'], ['lips', { lowerLipDown: 0.5 }, 'нижняя опущена'], ['lips', { lipStretch: 0.5 }, 'растянуты'], ['lips', { dimple: 0.5 }, 'уголки поджаты'],
+    ['lips', { smile: 0.7, smileAsym: 0.3 }, 'улыбка, усмешка'],
+    ['jaw', { jawOpen: 0.5 }, 'приоткрыта'], ['jaw', { jawSide: 0.4 }, 'в сторону'], ['jaw', { jawForward: 0.5 }, 'выдвинута'], ['jaw', { chinRaise: 0.5 }, 'подбородок поджат'],
+    ['head', { roll: 12 }, 'наклон к плечу'], ['head', { roll: -12 }, 'наклон к плечу'], ['head', { yaw: 14 }, 'повёрнута в сторону'], ['head', { yaw: -14 }, 'повёрнута в сторону'], ['head', { pitch: 10 }, 'опущена'], ['head', { pitch: -10 }, 'поднята'],
+    ['head', { scale: 0.23 }, 'ближе к экрану'], ['head', { scale: 0.17 }, 'дальше от экрана'],
+  ];
+  { const z = Z({ browAsym: 0.4, browOuter: 0.25, browUp: 0.25 }).brow; assert.deepEqual(z.on, ['одна выше другой', 'подняты'], 'в строке — самое сильное; всё, что зона делает, — в списке'); assert.ok(Object.values(Z({ smile: 0.7, upperLipUp: 0.6, lowerLipDown: 0.5, lipStretch: 0.4 })).every(v => v.text.length <= 22), 'строка зоны короткая: панель узкая'); }
+  for (const [id, o, text] of table) { const z = Z(o)[id]; assert.equal(z.text, text, `${id} ← ${JSON.stringify(o)}`); assert.ok(z.v >= 0.15 || text === 'спокойны', `${id} ${z.v}`); }
+  /* a movement of one zone leaves the others at rest */
+  assert.deepEqual(Object.values(Z({ sneer: 0.5 })).filter(z => z.on.length).map(z => z.id), ['nose']); assert.deepEqual(Object.values(Z({ lipPucker: 0.5 })).filter(z => z.on.length).map(z => z.id), ['lips']);
+  assert.deepEqual(Object.values(Z({ browDown: 0.5 })).filter(z => z.on.length).map(z => z.id), ['forehead', 'brow'], 'лоб своего числа не имеет: его двигают брови');
+  /* every movement the camera reads is shown somewhere */
+  for (const k of B.MOVES) assert.ok(Object.values(Z({ [k]: 0.7 })).some(z => z.on.length), 'движение не показано ни в одной зоне: ' + k);
+  assert.ok(B.MOVES.length >= 20, 'движений лица: ' + B.MOVES.length);
+  assert.ok(!Z({ roll: 2.5, yaw: 3.5, pitch: -3.5, scale: 0.206 }).head.on.length && !Z({ scale: 0.194 }).head.on.length, 'голова никогда не стоит совсем неподвижно: мелкие отклонения — это «прямо»');
+  assert.equal(Z({}, 'nod').head.text, 'кивок'); assert.equal(Z({}, 'shake').head.text, 'покачивание'); assert.equal(Z({ roll: 12 }, 'nod').head.text, 'кивок, наклон к плечу');
+  assert.ok(!B.zones(face(), b).some(z => /уш/i.test(z.ru)) && !B.MOVES.some(k => /ear/i.test(k)), 'ушей нет: мимики они не выражают, камера их не читает');
+});
+
+test('голова вместо ушей: кивок и покачивание; медленный дрейф, один взгляд вниз и дрожание — не жест', () => {
+  const run = (fn, sec) => { const g = new B.Gestures(), out = []; for (let i = 0; i <= sec * 15; i++) { const t = i / 15, [yaw, pitch] = fn(t), r = g.add(yaw, pitch, t); if (r) out.push(r); } return out; };
+  const wave = (deg, hz) => t => deg * Math.sin(2 * Math.PI * hz * t);
+  assert.deepEqual(run(t => [0, wave(8, 1.6)(t)], 2), ['nod']); assert.deepEqual(run(t => [wave(10, 1.5)(t), 0], 2), ['shake']);
+  assert.deepEqual(run(t => [wave(3, 1.6)(t), wave(9, 1.6)(t)], 2), ['nod'], 'кивок с лёгким уводом в сторону — кивок'); assert.deepEqual(run(t => [wave(12, 1.5)(t), wave(2, 1.5)(t)], 2), ['shake']);
+  const long = run(t => [0, wave(8, 1.6)(t)], 8); assert.ok(long.length >= 3 && long.length <= 5 && long.every(g => g === 'nod'), 'долгое кивание считается раз в полторы-две секунды: ' + long.length);
+  assert.deepEqual(run(t => [wave(14, 1 / 6)(t), wave(12, 1 / 6)(t)], 14), [], 'медленный дрейф головы');
+  assert.deepEqual(run(t => [0, t > 1 && t < 3 ? 15 : 0], 6), [], 'опустил голову и поднял — один раз');
+  const r = B.rng(3); assert.deepEqual(run(() => [r.normal() * 1.2, r.normal() * 1.0], 12), [], 'дрожание распознавания');
+  assert.deepEqual(run(t => [0, wave(2.5, 1.6)(t)], 4), [], 'слишком мелкое качание');
+  /* inside a showing: counted, kept for the screen for a moment, and the viewer is still «watching» */
+  const nod = swing('pitch', 8, 1.6, 2), shake = swing('yaw', 10, 1.5, 2);
+  assert.equal(nod.e.nods, 1); assert.equal(nod.e.shakes, 0); assert.equal(nod.f.nod, 1); assert.ok(nod.f.attn > 0.97); assert.equal(shake.e.shakes, 1); assert.equal(shake.f.shake, 1); assert.ok(shake.f.attn > 0.97);
+  const b = base(), e = new B.Exposure({ cap: 10 }), seen = []; for (let i = 0; i < 60; i++) { e.add(face({ pitch: i < 20 ? 8 * Math.sin(2 * Math.PI * 1.6 * i / 10) : 0 }), 0.1, b); seen.push(e.gestureNow()); }
+  assert.ok(seen.includes('nod') && seen[59] === null, 'жест виден на экране полторы секунды и гаснет');
+});
+
+test('зевок и медленное моргание: рот, открытый дольше секунды, — зевок, а не «рот приоткрыт»; слово и обычное моргание не считаются', () => {
+  const yawn = view([[3, face()], [1.6, face({ jawOpen: 0.7 })], [3, face()]]); assert.equal(yawn.e.yawns, 1); assert.equal(yawn.f.yawn, 1); assert.ok(yawn.f.awe < 0.005, '«рот приоткрыт» за зевок не начисляется: ' + yawn.f.awe); assert.ok(yawn.f.attn > 0.97);
+  const word = view([[3, face()], [0.6, face({ jawOpen: 0.7 })], [3, face()]]); assert.equal(word.e.yawns, 0); assert.equal(word.f.yawn, 0); assert.ok(word.f.awe > 0.04, 'короткое «о!» — это «рот приоткрыт»: ' + word.f.awe);
+  const open = view([[3, face()], [0.8, face({ jawOpen: 0.7 })]]); assert.equal(open.e.yawns, 0); assert.ok(open.f.awe > 0.1, 'показ кончился с приоткрытым ртом — он засчитан');
+  assert.equal(view([[2, face()], [1.5, face({ jawOpen: 0.7 })], [2, face()], [1.5, face({ jawOpen: 0.7 })], [2, face()]]).e.yawns, 2);
+  assert.equal(view([[2, face()], [1.6, face({ jawOpen: 0.7, yaw: 50 })], [2, face()]]).e.yawns, 1, 'зевок в сторону — тоже зевок');
+  const slow = view([[2, face()], [0.5, face({ eyesClosed: 0.9 })], [2, face()], [0.5, face({ eyesClosed: 0.9 })], [5, face()]]); assert.equal(slow.e.slow, 2); assert.equal(slow.e.blinks, 2); assert.ok(slow.f.attn > 0.97 && Math.abs(slow.f.bored - 0.5) < 0.01, 'два медленных моргания за десять секунд: скука ' + slow.f.bored);
+  const quick = view([[2, face()], [0.2, face({ eyesClosed: 0.9 })], [2, face()], [0.1, face({ eyesClosed: 0.9 })], [2, face()], [0.3, face({ eyesClosed: 0.9 })], [3.4, face()]]); assert.equal(quick.e.slow, 0); assert.equal(quick.e.blinks, 3); assert.equal(quick.f.bored, 0);
+});
+
+test('признаки показа: всё, что делали лицо и голова, записано числами по каждому показу; без камеры этих чисел нет', () => {
+  const v = view([[5, face({ smile: 0.6 })], [5, face({ sneer: 0.6 })]], { cap: 10, end: 'max' }), e1 = read({ smile: 0.6 }).smile, e2 = read({ sneer: 0.6 }).disgust;
+  assert.ok(Math.abs(v.f.smile - e1 / 2) < 0.01 && Math.abs(v.f.disgust - e2 / 2) < 0.01, 'средняя сила за показ');
+  for (const k of B.FACE) assert.ok(k === 'blink' ? v.f[k] === null : typeof v.f[k] === 'number' && v.f[k] >= -1 && v.f[k] <= 1, k + ' ' + v.f[k]);
+  for (const k of ['smile', ...B.XF]) assert.ok(B.FACE.includes(k) && B.FEATS.includes(k) && B.FACE_RU[k], 'признак без веса или без названия: ' + k);
+  assert.ok(Math.abs(view([[10, face({ roll: 9 })]]).f.tilt - 0.4) < 0.01, 'наклон 9° из 18°, первые 3° не в счёт'); assert.equal(view([[10, face({ roll: 2.5, yaw: 3, pitch: -3, scale: 0.205 })]]).f.tilt, 0); assert.ok(Math.abs(view([[10, face({ scale: 0.22 })]]).f.lean - 0.6) < 0.01); assert.ok(Math.abs(view([[10, face({ scale: 0.18 })]]).f.lean + 0.6) < 0.01);
+  const dull = view([[10, face({ eyesClosed: 0.4, lidLow: 0.8 })]]).f; assert.ok(dull.bored > 0.5 && dull.neg > 0.35 && dull.smile === 0);
+  const none = view([[10, null]], { camera: false, cap: 10 }).f; for (const k of B.FACE) assert.equal(none[k], null, 'без камеры: ' + k); assert.equal(none.neg, null);
+});
+
+test('оценка: при том же времени и том же внимании лицо сдвигает интерес — радость, удивление, кивок вверх; отвращение, скука, зевок, скепсис вниз', () => {
+  const sc = new B.Scorer(), still = sc.interest(watch(10).f);
+  const I = v => { assert.ok(v.f.attn > 0.97 && Math.abs(v.f.part - 1) < 1e-9, 'время и внимание те же'); return sc.interest(v.f); }, all = o => I(view([[10, face(o)]], { cap: 10, end: 'max' }));
+  const up = { 'радость': all({ smile: 0.5 }), 'удивление': all({ browUp: 0.6, browOuter: 0.6, eyeWide: 0.5 }), 'сосредоточенность': all({ eyeSquint: 0.5 }), 'рот приоткрыт': all({ lipFunnel: 0.6, jawOpen: 0.25 }), 'кивок': I(swing('pitch', 8, 1.6, 2)), 'ближе к экрану': all({ scale: 0.225 }) };
+  const down = { 'отвращение': all({ sneer: 0.6, upperLipUp: 0.4 }), 'скука (тяжёлые веки)': all({ eyesClosed: 0.4, lidLow: 0.8 }), 'скука (отстранился)': all({ scale: 0.17 }), 'скука (медленные моргания)': I(view([[3, face()], [0.5, face({ eyesClosed: 0.9 })], [3, face()], [0.5, face({ eyesClosed: 0.9 })], [3, face()]], { cap: 10, end: 'max' })),
+    'зевок': I(view([[4, face()], [1.6, face({ jawOpen: 0.7 })], [4.4, face()]], { cap: 10, end: 'max' })), 'скепсис': all({ browAsym: 0.45, mouthSide: 0.3 }), 'огорчение': all({ frown: 0.5 }), 'напряжение': all({ lipPress: 0.6, lipRoll: 0.4 }), 'покачивание головой': I(swing('yaw', 10, 1.5, 2)) };
+  for (const [k, v] of Object.entries(up)) assert.ok(v > still + 0.04, `${k} должно повышать: ${v.toFixed(2)} при ${still.toFixed(2)}`);
+  for (const [k, v] of Object.entries(down)) assert.ok(v < still - 0.04, `${k} должно понижать: ${v.toFixed(2)} при ${still.toFixed(2)}`);
+  assert.ok(down['отвращение'] < 0.35 && down['скука (тяжёлые веки)'] < 0.5 && down['зевок'] < 0.4, JSON.stringify(down));
+  assert.ok(Math.abs(all({ roll: 12 }) - still) < 1e-9, 'наклон головы сам по себе интерес не двигает: у него нет веса, пока он не выучен');
+  /* the number on the screen answers the face while the clip is still running */
+  const b = base(), e = new B.Exposure({ cap: 30 }), live = []; for (let i = 0; i < 120; i++) { e.add(face(i < 40 ? {} : i < 80 ? { smile: 0.6 } : { sneer: 0.6, upperLipUp: 0.5 }), 0.1, b); if (i === 39 || i === 79 || i === 119) live.push(sc.live(e.features(b))); }
+  assert.ok(live[1] > live[0] + 0.06 && live[2] < live[1] - 0.06, 'спокойное → улыбка → отвращение: ' + live.map(x => x.toFixed(2)));
+});
+
+test('вес признака подстраивается под человека: у кого приподнятая бровь идёт с досмотром — у того скепсис перестаёт понижать; список сдвигов назван', () => {
+  const t = new B.Scorer(); assert.deepEqual(B.tuned(t), [], 'сначала веса у всех одинаковые');
+  const stay = view([[10, face({ browAsym: 0.45, mouthSide: 0.3 })]], { cap: 10 }).f, go = view([[2, face({ eyesClosed: 0.4, lidLow: 0.8 })]], { cap: 10 }).f, before = t.interest(stay);
+  for (let i = 0; i < 80; i++) { t.tune(stay, true); t.tune(go, false); }
+  assert.ok(t.w.skeptic > B.PRIOR_W.skeptic + 0.4 && t.w.bored < B.PRIOR_W.bored - 0.2, `скепсис ${t.w.skeptic.toFixed(2)}, скука ${t.w.bored.toFixed(2)}`); assert.ok(t.interest(stay) > before + 0.05);
+  const tw = B.tuned(t), by = Object.fromEntries(tw.map(r => [r.key, r])); assert.ok(by.skeptic && by.skeptic.diff > 0 && by.skeptic.ru === 'скепсис' && by.skeptic.prior === B.PRIOR_W.skeptic && by.bored && by.bored.diff < 0); assert.ok(tw.every(r => Math.abs(r.diff) >= 0.05 && B.FACE.includes(r.key)));
+  for (const k of B.FACE) assert.ok(Math.abs(t.w[k] - B.PRIOR_W[k]) <= 1.2 + 1e-9, 'в пределах: ' + k);
+  /* someone who watches everything to the end — with a glad face or a sour one — shows no difference to learn from: nothing moves */
+  const one = new B.Scorer(), sour = view([[10, face({ sneer: 0.6, upperLipUp: 0.4 })]], { cap: 10 }).f; for (let i = 0; i < 60; i++) { one.tune(sour, true); one.tune(love(10).f, true); }
+  assert.deepEqual(one.w, B.PRIOR_W, 'одни досмотры — не урок'); assert.equal(one.lessons, 0); assert.deepEqual(B.tuned(one), []);
+  one.tune(go, false); assert.equal(one.lessons, 2, 'первый же уход даёт пару «досмотрел — ушёл»'); one.tune(go, false); one.tune(go, false); assert.equal(one.lessons, 2, 'лишние уходы ждут своего досмотра');
+  /* a tilted head starts with no weight and gets one only from this person's own behaviour */
+  const h = new B.Scorer(), tilted = view([[10, face({ roll: 12 })]], { cap: 10 }).f, straight = view([[2, face()]], { cap: 10 }).f; assert.equal(B.PRIOR_W.tilt, 0);
+  for (let i = 0; i < 80; i++) { h.tune(tilted, true); h.tune(straight, false); } assert.ok(h.w.tilt > 0.3, 'наклон головы у этого человека идёт с досмотром: ' + h.w.tilt.toFixed(2));
+  const back = new B.Scorer(JSON.parse(JSON.stringify(h))); assert.equal(back.w.tilt, h.w.tilt); assert.equal(new B.Scorer({ w: { doubt: -3, smile: 2 } }).w.skeptic, B.PRIOR_W.skeptic, 'веса из старой версии с другими именами не ломают новые');
+});
+
+test('портрет лица: что лицо делает на досмотренных и на брошенных показах; пока тех или других меньше пяти — сравнения нет', () => {
+  const J = (part, f, attn = 1) => ({ part, attn, face: f }), rep = (n, x) => Array.from({ length: n }, () => x);
+  const stay = rep(6, J(1, { smile: 0.5, nod: 0.4, bored: 0, lean: 0.3 })), left = rep(6, J(0.2, { smile: 0.02, bored: 0.4, disgust: 0.3, lean: -0.3 }));
+  const fp = B.facePortrait([...stay, ...left, J(0.6, { smile: 0.2 }), { part: 1, attn: null, face: null }, { part: 1, attn: 0.9 }]);
+  assert.ok(fp.ready); assert.deepEqual([fp.seen, fp.stayed, fp.left], [13, 6, 6]);
+  const by = Object.fromEntries(fp.rows.map(r => [r.key, r]));
+  assert.ok(Math.abs(by.smile.diff - 0.48) < 1e-9 && by.smile.ru === 'радость' && Math.abs(by.bored.diff + 0.4) < 1e-9 && by.bored.ru === 'скука' && Math.abs(by.disgust.diff + 0.3) < 1e-9 && Math.abs(by.nod.diff - 0.4) < 1e-9 && Math.abs(by.lean.diff - 0.6) < 1e-9);
+  assert.deepEqual(fp.rows.slice(0, 2).map(r => r.key), ['lean', 'smile'], 'сначала — что отличается сильнее'); assert.ok(!by.yawn && !by.shake, 'чего лицо не делало, того в портрете нет');
+  assert.ok(Math.abs(by.smile.all - (6 * 0.5 + 6 * 0.02 + 0.2) / 13) < 1e-9);
+  const few = B.facePortrait([...stay.slice(0, 4), ...left]); assert.equal(few.ready, false); assert.deepEqual([few.stayed, few.left], [4, 6]); assert.ok(few.rows.length >= 3);
+  const nocam = B.facePortrait([{ part: 1, attn: null, face: null }, { part: 0.1, attn: null, face: null }]); assert.deepEqual([nocam.ready, nocam.seen, nocam.rows.length], [false, 0, 0]);
+  assert.deepEqual(B.facePortrait([]).rows, []);
+});
+
+test('статистика по ключу помнит лицо: по каждому ключу — средняя сила каждого признака; у показов без камеры её нет', () => {
+  const p = new B.Profile(), grim = view([[10, face({ sneer: 0.6, upperLipUp: 0.4 })]], { cap: 10 }).f, glad = swing('pitch', 8, 1.6, 2).f, sc = new B.Scorer();
+  for (let i = 0; i < 4; i++) { p.record(['topic:a', 'hue:red'], grim, sc.interest(grim)); p.record(['topic:b', 'hue:red'], glad, sc.interest(glad)); }
+  const a = p.stat('topic:a'), b = p.stat('topic:b'), red = p.stat('hue:red');
+  assert.deepEqual(Object.keys(a.face), B.XF); assert.ok(Math.abs(a.face.disgust - grim.disgust) < 1e-9 && a.face.nod === 0 && a.neg > 0.5); assert.ok(Math.abs(b.face.nod - 1) < 1e-9 && b.face.disgust === 0);
+  assert.ok(Math.abs(red.face.disgust - grim.disgust / 2) < 1e-9 && Math.abs(red.face.nod - 0.5) < 1e-9, 'ключ, общий для обоих, — среднее');
+  const again = new B.Profile(JSON.parse(JSON.stringify(p))); assert.deepEqual(again.stat('topic:a').face, a.face);
+  const q = new B.Profile(); q.record(['topic:a'], view([[10, null]], { camera: false, cap: 10 }).f, 0.6); assert.equal(q.stat('topic:a').face, null); assert.equal(q.stat('topic:a').smile, null);
+  /* a profile saved before the face was read by zones still opens */
+  const old = new B.Profile({ keys: { 'topic:a': { n: 3, w: 3, s: 2, q: 1.4, cw: 3, attn: 3, smile: 1, neg: 0.2, away: 0, cut: 0, cold: 0, coldS: 0, how: 'explore', last: 1 } }, total: 3, wsum: 3, ssum: 2, qsum: 1.4 }); assert.equal(old.stat('topic:a').face.bored, 0);
+});
+
+/* The real model: what it calls its numbers and what it returned for one face (fixtures/blendshapes.json, made by running the model itself). */
+const real = fx('blendshapes.json'), cats = score => real.names.map((n, i) => ({ categoryName: n, score: score(n, i) }));
+const mesh = () => { const lm = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5, z: 0 })); Object.assign(lm[33], { x: 0.40 }); Object.assign(lm[133], { x: 0.46 }); Object.assign(lm[362], { x: 0.54 }); Object.assign(lm[263], { x: 0.60 }); Object.assign(lm[468], { x: 0.445 }); Object.assign(lm[473], { x: 0.585 }); Object.assign(lm[159], { x: 0.43, y: 0.491 }); Object.assign(lm[386], { x: 0.57, y: 0.491 }); return lm; };
+test('имена коэффициентов, которые читает камера, есть в настоящей модели (список — из её прогона); чисел для ушей и языка в модели нет', () => {
+  assert.equal(real.names.length, 52); assert.equal(new Set(real.names).size, 52);
+  const src = fs.readFileSync(path.join(here, '../sense.js'), 'utf8'), body = src.slice(src.indexOf('export function sampleFrom'), src.indexOf('const MODEL'));
+  const used = [...new Set([...body.matchAll(/\bb\.([A-Za-z_]+)|'((?:brow|eye|cheek|nose|mouth|jaw|tongue|ear)[A-Za-z]+)'/g)].map(m => m[1] || m[2]))];
+  assert.ok(used.length >= 45, 'имён в sense.js: ' + used.length); for (const n of used) assert.ok(real.names.includes(n), 'такого коэффициента в модели нет: ' + n);
+  assert.deepEqual(real.names.filter(n => !used.includes(n)).sort(), ['_neutral', 'mouthClose'], 'всё остальное, что даёт модель, прочитано');
+  assert.ok(!real.names.some(n => /tongue|ear/i.test(n)), 'ушей и языка модель не читает');
+  /* every coefficient at full strength: each movement is at full, each asymmetry at zero; only the left side: the other way round */
+  const S = score => sampleFrom({ faceLandmarks: [mesh()], faceBlendshapes: [{ categories: cats(score) }], facialTransformationMatrixes: [{ data: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }] }, 0, 1);
+  const full = S(() => 1), leftOnly = S(n => (/Left$/.test(n) ? 1 : 0)), ASYM = ['browAsym', 'smileAsym', 'mouthSide', 'jawSide'], ONE = ['browInner', 'cheekPuff', 'lipPucker', 'lipFunnel', 'jawOpen', 'jawForward'];
+  for (const k of B.MOVES) { assert.equal(typeof full[k], 'number', k); assert.equal(full[k], ASYM.includes(k) ? 0 : 1, 'все коэффициенты в полную силу: ' + k); }
+  for (const k of B.MOVES) assert.equal(leftOnly[k], ASYM.includes(k) ? 1 : ONE.includes(k) ? 0 : k === 'lipRoll' || k === 'chinRaise' ? 0 : 0.5, 'только левая сторона: ' + k);
+  assert.ok(Math.abs(full.lidLow - 0.5) < 1e-9, 'веко над радужкой: ' + full.lidLow); const low = mesh(); low[159].y = low[386].y = 0.497; assert.ok(Math.abs(sampleFrom({ faceLandmarks: [low] }, 0, 1).lidLow - (1 - 0.05 / 0.3)) < 1e-9, 'веко опустилось на радужку');
+});
+
+test('настоящая модель: улыбка на фотографии читается как улыбка; брови, одна бровь, усмешка, рот, губы и веки — каждое в своей зоне', () => {
+  const S = k => { const f = real.faces[k], s = sampleFrom({ faceLandmarks: [mesh()], faceBlendshapes: [{ categories: cats((n, i) => f.scores[i]) }], facialTransformationMatrixes: [{ data: f.matrix }] }, 0, 4 / 3); s.lidLow = f.lidLow; return s; };
+  const b = new B.Baseline(); for (let i = 0; i < 40; i++) b.add(S('calm'), 0.1);
+  const Z = k => Object.fromEntries(B.zones(S(k), b).map(z => [z.id, z])), E = k => B.expressions(S(k), b), say = k => `${k}: ${B.zones(S(k), b).filter(z => z.on.length).map(z => z.ru + ' — ' + z.text).join('; ')} · ${Object.entries(E(k)).filter(([n, v]) => v >= 0.15 && n !== 'tilt').map(([n, v]) => B.FACE_RU[n] + ' ' + Math.round(v * 100)).join(', ')}`;
+  assert.ok(Object.values(Z('calm')).every(z => z.on.length === 0), say('calm')); assert.ok(Object.entries(E('calm')).every(([, v]) => v < 0.1), say('calm'));
+  assert.equal(Z('photo').lips.on[0], 'улыбка', say('photo')); assert.equal(lead(E('photo')), 'smile', say('photo')); assert.ok(E('photo').smile >= 0.5, say('photo'));
+  assert.equal(Z('grin').lips.on[0], 'улыбка', say('grin')); assert.ok(E('grin').smile > E('photo').smile, say('grin'));
+  assert.equal(Z('browsUp').brow.on[0], 'подняты', say('browsUp')); assert.equal(Z('browsUp').forehead.text, 'поднят бровями'); assert.equal(lead(E('browsUp')), 'surprise', say('browsUp'));
+  assert.equal(Z('browsDown').brow.on[0], 'сведены', say('browsDown')); assert.equal(Z('browsDown').forehead.text, 'нахмурен бровями');
+  assert.ok(Z('oneBrow').brow.on.includes('одна выше другой'), say('oneBrow')); assert.ok(E('oneBrow').skeptic >= 0.2, say('oneBrow'));
+  assert.ok(Z('smirk').lips.on.includes('усмешка'), say('smirk')); assert.equal(lead(E('smirk')), 'skeptic', say('smirk'));
+  assert.equal(Z('jawOpen').jaw.on[0], 'приоткрыта', say('jawOpen')); assert.equal(lead(E('jawOpen')), 'awe', say('jawOpen'));
+  assert.equal(Z('pucker').lips.on[0], 'трубочкой', say('pucker'));
+  assert.ok(Z('heavyLids').eyes.on.includes('веки опущены'), say('heavyLids')); assert.ok(E('heavyLids').bored >= 0.2, say('heavyLids'));
+});
+
 /* a viewer run through the same steps as the page: choose → show → read → record */
 const CAPS = { article: 18, photo: 10, video: 12 };
 function session(react, views, seed = 3) {
@@ -95,9 +294,9 @@ function session(react, views, seed = 3) {
   for (let i = 0; i < views; i++) {
     const { topic, how } = B.chooseTopic(catalog.topics, p, { recent, rand }), format = ['article', 'photo', 'video'][i % 3], cap = CAPS[format];
     /* the colour of a showing does not depend on its topic: every second one is blue, the others red */
-    const kind = react(topic, i), v = kind === 'love' ? love(cap) : kind === 'watch' ? watch(cap) : leave(cap), interest = sc.interest(v.f), hue = i % 2 ? 'hue:blue' : 'hue:red';
+    const kind = react(topic, i), v = kind === 'love' ? love(cap) : kind === 'watch' ? watch(cap) : kind === 'grim' ? grim(cap) : kind === 'dull' ? dull(cap) : leave(cap), interest = sc.interest(v.f), hue = i % 2 ? 'hue:blue' : 'hue:red';
     p.record([...catalog.topicKeys(topic), 'format:' + format], v.f, interest, { how }); p.record([hue], v.f, B.colourValue(p, 'domain:' + topic.domain, interest), { how, count: false }); h.record(v.e, interest, format);
-    recent.push(topic.id); shown.push({ topic, how, interest }); journal.push({ how, interest, format });
+    recent.push(topic.id); shown.push({ topic, how, interest, f: v.f }); journal.push({ how, interest, format, part: v.f.part, attn: v.f.attn, face: Object.fromEntries(['smile', ...B.XF].map(k => [k, v.f[k] || 0])) });
   }
   return { p, h, shown, journal };
 }
@@ -127,6 +326,19 @@ test('профиль зрителя с ясным вкусом: ключи, на
   const taken = new Set([plan.hero.key, ...plan.sections.map(s => s.key)]); for (const s of plan.found) assert.ok(!taken.has(s.key)); for (const x of plan.next) assert.ok(!taken.has('topic:' + x.topic.id));
   const br = B.brief(p, h, catalog); assert.ok(br.ok && br.segment.length === 2 && br.show.length && br.offers.length && br.avoid.length);
   const again = new B.Profile(JSON.parse(JSON.stringify(p))); assert.equal(again.stat('domain:tech').interest, st.interest); assert.equal(again.spread(), p.spread());
+});
+
+test('зритель, который отвечает только лицом: смотрит всё до конца с тем же вниманием — профиль верный, любимое показывается всё чаще', () => {
+  const likes = ['tech', 'science'], { p, h, shown, journal } = session((t, i) => (likes.includes(t.domain) ? 'love' : i % 2 ? 'grim' : 'dull'), 200, 11), mine = x => likes.includes(x.topic.domain);
+  assert.ok(shown.every(x => Math.abs(x.f.part - 1) < 1e-9 && x.f.attn > 0.97 && x.f.away === 0 && Math.abs(x.f.dwell - 0.3) < 1e-9), 'время просмотра и внимание у всех показов одни и те же');
+  const m = a => a.reduce((x, y) => x + y.interest, 0) / a.length, loved = shown.filter(mine), rest = shown.filter(x => !mine(x));
+  assert.ok(m(loved) > 0.75 && m(rest) < 0.4 && Math.max(...rest.map(x => x.interest)) < 0.45, `интерес: любимое ${m(loved).toFixed(2)}, остальное ${m(rest).toFixed(2)}`);
+  assert.ok(B.signal(p).ok); const seg = B.segments(p, catalog); assert.ok(!seg.flat); assert.deepEqual(seg.list.slice(0, 2).map(s => s.id).sort(), ['explorer', 'techie']);
+  const lk = B.liked(p, 'topic', 7); assert.ok(lk.length >= 5 && lk.every(s => likes.includes(catalog.topic(s.key.split(':')[1]).domain)), 'что держит — только любимое'); assert.ok(B.pagePlan(p, h, catalog).ready && B.lossZones(p).length > 0);
+  const share = a => a.filter(mine).length / a.length, first = share(shown.slice(0, 30)), last = share(shown.slice(-80)); assert.ok(last > 0.6 && last > first + 0.3, `доля любимого: начало ${first.toFixed(2)} → конец ${last.toFixed(2)}`);
+  const tech = p.stat('domain:tech'), cold = p.list('domain', 3).filter(s => !likes.includes(s.key.split(':')[1])).sort((a, b) => b.n - a.n)[0];
+  assert.ok(tech.smile > 0.3 && tech.face.disgust < 0.01 && tech.face.bored < 0.01 && tech.neg < 0.05); assert.ok(cold.smile < 0.01 && cold.neg > 0.4 && Math.max(cold.face.disgust, cold.face.bored) > 0.3, 'по нелюбимой области записано, что делало лицо: ' + JSON.stringify(cold.face));
+  const fp = B.facePortrait(journal); assert.deepEqual([fp.ready, fp.seen, fp.left], [false, 200, 0], 'никто не уходил в начале — сравнивать не с чем'); assert.ok(['smile', 'disgust', 'bored'].every(k => fp.rows.some(r => r.key === k && r.all >= 0.03)), 'что лицо делало в среднем: ' + fp.rows.map(r => r.ru + ' ' + r.all.toFixed(2)).join(', '));
 });
 
 test('нет сигнала — нет выводов: зритель с неподвижным лицом, зритель, который от всего отворачивается, и три показа', () => {

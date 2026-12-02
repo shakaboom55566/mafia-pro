@@ -153,8 +153,9 @@ function finish(reason) {
   profile.record(it.keys.filter(k => !col.includes(k)), f, interest, { how });
   profile.record(col, f, B.colourValue(profile, it.topic ? `domain:${it.topic.domain}` : 'format:style', interest), { how, count: false }); // colour: with the subject's effect taken out
   habits.record(e, interest, it.format);
-  /* learning this person's habits: what the face did before they stayed to the end, and before they left early */
-  if (S.camera) { if (reason === 'max' && f.attn >= 0.85) scorer.tune(f, true); else if (['skip', 'away', 'bored'].includes(reason) && f.part < 0.4) scorer.tune(f, false); }
+  /* learning this person's habits: what the face did before they stayed to the end, and before they left early. A page the feed turned
+     by itself because the interest fell is not a lesson: that was Argus's own reading, and it must not teach itself */
+  if (S.camera) { if (reason === 'max' && f.attn >= 0.85) scorer.tune(f, true); else if (['skip', 'away'].includes(reason) && f.part < 0.4) scorer.tune(f, false); }
   const r2 = v => (v == null ? null : +v.toFixed(2));
   ctx.journal.unshift({ t: Date.now(), id: it.id, title: label(it), topic: it.topic ? it.topic.id : null, format: it.format, how: c.how, interest: +interest.toFixed(3), attn: r2(f.attn), smile: r2(f.smile), neg: r2(f.neg), dur: +e.dur.toFixed(1), part: +f.part.toFixed(2), end: reason,
     /* what the face did on this showing — every sign, for «как отвечает ваше лицо» */
@@ -310,19 +311,21 @@ function tick() {
     }
   }
 }
-/* the face by zones and the expressions it adds up to — what the camera reads right now */
+/* the face by zones, the head, and the expressions they add up to — what the camera reads right now */
 function drawFace(s, cam) {
   const zs = $('zones'), fs = $('faces');
   if (!cam || !baseline.ready()) {
-    const why = S.camera ? 'Появится, когда камера увидит лицо.' : S.mode === 'welcome' ? 'Появится, когда камера увидит лицо.' : 'Камера выключена: мимика не читается.';
-    if (zs.dataset.on !== why) { zs.dataset.on = why; zs.innerHTML = '<p class="empty"></p>'; zs.firstChild.textContent = why; fs.innerHTML = '<span class="empty">—</span>'; }
+    const why = S.camera || S.mode === 'welcome' ? 'Появится, когда камера увидит лицо.' : 'Камера выключена: мимика не читается.';
+    if (zs.dataset.on !== why) { zs.dataset.on = why; zs.innerHTML = '<p class="empty"></p>'; zs.firstChild.textContent = why; fs.dataset.t = ''; fs.innerHTML = '<span class="empty">—</span>'; }
     return;
   }
-  const list = B.zones(s, baseline);
+  const c = S.cur, list = B.zones(s, baseline, c ? c.exp.gestureNow() : null);
   if (zs.dataset.on !== 'face') { zs.dataset.on = 'face'; zs.innerHTML = list.map(z => `<div class="zone" data-z="${z.id}"><span>${z.ru}</span><div class="what"><div class="track"><i></i></div><span></span></div></div>`).join(''); }
-  for (const z of list) { const el = zs.querySelector(`[data-z="${z.id}"]`); el.querySelector('i').style.width = Math.round(z.v * 100) + '%'; el.querySelector('.what span').textContent = z.text; }
-  const e = B.expressions(s, baseline), c = S.cur, on = Object.entries(e).filter(([k, v]) => k !== 'tilt' && v >= 0.2).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${B.FACE_RU[k]} ${Math.round(v * 100)}`);
-  if (c && c.exp.nods) on.push(`кивок ×${c.exp.nods}`); if (c && c.exp.shakes) on.push(`покачивание головой ×${c.exp.shakes}`); if (c && c.exp.yawns) on.push('зевок');
+  for (const z of list) { const el = zs.querySelector(`[data-z="${z.id}"]`), t = el.querySelector('.what span'); el.classList.toggle('on', z.on.length > 0); el.querySelector('i').style.width = Math.round(z.v * 100) + '%'; t.textContent = z.text; t.title = z.on.join(', '); }
+  const e = B.expressions(s, baseline); if (c && c.exp._yawned) e.awe = 0; // a mouth open in a yawn is a yawn
+  const on = Object.entries(e).filter(([k, v]) => B.FACE_RU[k] && v >= 0.2).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${B.FACE_RU[k]} ${Math.round(v * 100)}`);
+  /* what the head and the jaw did during this showing */
+  if (c && c.exp.nods) on.push(`кивок ×${c.exp.nods}`); if (c && c.exp.shakes) on.push(`покачивание головой ×${c.exp.shakes}`); if (c && c.exp.yawns) on.push('зевок' + (c.exp.yawns > 1 ? ' ×' + c.exp.yawns : ''));
   const text = (on.length ? on : ['спокойное лицо']).join('|');
   if (fs.dataset.t !== text) { fs.dataset.t = text; fs.textContent = ''; for (const t of text.split('|')) { const sp = document.createElement('span'); sp.className = 'tag'; sp.textContent = t; fs.append(sp); } }
 }
