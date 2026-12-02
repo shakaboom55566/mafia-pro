@@ -135,8 +135,9 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .toast { position: absolute; z-index: 6; left: 14px; right: 14px; top: 18px; margin-inline: auto; width: fit-content; max-width: min(560px, calc(100% - 28px)); padding: 10px 16px; border-radius: 12px; background: rgba(12, 18, 24, .95); border: 1px solid var(--line); font-size: 14px; box-shadow: 0 10px 34px rgba(0, 0, 0, .5); animation: drop .3s ease-out; }
 .gaze { position: fixed; z-index: 9; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid var(--accent); opacity: .55; pointer-events: none; transition: left .12s linear, top .12s linear; }
 
-/* ── live panel: what Argus reads right now ── */
-.live { position: relative; display: grid; align-content: start; gap: 10px; overflow: auto; min-height: 0; padding: 12px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
+/* ── live panel: what Argus reads right now ──
+   (its rows keep their own height when the panel has to scroll: the camera picture must not slide over the lines below it) */
+.live { position: relative; display: grid; align-content: start; grid-auto-rows: max-content; gap: 10px; overflow: auto; min-height: 0; padding: 12px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
 .live .x { display: none; }
 .live h3 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); font-weight: 600; margin-top: 4px; }
 .cam { position: relative; border-radius: 10px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
@@ -264,8 +265,10 @@ td.t { white-space: normal; min-width: 150px; max-width: 320px; }
   .live { padding-top: 42px; } /* a line for the name of the sheet and its cross: they are not to lie on the numbers */
   .live::before { content: "Что читает Аргус"; position: absolute; left: 12px; top: 12px; font-size: 12.5px; font-weight: 600; color: var(--fg); }
   .live .x { display: block; z-index: 1; top: 0; right: 2px; padding: 4px 12px; line-height: 32px; }
+  /* the camera picture is small here, its note stands beside it; everything else takes the whole width */
   .live.with-cam { grid-template-columns: 110px minmax(0, 1fr); }
-  .live.with-cam .cam-note, .live h3, .zones, #faces, .agents, .think { grid-column: 1 / -1; }
+  .live.with-cam .cam-note { align-self: center; margin: 0; }
+  .meters, .live h3, .zones, #faces, .agents, .think { grid-column: 1 / -1; }
   .kv.stack { grid-template-columns: minmax(0, 1fr); gap: 1px 0; } .kv.stack dd { text-align: left; margin-bottom: 7px; }
 }
 /* on a phone a tap on the clip pauses it and a tap resumes, as in any feed of clips: the button in the bar would only crowd it
