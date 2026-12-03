@@ -53,11 +53,11 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 
 /* ── feed: one clip fills the screen, as in Reels ── */
 #view-feed { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; padding: 12px max(16px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); min-height: 0; }
-.stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: var(--r); }
+.stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; overflow: clip; border-radius: var(--r); }
 /* the clip is a portrait screen (9:16) as tall as the stage; on a phone it is the whole stage */
-.card { position: relative; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; border-radius: var(--r); overflow: hidden; background: #000; isolation: isolate; touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform; }
+.card { grid-area: 1 / 1; position: relative; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; border-radius: var(--r); overflow: hidden; overflow: clip; background: #000; isolation: isolate; touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform; }
 .card.settle { transition: transform .22s ease-out; }
-.media { position: absolute; inset: 0; pointer-events: none; } /* touches go to the clip as a whole: it is what the finger swipes */
+.media { position: absolute; inset: 0; pointer-events: none; overflow: hidden; overflow: clip; } /* touches go to the clip as a whole: it is what the finger swipes; clipped, not scrollable — the blurred frame behind is wider than the clip, and nothing may shift the clip inside itself */
 .media img, .media video, .media canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
 .media .back { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); filter: blur(28px) brightness(.5); }
 .media .fit { position: absolute; inset: 0; object-fit: contain; }
@@ -75,7 +75,14 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .how { color: var(--gold); letter-spacing: .04em; text-transform: none; }
 .cap h2 { font-size: clamp(19px, 2.2vw, 24px); line-height: 1.15; text-wrap: balance; }
 .cap p { color: #d6dee6; font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.card.more .cap p { cursor: pointer; } /* does not fit in two lines: a tap opens the whole of it («ещё») */
 .card.open .cap p { display: block; max-height: 40vh; overflow: auto; touch-action: pan-y; }
+/* the clip a swipe would bring, seen coming from under the finger: its opening frame and its name, in the place and the shape of the clip */
+.peek { grid-area: 1 / 1; position: relative; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; border-radius: var(--r); overflow: hidden; overflow: clip; background: #000; pointer-events: none; will-change: transform; }
+.peek.settle { transition: transform .22s ease-out; }
+.peek-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 64px 22px 16px; background: linear-gradient(to top, rgba(4, 7, 10, .92) 0%, rgba(4, 7, 10, .66) 55%, transparent 100%); display: grid; gap: 6px; }
+.peek-cap span { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #b9c4d0; }
+.peek-cap b { font-size: clamp(19px, 2.2vw, 24px); line-height: 1.15; }
 .src { font-size: 11.5px; color: #a9b6c3; text-decoration: none; overflow-wrap: anywhere; }
 .src:hover { color: var(--accent); }
 .heat { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: rgba(255, 255, 255, .1); z-index: 2; }
@@ -132,7 +139,7 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tile span { position: absolute; left: 10px; bottom: 8px; font-size: 13px; padding: 2px 8px; border-radius: 99px; background: rgba(4, 7, 10, .7); }
 .tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 calc(var(--gz, 0) * 6px) var(--gold); pointer-events: none; }
-.toast { position: absolute; z-index: 6; left: 14px; right: 14px; top: 18px; margin-inline: auto; width: fit-content; max-width: min(560px, calc(100% - 28px)); padding: 10px 16px; border-radius: 12px; background: rgba(12, 18, 24, .95); border: 1px solid var(--line); font-size: 14px; box-shadow: 0 10px 34px rgba(0, 0, 0, .5); animation: drop .3s ease-out; }
+.toast { position: absolute; z-index: 6; left: 14px; right: 14px; top: 18px; margin-inline: auto; width: fit-content; max-width: min(560px, calc(100% - 28px)); padding: 10px 16px; border-radius: 12px; background: rgba(12, 18, 24, .95); border: 1px solid var(--line); font-size: 14px; box-shadow: 0 10px 34px rgba(0, 0, 0, .5); animation: drop .3s ease-out; pointer-events: none; } /* a message never takes a touch meant for what is under it; where it stands is set by the page (stack): below the line of interest and the opened product — at once, without sliding over them */
 .gaze { position: fixed; z-index: 9; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid var(--accent); opacity: .55; pointer-events: none; transition: left .12s linear, top .12s linear; }
 
 /* ── live panel: what Argus reads right now ──
@@ -264,7 +271,10 @@ table.tight th { position: static; }
   #view-feed { display: block; padding: 0; }
   /* the stage takes exactly the screen between the two bars (their heights are measured by the page) */
   .stage { height: calc(100vh - var(--top-h, 48px) - var(--nav-h, 52px)); height: calc(100dvh - var(--top-h, 48px) - var(--nav-h, 52px)); min-height: 360px; border-radius: 0; } /* (vh for the browsers that do not know dvh yet) */
-  .card { width: 100%; aspect-ratio: auto; border-radius: 0; }
+  .card, .peek { width: 100%; aspect-ratio: auto; border-radius: 0; }
+  /* the two buttons of the welcome screen stay in sight at the bottom of it, however long the text above them is */
+  .hello .row { position: sticky; bottom: 0; z-index: 1; margin: 0 -14px; padding: 12px 14px 10px; background: linear-gradient(to top, var(--bg) 80%, transparent); }
+  .hello .row .big { flex: 1 1 auto; padding: 11px 14px; font-size: 15px; }
   .over { border-radius: 0; padding: 0 14px; }
   #over-cold { padding: 8px; }
   .tile span { font-size: 12px; left: 6px; bottom: 6px; }
@@ -286,5 +296,5 @@ table.tight th { position: static; }
    (and, growing into «Продолжить», push the clip down) */
 @media (max-width: 560px) { #btn-pause { display: none; } }
 /* wider than a phone but with the same bars (a tablet held upright): the clip keeps the shape of a phone screen */
-@media (min-width: 561px) and (max-width: 900px) { .card { width: auto; aspect-ratio: 9 / 16; border-radius: var(--r); } }
+@media (min-width: 561px) and (max-width: 900px) { .card, .peek { width: auto; aspect-ratio: 9 / 16; border-radius: var(--r); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

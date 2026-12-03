@@ -39,11 +39,13 @@ function png(r, g, b, w = 48, h = 32) { // a flat colour: enough for the page to
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const byQ = Object.fromEntries(catalog.topics.flatMap(t => [[t.q, t], [t.en, t]]));
 const CORS = { 'access-control-allow-origin': '*' };
-const net = { api: 0, media: 0, offline: false, clips: true, delay: 0, log: [] };
+const net = { api: 0, media: 0, offline: false, clips: true, delay: 0, log: [], clipReqs: 0, referers: [] };
+const LONG = 'Длинное описание ролика: оно не помещается в две строки подписи, и дочитать его можно, нажав на текст или на кнопку «Подробнее». '.repeat(2) + 'Вот его конец.';
 const clipsOf = t => { const h = hash('clips ' + t.id) % 8; return h === 0 ? 'none' : h <= 4 ? 'tall' : 'wide'; };
 const NAMES = ['alpha', 'bravo', 'cedar', 'delta', 'ember', 'fjord', 'gorse', 'heath'], UP = 'https://upload.wikimedia.org/mock/';
 async function mock(route) {
-  const u = new URL(route.request().url());
+  const u = new URL(route.request().url()), from = route.request().headers().referer;
+  if (from) net.referers.push(`${u.hostname}${u.pathname.slice(0, 24)} ← ${from}`); // nobody outside is to be told which page asks
   if (net.offline) return route.abort('internetdisconnected');
   if (u.pathname === '/w/api.php') {
     net.api++;
@@ -58,7 +60,7 @@ async function mock(route) {
     const clip = (i, tall) => { const n = id(i), W = tall ? 1080 : 1920, H = tall ? 1920 : 1080, f = tall ? 'tall' : off && i === 5 ? 'broken' : 'clip', dead = !tall && i === 7;
       return { pageid: n, title: `File:${NAMES[i]} ${q} ${off + i + 1}.webm`, index: i + 1, videoinfo: [{ url: `${UP}orig-${f}.webm`, descriptionurl: 'https://commons.wikimedia.org/wiki/File:Test.webm', thumburl: `https://thumb.wikimedia.org/mock/${colOf(n)}/${tall ? 't' : 'w'}${n}.png`, duration: !tall && i === 6 ? 2.4 : 9 + (n % 9), width: W, height: H, size: 4e6, mime: dead ? 'application/ogg' : 'video/webm',
         derivatives: dead ? [{ src: `${UP}x.mpd`, type: 'application/dash+xml', width: W, height: H }] : [{ src: `${UP}240p-${f}.webm`, type: 'video/webm; codecs="vp9, opus"', width: tall ? 136 : 426, height: 240 }, { src: `${UP}360p-${f}.mov`, type: 'video/quicktime; codecs="mp4v"', width: tall ? 202 : 640, height: 360 }, { src: `${UP}${tall ? '1080p' : '480p'}-${f}.webm`, type: 'video/webm; codecs="vp8"', width: tall ? 608 : 854, height: tall ? 1080 : 480 }],
-        extmetadata: { LicenseShortName: { value: 'CC0' }, Artist: { value: '<a href="//x">Автор <b>Ролика</b></a>' }, ImageDescription: { value: `Ролик: ${q}` }, Assessments: { value: !tall && i === 3 ? 'featured|quality' : '' } } }] }; };
+        extmetadata: { LicenseShortName: { value: 'CC0' }, Artist: { value: '<a href="//x">Автор <b>Ролика</b></a>' }, ImageDescription: { value: i < 2 ? `Ролик: ${q}. ${LONG}` : `Ролик: ${q}` }, Assessments: { value: !tall && i === 3 ? 'featured|quality' : '' } } }] }; };
     const count = kind === 't' ? (has === 'tall' && off === 0 ? 4 : 0) : kind === 'v' ? (has === 'none' || off >= 20 ? 0 : 8) : off >= 30 ? 0 : 6, more = kind !== 't' && count > 0 && off + 10 < (kind === 'v' ? 20 : 30);
     const pages = Array.from({ length: count }, (_, i) => kind === 'a'
       ? { pageid: id(i), title: `${t ? t.ru : q}: материал ${off + i + 1}`, index: i + 1, extract: `Это проверочный текст про «${t ? t.ru : q}» (лат. Testus, от др.-греч. τέστος). Он достаточно длинный, чтобы карточка считалась статьёй. ` + 'Ещё одна фраза для объёма и переноса строк на экране. '.repeat(9) + '...', fullurl: 'https://ru.wikipedia.org/wiki/Test', thumbnail: { source: `https://thumb.wikimedia.org/mock/${colOf(id(i))}/${id(i)}.png`, width: 960, height: 640 } }
@@ -67,7 +69,7 @@ async function mock(route) {
         : clip(i, kind === 't'));
     return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify({ batchcomplete: true, ...(more ? { continue: { gsroffset: off + 10, continue: 'gsroffset||' } } : {}), ...(count ? { query: { pages } } : {}) }) });
   }
-  net.media++;
+  net.media++; if (/\.(webm|mov)$/.test(u.pathname)) net.clipReqs++;
   if (/broken\.webm$|\.mov$|\.mpd$/.test(u.pathname)) return route.fulfill({ status: 404, headers: CORS, body: '' });
   if (u.pathname.endsWith('.webm')) return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'video/webm' }, body: fs.readFileSync(path.join(here, 'fixtures', /tall\.webm$/.test(u.pathname) ? 'tall.webm' : 'clip.webm')) });
   const m = /\/mock\/([0-9a-f]{6})\/(t?)/.exec(u.pathname), c = m ? m[1] : '808080', rgb = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -147,6 +149,11 @@ async function finger(page) {
 }
 const rect = (page, sel) => page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, shown: !e.hidden && cs.visibility !== 'hidden' && cs.display !== 'none' && r.width > 0 }; }, sel);
 const cardId = page => page.evaluate(() => { const c = window.__argus.S.cur; return c ? c.item.id : null; });
+const overlap = (a, b) => !!(a && b && a.shown && b.shown && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5);
+/* the top of the clip with a product open and a message on the screen: what stands where, and what is under the centre of the product's cross */
+const topOfClip = page => page.evaluate(() => { const R = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, shown: !e.hidden && cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 }; }, q = s => document.querySelector(s), x = q('#offer-x').getBoundingClientRect(), at = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2);
+  return { toast: R(q('#toast')), offer: R(q('#offer')), cross: R(q('#offer-x')), why: R(q('#offer-why')), fix: R(q('#fix')), kicker: R(q('.kicker')), rail: R(q('#rail')), under: at ? at.id || at.className : null, says: q('#toast').textContent.slice(0, 36) }; });
+const clipTopic = x => !!x.topic && clipsOf(catalog.topic(x.topic)) !== 'none';
 
 /* what the panel says about the face right now: every zone and the expressions under them */
 const zonesNow = page => page.evaluate(() => ({ zones: Object.fromEntries([...document.querySelectorAll('#zones .zone')].map(z => [z.dataset.z, { name: z.firstElementChild.textContent, text: z.querySelector('.what span').textContent, bar: parseInt(z.querySelector('i').style.width, 10) || 0, on: z.classList.contains('on') }])), tags: [...document.querySelectorAll('#faces .tag')].map(t => t.textContent) }));
@@ -183,6 +190,8 @@ async function scenarioViewer(browser, srv) {
   await run(page, 600, () => viewer(page, TASTE)); // (the list of agents on the panel is redrawn a few times a second)
   check('в первые секунды учитывается и мимика: плитка, встреченная улыбкой, весит больше', s.hypo.top.map(domRu)[0] === second && /по взгляду и мимике/.test(await page.locator('#agents li[data-a="mind"] span').innerText()), `первая в гипотезе: ${domRu(s.hypo.top[0])} · ${await page.locator('#agents li[data-a="mind"] span').innerText()}`);
   await shot(page, 'v3-feed-start');
+  const t0s = await page.evaluate(() => { const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, shown: !e.hidden && r.width > 0 }; }; return { toast: R(document.getElementById('toast')), fix: R(document.getElementById('fix')) }; });
+  check('A1 · сообщение не ложится на строку «интерес · верно · мимо»', t0s.toast.shown && t0s.fix.shown && !overlap(t0s.toast, t0s.fix) && t0s.toast.t >= t0s.fix.b, `строка до ${Math.round(t0s.fix.b)}, сообщение с ${Math.round(t0s.toast.t)}`);
 
   /* a long session of a viewer who loves two fields and a few topics elsewhere: the camera is on, so the feed turns its own pages */
   const seen = []; let last = null, stalls = 0, waits = 0, mid = null; const builds = new Set(), busy = new Set();
@@ -198,8 +207,12 @@ async function scenarioViewer(browser, srv) {
   });
   s = await state(page); const jr = await page.evaluate(() => window.__argus.ctx.journal);
   check('с камерой лента листает сама и не останавливается', s.views >= 150 && stalls === 0 && waits < 25, `${s.views} показов засчитано, ${seen.length} материалов; без материала: ${stalls}, ожиданий ролика: ${waits}`);
-  const fm = {}; for (const x of seen) fm[x.format] = (fm[x.format] || 0) + 1; const share = (fm.video || 0) / seen.length;
-  check('A3 · в основном ролики: не меньше 80% показанного — видео', share >= 0.8, `${Math.round(share * 100)}% из ${seen.length}: ${Object.entries(fm).map(([k, v]) => k + ' ' + v).join(', ')}`);
+  const fm = {}; for (const x of seen) fm[x.format] = (fm[x.format] || 0) + 1;
+  /* topics that have no clips are shown with what they have, so the share of clips is counted where there are clips to show */
+  const bare = seen.filter(x => x.topic && !clipTopic(x)), withClips = seen.filter(clipTopic), share = (fm.video || 0) / withClips.length, bareTopics = catalog.topics.filter(t => clipsOf(t) === 'none').length;
+  check('A3 · в основном ролики: там, где у тем ролики есть, не меньше 80% показанного — видео', share >= 0.8, `${Math.round(share * 100)}% материалов тем с роликами (${fm.video} из ${withClips.length}); вместе со стиль-картами — ${Math.round((fm.video || 0) / (withClips.length + (fm.style || 0)) * 100)}%; от всего показанного, считая темы без роликов, — ${Math.round((fm.video || 0) / seen.length * 100)}% из ${seen.length}: ${Object.entries(fm).map(([k, v]) => k + ' ' + v).join(', ')}`);
+  const bf = {}; for (const x of bare) bf[x.format] = (bf[x.format] || 0) + 1;
+  check('A6 · темы без роликов не пропускаются: показаны тем, что у них есть', bare.length >= 5 && !bf.video && new Set(bare.map(x => x.topic)).size >= 3, `тем без роликов ${bareTopics} из ${catalog.topics.length}; их материалов показано ${bare.length} из ${seen.length} (${Object.entries(bf).map(([k, v]) => k + ' ' + v).join(', ')}), тем — ${new Set(bare.map(x => x.topic)).size}`);
   check('остальные форматы не пропали: есть фото или статьи и стиль-карты', (fm.photo || 0) + (fm.article || 0) >= 1 && (fm.style || 0) >= 1, Object.entries(fm).map(([k, v]) => k + ' ' + v).join(', '));
   const idsSeen = seen.map(x => x.id), jid = jr.map(x => x.id);
   check('A4 · ролики разные: ни один материал не показан дважды', new Set(idsSeen).size === idsSeen.length && new Set(jid).size === jid.length, `${idsSeen.length} материалов, разных ${new Set(idsSeen).size}; в журнале ${jid.length}, разных ${new Set(jid).size}`);
@@ -594,15 +607,19 @@ async function scenarioSwipe(browser, srv) {
   const a = await cardId(page); let s = await state(page);
   check('первый ролик: назад листать некуда — кнопка «предыдущий» выключена', s.pos === 0 && s.hist === 1 && await page.locator('#btn-prev').isDisabled());
   /* the clip follows the finger, and a swipe up brings the next one */
-  await f.down(x, 520); for (let i = 1; i <= 6; i++) { await wait(20); await f.move(x, 520 - i * 20); }
-  const follow = await page.evaluate(() => document.getElementById('card').style.transform), same = await cardId(page) === a; await f.up();
+  const titleA = await text(page, '#c-title'), peekNow = () => page.evaluate(() => { const p = document.getElementById('peek'), c = document.getElementById('card').getBoundingClientRect(), r = p.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(), S = window.__argus.S, b = p.querySelector('.peek-cap b');
+    return { shown: !p.hidden, dir: p.dataset.dir, below: r.top - c.bottom, above: c.top - r.bottom, inSight: Math.round(Math.min(r.bottom, st.bottom) - Math.max(r.top, st.top)), same: Math.abs(r.width - c.width) < 1 && Math.abs(r.height - c.height) < 1, title: b && b.textContent, picture: !!p.querySelector('img.fit, canvas'), videos: p.querySelectorAll('video').length, up: S.up && S.up.item.id, views: S.views, hist: S.hist.length }; });
+  await f.down(x, 520); for (let i = 1; i <= 6; i++) { await wait(20); await f.move(x, 520 - i * 20); } await wait(120);
+  const follow = await page.evaluate(() => document.getElementById('card').style.transform), same = await cardId(page) === a, pk = await peekNow(); await shot(page, 'w0-peek-phone'); await f.up();
   const travel = Number((/translateY\((-?\d+)px\)/.exec(follow) || [])[1]);
   check('ролик едет за пальцем, пока палец не отпущен', travel <= -70 && travel >= -110 && same, `палец прошёл 120 px вверх — ролик сдвинут на ${travel} px`);
   check('свайп вверх пальцем — следующий ролик', await moved(a) && (s = await state(page)).pos === 1 && s.hist === 2 && !/вернулись|уже видели/.test(await how()), `${a} → ${s.cur.id}`);
   const b = s.cur.id; await wait(350);
+  check('из-под пальца виден следующий ролик — его кадр и название, сразу под текущим; видео для этого не грузится, показ не считается; он же и приходит', pk.shown && pk.dir === 'next' && Math.abs(pk.below - 8) <= 1 && pk.inSight >= 60 && pk.same && pk.picture && pk.videos === 0 && pk.views === 0 && pk.hist === 1 && pk.up === b && pk.title === s.cur.title && await page.evaluate(() => document.getElementById('peek').hidden), `под пальцем «${pk.title}» (${pk.inSight} px в кадре, зазор ${Math.round(pk.below)} px, роликов в нём ${pk.videos}) → пришёл «${s.cur.title}»`);
   check('после свайпа ролик стоит на месте: не уехал и не на паузе', await page.evaluate(() => document.getElementById('card').style.transform === '') && !s.paused);
-  /* down: the previous one */
-  await f.swipe(x, 250, 560);
+  /* down: the previous one — and it is the one seen coming from above */
+  await f.down(x, 250); for (let i = 1; i <= 6; i++) { await wait(20); await f.move(x, 250 + i * 20); } await wait(120); const pkd = await peekNow(); await f.up();
+  check('при протяжке вниз сверху виден предыдущий ролик', pkd.shown && pkd.dir === 'prev' && Math.abs(pkd.above - 8) <= 1 && pkd.inSight >= 60 && pkd.title === titleA && pkd.videos === 0, `сверху «${pkd.title}», ${pkd.inSight} px в кадре`);
   check('свайп вниз пальцем — предыдущий ролик, с пометкой', await moved(b) && await cardId(page) === a && (await state(page)).pos === 0 && /вы вернулись к ролику/.test(await how()), await how());
   await wait(300); await f.swipe(x, 250, 560); await wait(500);
   check('на первом ролике свайп вниз ничего не листает и говорит об этом', await cardId(page) === a && /Это первый ролик/.test(await text(page, '#toast')) && await page.evaluate(() => document.getElementById('card').style.transform === ''));
@@ -616,7 +633,7 @@ async function scenarioSwipe(browser, srv) {
   await f.down(x, 500); for (let i = 1; i <= 4; i++) { await wait(110); await f.move(x, 500 - i * 10); } await f.up(); await wait(500);
   check('короткое медленное движение (40 px) ролик не листает: он возвращается на место', await cardId(page) === c && await page.evaluate(() => document.getElementById('card').style.transform === '') && !(await state(page)).paused);
   await f.swipe(x, 500, 455, 80, 4);
-  check('быстрый короткий взмах (45 px) листает', await moved(c)); await wait(400);
+  check('быстрый короткий взмах (45 px) листает', await moved(c)); await wait(900); // (after a quick swipe Chromium swallows the next tap for about half a second — on an empty page too; the finger of the test waits it out)
   /* a tap pauses, a tap resumes — and the tap that pauses does not at once resume */
   await until(page, () => { const v = document.querySelector('#media video'); return !v || !v.paused; }, null, 3000);
   await page.touchscreen.tap(x, 330); await wait(600); s = await state(page);
@@ -637,22 +654,37 @@ async function scenarioSwipe(browser, srv) {
   const pinned = await until(page, () => { const c = window.__argus.S.cur; return c && c.item.topic && !document.getElementById('pin').hidden; }, null, 5000) || (await (async () => { for (let i = 0; i < 6; i++) { const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); if (await until(page, () => !document.getElementById('pin').hidden, null, 4000)) return true; } return false; })());
   const pinName = pinned ? await text(page, '#pin-name') : ''; if (pinned) await page.tap('#pin'); await wait(300);
   check('метка товара на ролике: касание открывает товар, лента при этом не листается и не встаёт на паузу', pinned && await page.locator('#offer').isVisible() && (await text(page, '#offer-name')) === pinName && /Вы открыли товар/.test(await text(page, '#offer-why')) && !(await state(page)).paused, pinName); await shot(page, 'w2-offer-phone');
-  const beforeOffer = await cardId(page); await f.swipe(x + 60, 150, 110, 80, 4); await wait(300); check('свайп по открытому товару ленту не листает', await cardId(page) === beforeOffer);
+  /* a message while the product is open («Записал…» after «Хочу такое») stands under the product, not on it */
+  await page.tap('#offer-yes'); await wait(250); const tp = await topOfClip(page);
+  check('A1 · сообщение при открытом товаре стоит под ним: не закрывает ни товар, ни его крестик, ни строку над ним', tp.toast.shown && tp.offer.shown && ![tp.offer, tp.cross, tp.why, tp.fix, tp.kicker].some(r => overlap(tp.toast, r)) && !overlap(tp.offer, tp.fix) && tp.under === 'offer-x', `«${tp.says}…» ${Math.round(tp.toast.t)}–${Math.round(tp.toast.b)}, товар ${Math.round(tp.offer.t)}–${Math.round(tp.offer.b)}, под центром крестика: ${tp.under}`);
+  const beforeOffer = await cardId(page); await f.swipe(x + 60, 150, 110, 80, 4); await wait(900); check('свайп по открытому товару ленту не листает', await cardId(page) === beforeOffer);
   await page.tap('#offer-x'); await wait(200); check('товар закрывается крестиком', !(await page.locator('#offer').isVisible()));
   /* sound: the viewer's choice, kept for the following clips */
-  const toVideo = async () => { for (let i = 0; i < 8; i++) { if (await page.evaluate(() => !!document.querySelector('#media video') && !document.getElementById('btn-sound').hidden)) return true; const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); await wait(500); } return false; };
+  const toVideo = async () => { for (let i = 0; i < 8; i++) { if (await page.evaluate(() => !!document.querySelector('#media video') && !document.getElementById('btn-sound').hidden)) return true; const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); await wait(900); } return false; };
   await toVideo(); const muted0 = await page.evaluate(() => document.querySelector('#media video').muted); await page.tap('#btn-sound'); await wait(200);
   const snd = await page.evaluate(() => ({ muted: document.querySelector('#media video').muted, on: document.getElementById('btn-sound').classList.contains('on'), label: document.getElementById('btn-sound').getAttribute('aria-label') }));
   check('ролики идут без звука, пока зритель сам его не включит', muted0 === true && snd.muted === false && snd.on && snd.label === 'Выключить звук', JSON.stringify(snd));
-  { const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); await wait(500); } await toVideo();
+  { const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); await wait(900); } await toVideo();
   check('включённый звук остаётся и на следующих роликах', await page.evaluate(() => document.querySelector('#media video').muted === false && document.getElementById('btn-sound').classList.contains('on')));
-  await page.tap('#btn-sound'); await wait(150); check('и выключается той же кнопкой', await page.evaluate(() => document.querySelector('#media video').muted === true && !document.getElementById('btn-sound').classList.contains('on')));
+  await page.tap('#btn-sound'); await wait(150); const sndOff = await page.evaluate(() => { const v = document.querySelector('#media video'), b = document.getElementById('btn-sound'); return { video: !!v, muted: v && v.muted, on: b.classList.contains('on'), hidden: b.hidden, sound: window.__argus.S.sound, format: document.getElementById('card').dataset.format }; });
+  check('и выключается той же кнопкой', sndOff.muted === true && !sndOff.on, JSON.stringify(sndOff));
   /* a portrait clip plays and fills the phone screen */
   const tallOk = await (async () => { for (let i = 0; i < 14; i++) { const st = await state(page); if (st.cur && st.cur.format === 'video' && st.cur.tall) return true; await f.swipe(x, 520, 220); await moved(st.cur && st.cur.id); await wait(350); } return false; })();
   await until(page, () => { const v = document.querySelector('#media video'); return v && v.readyState >= 2 && v.currentTime > 0.3; }, null, 5000);
   const tv = await page.evaluate(() => { const v = document.querySelector('#media video'), c = document.getElementById('card').getBoundingClientRect(), r = v.getBoundingClientRect(), top = document.querySelector('.top').getBoundingClientRect(), nav = document.querySelector('.tabs').getBoundingClientRect(); return { src: v.currentSrc, sources: [...v.querySelectorAll('source')].map(s => s.type), t: v.currentTime, vw: v.videoWidth, vh: v.videoHeight, fit: getComputedStyle(v).objectFit, loop: v.loop, inline: v.playsInline, full: Math.abs(r.width - c.width) < 1 && Math.abs(r.height - c.height) < 1, card: [c.left, c.top, c.right, c.bottom].map(Math.round), top: Math.round(top.bottom), nav: Math.round(nav.top) }; });
   check('вертикальный ролик играет и занимает весь экран телефона между верхней полосой и разделами', tallOk && tv.t > 0.3 && tv.vh > tv.vw && tv.fit === 'cover' && tv.full && tv.loop && tv.inline && tv.card[0] === 0 && tv.card[2] === W && Math.abs(tv.card[1] - tv.top) <= 1 && Math.abs(tv.card[3] - tv.nav) <= 1, `ролик ${tv.vw}×${tv.vh}, экран ролика ${tv.card.join(',')}, полоса до ${tv.top}, разделы с ${tv.nav}`); await shot(page, 'w3-tall-phone');
   check('проигрывателю дан список копий: первой — WebM покрупнее, для Safari — QuickTime', /1080p-tall\.webm$/.test(tv.src) && tv.sources.length === 3 && /^video\/webm/.test(tv.sources[0]) && tv.sources[1] === 'video/quicktime; codecs="mp4v"', tv.sources.join(' | '));
+  /* «ещё»: a description that does not fit in two lines is read in full — by a tap on the text, and shut by another */
+  const longOne = await (async () => { for (let i = 0; i < 24; i++) { if (await page.evaluate(() => { const c = document.getElementById('card'); return c.classList.contains('more') && c.dataset.format === 'video'; })) return true; const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); await wait(900); } return false; })();
+  const cap0 = await page.evaluate(() => { const t = document.getElementById('c-text'); return { len: t.textContent.length, h: t.clientHeight, cut: t.scrollHeight > t.clientHeight + 1, btn: !document.getElementById('btn-more').hidden }; });
+  await page.tap('#c-text'); await wait(250); const cap1 = await page.evaluate(() => { const t = document.getElementById('c-text'); return { len: t.textContent.length, h: t.clientHeight, open: document.getElementById('card').classList.contains('open'), end: /Вот его конец\.$/.test(t.textContent), fits: t.scrollHeight <= t.clientHeight + 1 || getComputedStyle(t).overflowY === 'auto' }; }), p1 = (await state(page)).paused;
+  await page.tap('#c-text'); await wait(250); const cap2 = await page.evaluate(() => ({ len: document.getElementById('c-text').textContent.length, open: document.getElementById('card').classList.contains('open') })), p2 = (await state(page)).paused;
+  check('описание ролика, которое не помещается в две строки, раскрывается целиком касанием текста («ещё») и так же сворачивается; пауза при этом не включается', longOne && cap0.cut && cap0.btn && cap1.open && cap1.end && cap1.len > cap0.len + 40 && cap1.h > cap0.h && cap1.fits && !cap2.open && cap2.len === cap0.len && !p1 && !p2, `${cap0.len} знаков в двух строках → ${cap1.len} целиком (${cap0.h} → ${cap1.h} px) → снова ${cap2.len}`);
+  /* nothing can shift the clip inside itself */
+  const scr = await page.evaluate(() => { const c = document.getElementById('card'), m = document.getElementById('media'), b = m.querySelector('.back') || m.firstElementChild; c.scrollTop = 30; m.scrollTop = 30; m.scrollLeft = 30; if (b) b.scrollIntoView({ block: 'start' }); document.getElementById('c-src').scrollIntoView({ block: 'start' }); c.scrollTo(0, 30);
+    const cr = c.getBoundingClientRect(), mr = m.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(), cap = document.querySelector('.cap').getBoundingClientRect(); return { card: c.scrollTop, media: m.scrollTop + m.scrollLeft, stage: document.getElementById('stage').scrollTop, whole: Math.abs(cr.top - mr.top) < 0.5 && Math.abs(cr.bottom - mr.bottom) < 0.5 && Math.abs(cr.top - st.top) < 1 && Math.abs(cap.bottom - cr.bottom) < 0.5, page: scrollX + scrollY }; });
+  check('ролик нельзя прокрутить внутри себя: после попыток прокрутки кадр и подпись на месте', scr.card === 0 && scr.media === 0 && scr.stage === 0 && scr.whole && scr.page === 0, JSON.stringify(scr));
+  check('ролики, картинки и запросы уходят без Referer: источнику не сообщается, с какой страницы пришли', net.clipReqs >= 8 && net.referers.length === 0 && await page.evaluate(() => (document.querySelector('meta[name="referrer"]') || {}).content === 'no-referrer'), `запросов роликов ${net.clipReqs}, всего к источникам ${net.api + net.media}, с Referer: ${net.referers.length}${net.referers.length ? ' — ' + net.referers.slice(0, 2).join('; ') : ''}`);
   check('свайпы пальцем: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
 
   console.log('\n— свайпы: мышь, колесо и клавиши на широком экране 1280×800 —');
@@ -702,6 +734,58 @@ async function scenarioSwipe(browser, srv) {
   await shot(page, 'w5-photo-phone'); net.clips = true; check('без роликов: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
 }
 
+/* A4 and A6 across sessions: what was shown is remembered apart from the journal and does not come again; nothing taken at page load
+   is lost; topics without clips are shown with what they have. Real time, keys. */
+async function scenarioMemory(browser, srv) {
+  console.log('\n— память о показанном и взятое при загрузке: новый зритель, быстрые свайпы, перезагрузка —');
+  const wait = ms => new Promise(r => setTimeout(r, ms)), KEY = 'argus.gmm.v1';
+  const { ctx, page, problems } = await open(browser, srv, { viewport: { width: 1280, height: 800 } });
+  /* everything the pool handed out (it marks it «seen») must stand somewhere: on a tile, in the line, in the history, in the memory of the shown */
+  const acct = () => page.evaluate(() => { const { S, ctx } = window.__argus, held = new Set([...S.cold.map(c => c.item.id), ...S.queue.map(e => e.item.id), ...S.hist.map(e => e.item.id), ...ctx.shown, ...ctx.journal.map(j => j.id)]), line = []; for (const c of ctx.pool.cache.values()) for (const it of c.items) line.push(it.id);
+    return { taken: ctx.pool.seen.size, lost: [...ctx.pool.seen].filter(id => !held.has(id)), cold: S.cold.map(c => ({ id: c.item.id, topic: c.topic.id })), queue: S.queue.length, line, shown: ctx.shown.length, total: ctx.profile.total }; });
+  await until(page, () => window.__argus.S.cold.length >= 8 && window.__argus.S.queue.length >= 3); await wait(900);
+  const a0 = await acct();
+  check('A6 · новый зритель, до кнопки: взятое у источников стоит на плитках первых 5 секунд или в очереди; лишние два кадра возвращены своим темам', a0.cold.length === 8 && a0.lost.length === 0 && a0.taken === a0.cold.length + a0.queue, `взято ${a0.taken}: плиток ${a0.cold.length}, в очереди ${a0.queue}; нигде не числится: ${a0.lost.length}`);
+  await page.click('#btn-nocam'); await until(page, () => window.__argus.S.mode === 'feed' && window.__argus.S.cur, null, 20000); await wait(300);
+  const a1 = await acct(), back = a0.cold.filter(c => a1.line.includes(c.id));
+  check('A6 · лента открылась: все восемь кадров первых 5 секунд, которые никто не выбрал, вернулись в очереди своих тем', back.length === 8 && a1.lost.length === 0 && a1.cold.length === 0, `вернулись ${back.length} из 8; нигде не числится: ${a1.lost.length}`);
+  /* and such a clip does come when its topic is asked for */
+  const came = await page.evaluate(async c => { const { ctx } = window.__argus, t = ctx.catalog.topic(c.topic), got = []; let n = 0; for (let i = 0; i < 12; i++) { const it = await ctx.pool.take(t, 'video'); if (!it) break; got.push(it); if (it.id === c.id) { n = i + 1; break; } } for (const it of got.reverse()) ctx.pool.put(it); return n; }, a0.cold[0]);
+  check('A6 · возвращённый кадр приходит, когда запрошена его тема', came >= 1, `по счёту ${came}-й материал темы «${catalog.topic(a0.cold[0].topic).ru}» (перед ним — её вертикальные ролики)`);
+  /* session 1: thirty materials flipped past in a third of a second each, then ten watched */
+  const cur = () => page.evaluate(() => { const c = window.__argus.S.cur; return c && { id: c.item.id, format: c.item.format, topic: c.item.topic && c.item.topic.id, title: c.item.title }; });
+  const flip = async () => { const id = await cardId(page); await page.keyboard.press('ArrowDown'); await until(page, id => { const S = window.__argus.S; return !S.wait && S.cur && S.cur.item.id !== id; }, id, 9000); return cur(); };
+  const fast = [], slow = []; let c = await cur();
+  for (let i = 0; i < 30; i++) { await wait(300); fast.push(c); c = await flip(); }
+  for (let i = 0; i < 10; i++) { await wait(1700); slow.push(c); c = await flip(); }
+  const m1 = await page.evaluate(() => ({ journal: window.__argus.ctx.journal.map(j => j.id), shown: window.__argus.ctx.shown.slice() })), topicked = x => x && x.topic;
+  check('A4 · пролистанное за треть секунды в журнал не попадает, но запоминается как показанное', fast.filter(x => m1.journal.includes(x.id)).length === 0 && fast.filter(topicked).every(x => m1.shown.includes(x.id)) && slow.filter(topicked).every(x => m1.shown.includes(x.id)) && slow.filter(x => m1.journal.includes(x.id)).length >= 8, `пролистано ${fast.length} (в журнале ${fast.filter(x => m1.journal.includes(x.id)).length}), досмотрено ${slow.length} (в журнале ${slow.filter(x => m1.journal.includes(x.id)).length}); в памяти о показанном ${m1.shown.length}`);
+  /* the returning viewer */
+  await page.reload(); await until(page, () => typeof window.__argus !== 'undefined'); await until(page, () => window.__argus.S.queue.length >= 3); await wait(1200);
+  const b0 = await acct(), again0 = await page.evaluate(() => window.__argus.ctx.shown.length);
+  check('A6 · вернувшийся зритель: для первых 5 секунд ничего не берётся, взятое при загрузке нигде не теряется', b0.cold.length === 0 && b0.lost.length === 0 && b0.total >= 5 && again0 === m1.shown.length, `плиток ${b0.cold.length}, в очереди ${b0.queue}, нигде не числится ${b0.lost.length}; память о показанном пережила перезагрузку: ${again0}`);
+  await page.click('#btn-nocam'); await until(page, () => window.__argus.S.mode === 'feed' && window.__argus.S.cur, null, 20000);
+  check('вернувшегося зрителя лента встречает без первых 5 секунд', /С возвращением/.test(await text(page, '#toast')));
+  const second = [await cur()]; for (let i = 0; i < 90; i++) { await wait(140); second.push(await flip()); }
+  const before = new Set([...fast, ...slow].filter(topicked).map(x => x.id)), rf = second.filter(x => x && fast.some(y => y.id === x.id)), rs = second.filter(x => x && slow.some(y => y.id === x.id));
+  check('A4 · после перезагрузки не приходит ничего из показанного раньше — ни досмотренное, ни пролистанное за треть секунды', second.filter(Boolean).length === 91 && rf.length === 0 && rs.length === 0 && new Set(second.map(x => x.id)).size === 91, `во второй сессии показано ${second.length}; снова пришло из пролистанных: ${rf.length}, из досмотренных: ${rs.length} (всего было ${before.size})`);
+  /* what the feed of a viewer without tastes is made of */
+  const all = [...fast, ...slow, ...second].filter(Boolean), vids = all.filter(x => x.format === 'video').length, bare = all.filter(x => x.topic && !clipTopic(x)), withClips = all.filter(clipTopic), styles = all.filter(x => !x.topic).length, bf = {}; for (const x of bare) bf[x.format] = (bf[x.format] || 0) + 1;
+  check('A3 · у зрителя без вкусов: там, где у тем ролики есть, не меньше 80% показанного — видео', vids / withClips.length >= 0.8, `${Math.round(vids / withClips.length * 100)}% материалов тем с роликами (${vids} из ${withClips.length}); вместе со стиль-картами — ${Math.round(vids / (withClips.length + styles) * 100)}%; от всего показанного, считая темы без роликов, — ${Math.round(vids / all.length * 100)}% из ${all.length}`);
+  check('A6 · темы без роликов приходят наравне с остальными и показаны фото или статьёй', bare.length >= 6 && !bf.video, `тем без роликов ${catalog.topics.filter(t => clipsOf(t) === 'none').length} из ${catalog.topics.length} (${Math.round(catalog.topics.filter(t => clipsOf(t) === 'none').length / catalog.topics.length * 100)}%); их материалов ${bare.length} из ${all.length} (${Math.round(bare.length / all.length * 100)}%): ${Object.entries(bf).map(([k, v]) => k + ' ' + v).join(', ')}`);
+  /* «Данные»: the memory is counted, exported and erased with everything else */
+  await page.click('[data-tab="data"]'); await wait(200); const dataT = await text(page, '#view-data'), counted = Number((/Показанных материалов в памяти\s+(\d+)/.exec(dataT) || [])[1]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#data-export')]); const file = path.join(os.tmpdir(), 'argus-shown-' + process.pid + '.json'); await dl.saveAs(file); const exp = JSON.parse(fs.readFileSync(file, 'utf8')); fs.rmSync(file);
+  check('«Данные»: память о показанном названа, посчитана и входит в выгрузку', /номера уже показанных материалов/.test(dataT) && counted >= before.size + 60 && Array.isArray(exp.shown) && exp.shown.length === counted && [...before].every(id => exp.shown.includes(id)), `в памяти ${counted}; в выгрузке ${exp.shown && exp.shown.length}`);
+  /* the ceiling: the newest five thousand are kept, the oldest are forgotten (a browser whose memory already holds more) */
+  const full = await open(browser, srv, { viewport: { width: 1280, height: 800 }, storage: { cookies: [], origins: [{ origin: srv.url, localStorage: [{ name: KEY, value: JSON.stringify({ v: 1, shown: Array.from({ length: 5200 }, (_, i) => 'v9' + String(i).padStart(6, '0')) }) }] }] } });
+  const cap = await full.page.evaluate(() => { const sh = window.__argus.ctx.shown, seen = window.__argus.ctx.pool.seen; return { n: sh.length, first: sh[0], last: sh[sh.length - 1], kept: seen.has('v9005199'), forgotten: !seen.has('v9000100') }; }); await full.ctx.close();
+  check('память о показанном имеет потолок: хранятся 5000 последних, самые старые забываются', cap.n === 5000 && cap.first === 'v9000200' && cap.last === 'v9005199' && cap.kept && cap.forgotten, JSON.stringify(cap));
+  await page.click('[data-tab="data"]'); await wait(150); await page.click('#data-erase'); await wait(80); await page.click('#data-erase'); await page.waitForLoadState('load'); await until(page, () => typeof window.__argus !== 'undefined');
+  check('«Стереть всё» стирает и память о показанном', await page.evaluate(k => localStorage.getItem(k) === null && window.__argus.ctx.shown.length === 0 && window.__argus.ctx.profile.total === 0, KEY));
+  check('память и взятое при загрузке: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
+}
+
 /* A1: the look — one clip on the whole screen, the caption over it at the bottom, the round buttons on the right — in four sizes of the screen */
 async function scenarioLayout(browser, srv) {
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -715,13 +799,23 @@ async function scenarioLayout(browser, srv) {
     /* the welcome screen: everything on it can be reached, nothing sticks out sideways */
     const hello = await page.evaluate(() => { const o = document.getElementById('over-welcome'), b = document.getElementById('btn-nocam'), st = document.getElementById('stage').getBoundingClientRect(); o.scrollTop = o.scrollHeight; const r = b.getBoundingClientRect(), n = document.getElementById('hello-note').getBoundingClientRect(); o.scrollTop = 0; return { reach: r.bottom <= st.bottom + 1 && n.bottom <= st.bottom + 1, wide: o.scrollWidth <= o.clientWidth, in: r.left >= 0 && r.right <= innerWidth }; });
     check(`${tag}: приветствие — кнопки и пояснение достижимы, ничего не вылезает вбок`, hello.reach && hello.wide && hello.in && await noScroll(), JSON.stringify(hello)); await shot(page, name('1-welcome'));
+    const inSight = await page.evaluate(() => ['btn-cam', 'btn-nocam'].map(id => { const b = document.getElementById(id), r = b.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(), nav = document.querySelector('.tabs').getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { id, t: Math.round(r.top), b: Math.round(r.bottom), ok: document.getElementById('over-welcome').scrollTop === 0 && r.top >= st.top && r.bottom <= st.bottom + 0.5 && r.bottom <= innerHeight && (innerWidth > 900 || r.bottom <= nav.top + 0.5) && at === b && r.height >= 40 }; }));
+    check(`${tag}: приветствие — «Включить камеру и начать» и «Без камеры» видны сразу, без прокрутки`, inSight.every(b => b.ok), inSight.map(b => `${b.id} ${b.t}–${b.b}`).join(', '));
     await (phone ? page.tap('#btn-nocam') : page.click('#btn-nocam')); await until(page, () => window.__argus.S.mode === 'cold', null, 8000); await wait(700);
     const cold = await page.evaluate(() => { const st = document.getElementById('stage').getBoundingClientRect(), nav = document.querySelector('.tabs').getBoundingClientRect(), ts = [...document.querySelectorAll('#mosaic .tile')].map(t => t.getBoundingClientRect()), hd = document.querySelector('.cold-head').getBoundingClientRect(); return { n: ts.length, inside: ts.every(r => r.left >= st.left - 1 && r.right <= st.right + 1 && r.top >= hd.bottom - 1 && r.bottom <= st.bottom + 1 && r.width > 100 && r.height > 100), clear: innerWidth > 900 || ts.every(r => r.bottom <= nav.top + 1) }; });
     check(`${tag}: первые 5 секунд — четыре плитки целиком на экране`, cold.n === 4 && cold.inside && cold.clear && await noScroll(), JSON.stringify(cold)); await shot(page, name('2-cold'));
     await until(page, () => window.__argus.S.mode === 'feed' && window.__argus.S.cur, null, 12000);
-    /* a portrait clip with its product pin on the screen */
     const next = async () => { const id = await cardId(page); await page.keyboard.press('ArrowDown'); await until(page, id => window.__argus.S.cur && window.__argus.S.cur.item.id !== id, id, 4000); };
     const find = async ok => { for (let i = 0; i < 30; i++) { const st = await state(page); if (st.cur && ok(st.cur)) return true; await next(); await wait(120); } return false; };
+    /* the product opened in the first seconds, while the message of the start («за 5 секунд…», 6 seconds long) is still on the screen */
+    const touch = sel => (phone ? page.tap(sel) : page.click(sel));
+    if (!(await until(page, () => { const c = window.__argus.S.cur; return c && c.item.topic && !document.getElementById('pin').hidden; }, null, 4300))) { await next(); await find(c => c.topic); await until(page, () => !document.getElementById('pin').hidden, null, 5000); }
+    const early = await page.evaluate(() => !document.getElementById('toast').hidden); await touch('#pin'); await wait(350); if (!(await page.evaluate(() => !document.getElementById('toast').hidden))) { await touch('#offer-yes'); await wait(250); }
+    const tc = await topOfClip(page); await shot(page, name('3a-message-and-product'));
+    check(`${tag}: сообщение не ложится на открытый товар, его крестик и строку над ним; товар не заходит на строку интереса или подсказку`, tc.toast.shown && tc.offer.shown && ![tc.offer, tc.cross, tc.why, tc.fix, tc.kicker, tc.rail].some(r => overlap(tc.toast, r)) && !overlap(tc.offer, tc.fix) && tc.offer.t >= tc.fix.b && tc.under === 'offer-x', `${early ? 'сообщение начала ленты' : 'сообщение'} «${tc.says}…» ${Math.round(tc.toast.t)}–${Math.round(tc.toast.b)}; строка до ${Math.round(tc.fix.b)}, товар ${Math.round(tc.offer.t)}–${Math.round(tc.offer.b)}, подпись с ${Math.round(tc.kicker.t)}; под центром крестика: ${tc.under}`);
+    await touch('#offer-x'); await wait(120); const shut = await page.evaluate(() => ({ offer: document.getElementById('offer').hidden, toast: !document.getElementById('toast').hidden }));
+    check(`${tag}: крестик товара нажимается сразу, пока сообщение ещё на экране`, shut.offer, `товар закрыт: ${shut.offer}; сообщение ещё на экране: ${shut.toast}`); await next();
+    /* a portrait clip with its product pin on the screen */
     const gotTall = await find(c => c.format === 'video' && c.tall && c.topic); await until(page, () => !document.getElementById('pin').hidden && document.getElementById('toast').hidden, null, 9000);
     await until(page, () => { const v = document.querySelector('#media video'); return v && v.currentTime > 0.2; }, null, 4000);
     const g = await page.evaluate(() => {
@@ -904,6 +998,7 @@ try {
   if (want('nocam')) await scenarioNoCamera(browser, srv);
   if (want('face')) await scenarioFace(browser, srv);
   if (want('swipe')) await scenarioSwipe(browser, srv);
+  if (want('memory')) await scenarioMemory(browser, srv);
   if (want('layout')) await scenarioLayout(browser, srv);
   if (want('site')) await scenarioSite(browser, srv);
   if (want('gate')) await scenarioGate(browser);

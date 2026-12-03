@@ -524,6 +524,25 @@ await atest('пул: ролик ищется сначала среди верт�
   assert.equal(peak, 1, 'запросы идут по одному'); const gaps = lines.flatMap(st => st.slice(1).map((t, i) => t - st[i])); assert.ok(gaps.length >= 6 && Math.min(...gaps) >= 100, 'с паузой между ними: ' + Math.min(...gaps) + ' мс');
 });
 
+await atest('пул: отмеченный как лучший ролик темы выходит раньше её обычных роликов при любом начале поиска; лучший с дальней страницы обгоняет ещё не показанные обычные', async () => {
+  const g = catalog.topic('guitar'), first = clips['guitar:video'], plain = (p, n) => ({ ...p, pageid: p.pageid + n * 1e9, title: p.title.replace('File:', `File:Zz page ${n} `), videoinfo: [{ ...p.videoinfo[0], extmetadata: { ...p.videoinfo[0].extmetadata, Assessments: { value: '' } } }] });
+  /* the second page: the same real records without their marks, and one of them marked as featured */
+  const second = { batchcomplete: true, query: { pages: first.query.pages.map((p, i) => { const q = plain(p, 1); if (i === 4) q.videoinfo[0].extmetadata.Assessments = { value: 'featured' }; return q; }) } };
+  for (const pick of [0, 1, 2, 3]) { // whatever the pool's dice say, the search for clips starts at its first page
+    const rand = B.rng(pick + 1); rand.pick = a => a[Math.min(pick, a.length - 1)]; const log = [];
+    const pool = new Pool({ rand, fetchJson: async url => { const u = new URL(url), q = u.searchParams.get('gsrsearch'), off = Number(u.searchParams.get('gsroffset')); log.push((/fileh:/.test(q) ? 'tall' : 'video') + ':' + off); if (/fileh:/.test(q)) return { batchcomplete: true }; return off === 0 ? first : off === 10 ? second : { batchcomplete: true }; } });
+    const out = []; for (let i = 0; i < 30; i++) { const it = await pool.take(g, 'video', { strict: true }); if (!it) break; out.push(it); }
+    assert.deepEqual(log.slice(0, 2), ['tall:0', 'video:0'], 'поиск роликов начинается с первой страницы'); assert.equal(pool.cache.get('guitar:video').from, 0);
+    assert.equal(out.length, 20); assert.equal(out[0].best, 2, 'избранный ролик темы — первый'); assert.ok(/Little tombstone/.test(out[0].sub));
+    assert.equal(out.findIndex((x, i) => i > 0 && x.best === 2), 10, 'избранный со второй страницы идёт первым из неё');
+  }
+  /* a featured clip of a later page that arrives while plain ones of the first page are still waiting goes ahead of them */
+  const rand = B.rng(9); rand.pick = a => a[0]; const pool = new Pool({ rand, fetchJson: async url => { const u = new URL(url), q = u.searchParams.get('gsrsearch'), off = Number(u.searchParams.get('gsroffset')); if (/fileh:/.test(q)) return { batchcomplete: true }; return off === 0 ? first : off === 10 ? second : { batchcomplete: true }; } });
+  const head = []; for (let i = 0; i < 3; i++) head.push(await pool.take(g, 'video', { strict: true })); const c = pool.cache.get('guitar:video'); assert.equal(c.items.length, 7);
+  c.items.push(...parseVideos(second, g)); c.items.sort((x, y) => (y.best || 0) - (x.best || 0)); // what the pool does when the next page arrives
+  assert.equal((await pool.take(g, 'video', { strict: true })).best, 2); assert.equal((await pool.take(g, 'video', { strict: true })).best, 0);
+});
+
 test('цвет картинки → ключи', () => {
   const fill = (r, g, b) => { const a = new Uint8ClampedArray(64 * 4); for (let i = 0; i < a.length; i += 4) { a[i] = r; a[i + 1] = g; a[i + 2] = b; a[i + 3] = 255; } return a; };
   assert.deepEqual(paletteKeys(fill(220, 30, 30)), ['hue:red', 'tone:mid', 'sat:vivid', 'temp:warm']);

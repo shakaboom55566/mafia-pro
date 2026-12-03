@@ -20,24 +20,28 @@ const SIM = LOCAL && new URLSearchParams(location.search).has('sim'); // automat
 /* ───────── what is kept between sessions: numbers only, in this browser ───────── */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 const rand = B.rng((Date.now() ^ Math.floor(Math.random() * 2 ** 31)) >>> 0);
+/* The numbers of the materials already shown, so that none comes twice — in this session or in a later one, however fast it was flipped
+   past. Kept in this browser only, apart from the journal (which holds the showings that were counted, and only the last 300 of them).
+   The newest SHOWN_MAX are kept: beyond that the oldest are forgotten and may, much later, come again. */
+const SHOWN_MAX = 5000;
 const ctx = {
   catalog, rand, profile: new B.Profile(saved.profile), habits: new B.Habits(saved.habits), scorer: new B.Scorer(saved.scorer), baseline: new B.Baseline(),
-  journal: saved.journal || [], triggers: saved.triggers || [], best: saved.best || {}, settings: Object.assign({ auto: true, showCam: true, showGaze: true }, saved.settings),
+  journal: saved.journal || [], shown: Array.isArray(saved.shown) ? saved.shown.filter(x => typeof x === 'string').slice(-SHOWN_MAX) : [], triggers: saved.triggers || [], best: saved.best || {}, settings: Object.assign({ auto: true, showCam: true, showGaze: true }, saved.settings),
   pool: null, page: { extra: {}, builtAt: 0, plan: null }, S: null, faces: null,
 };
 const { profile, habits, scorer, baseline } = ctx;
 B.setFieldOf(fieldOfTopic);
 ctx.pool = new Pool({ rand });
 const pool = ctx.pool;
-for (const j of ctx.journal) pool.seen.add(j.id); // what was watched in earlier sessions does not come again
+for (const id of ctx.shown) pool.seen.add(id); for (const j of ctx.journal) pool.seen.add(j.id); // what was shown in earlier sessions does not come again
 
 const S = ctx.S = {
   mode: 'welcome', tab: 'feed', camera: false, paused: false, pauseWhy: null, sample: null, pt: null, gaze: null, gazeQ: 'none', gazeErr: null, smooth: B.smoother(),
-  cur: null, queue: [], hist: [], pos: -1, noVideo: new Set(), recent: [], sinceStyle: 0, filling: false, cold: [], coldRun: null, collect: null, hover: false, pointer: null, sound: false,
+  cur: null, queue: [], hist: [], pos: -1, noVideo: new Set(), recent: [], sinceStyle: 0, filling: false, cold: [], coldOver: false, coldRun: null, collect: null, hover: false, pointer: null, sound: false, up: null,
   noAtt: 0, backAtt: 0, closedFor: 0, live: 0, att: 0, lastTick: performance.now(), views: 0, trig: null, hypo: null, offerAt: -1e9, gazeLock: 0, badPicks: 0, lastAct: performance.now(), busy: false, wait: 0,
 };
 let sense = null, saveTimer = 0, erased = false;
-function save() { if (erased) return; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, profile, habits, scorer, journal: ctx.journal.slice(0, 300), triggers: ctx.triggers.slice(0, 100), best: ctx.best, settings: ctx.settings, savedAt: Date.now() })); } catch (e) {} }
+function save() { if (erased) return; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, profile, habits, scorer, journal: ctx.journal.slice(0, 300), shown: ctx.shown, triggers: ctx.triggers.slice(0, 100), best: ctx.best, settings: ctx.settings, savedAt: Date.now() })); } catch (e) {} }
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 1200); };
 ctx.save = save;
 ctx.erase = () => { erased = true; clearTimeout(saveTimer); try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
@@ -53,7 +57,15 @@ function drawAgents() {
 const METERS = [['att', 'Внимание', ''], ['int', 'Интерес', 'gold']];
 $('meters').innerHTML = METERS.map(([k, n, c]) => `<div class="meter ${c}" data-m="${k}"><span>${n}</span><div class="track"><i></i></div><b>—</b></div>`).join('');
 function meter(k, v) { const m = $('meters').querySelector(`[data-m="${k}"]`); m.querySelector('i').style.width = (v == null ? 0 : Math.round(B.clamp(v) * 100)) + '%'; m.querySelector('b').textContent = pct(v); }
-function toast(text, ms = 4200) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
+function toast(text, ms = 4200) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); stack(); }
+/* The top of the clip holds, from the top down: the line of interest (or the hint), the opened product, a message. None may lie on
+   another: the product is put under the line when it opens, a message — under whatever is there, and it steps down when a product opens */
+function stack() {
+  const t = $('toast'); if (t.hidden || (drag && drag.moved)) return; // (not while the clip is travelling with the finger)
+  const st = $('stage').getBoundingClientRect(), top = $('card').getBoundingClientRect().top - st.top, fx = $('fix'), of = $('offer'), onClip = S.mode === 'feed' && !$('card').hidden && $('over-pause').hidden;
+  const y = !onClip ? 18 : !of.hidden ? top + of.offsetTop + of.offsetHeight + 8 : !fx.hidden ? top + fx.offsetTop + fx.offsetHeight + 8 : 18; // (the places they are laid out at, not where their opening movement has got to)
+  t.style.top = Math.max(18, Math.round(y)) + 'px';
+}
 const HOW = { exploit: 'по вашему профилю', explore: 'разведка: новое для вас', probe: 'проверяю гипотезу', random: 'контрольный показ: случайная тема', gaze: 'вы посмотрели — показываю', tap: 'вы выбрали', back: 'вы вернулись к ролику', again: 'вы это уже видели' };
 const label = it => (it.sub ? `${it.title} — ${it.sub}` : it.title);
 const PHONE = matchMedia('(max-width: 900px)');
@@ -65,11 +77,11 @@ async function plan(forceTopic) {
   for (let tries = 0; tries < 4; tries++) {
     const fmt = forceTopic ? 'video' : B.chooseFormat(profile, { rand, sinceStyle: S.sinceStyle });
     if (!forceTopic && (fmt === 'style' || !pool.online())) { S.sinceStyle = 0; return style(); }
-    /* a clip is wanted: a topic already known to have none waits for its turn as a photo or an article; the last try takes whatever the topic has */
-    const strict = fmt === 'video' && !forceTopic && tries < 3, withVideo = strict ? catalog.topics.filter(t => !S.noVideo.has(t.id)) : catalog.topics;
-    const pick = forceTopic ? { topic: forceTopic, how: 'probe' } : B.chooseTopic(withVideo.length >= 20 ? withVideo : catalog.topics, profile, { recent: [...S.recent, ...queued], rand });
-    const item = await pool.take(pick.topic, fmt, { strict });
-    if (!item) { if (strict && pool.online()) S.noVideo.add(pick.topic.id); if (forceTopic) break; continue; }
+    /* a clip is wanted, but a topic that has none is not passed over: it is shown with what it has — a photo, else an article */
+    const pick = forceTopic ? { topic: forceTopic, how: 'probe' } : B.chooseTopic(catalog.topics, profile, { recent: [...S.recent, ...queued], rand });
+    const item = await pool.take(pick.topic, fmt);
+    if (!item) { if (forceTopic) break; continue; }
+    if (fmt === 'video' && item.format !== 'video') S.noVideo.add(pick.topic.id); // (a note for the diagnostics: topics found to have no clips)
     if (await prepare(item, ctx.faces)) { S.sinceStyle++; return { item, how: pick.how }; }
     if (forceTopic) break;
   }
@@ -90,14 +102,20 @@ function takeNext() {
   /* one subject never comes twice in a row: a clip on the subject just shown waits for a turn (the clips that open the feed after
      the first 5 seconds were prepared apart from the ones already standing in the line, so the two may meet) */
   const was = S.hist[Math.min(S.pos, S.hist.length - 1)], last = was && was.item.topic, same = e => !!(last && e.item.topic && e.item.topic.id === last.id);
+  const up = S.up; S.up = null; if (up && S.queue.includes(up) && !same(up)) return S.queue.splice(S.queue.indexOf(up), 1)[0]; // the one already seen coming from under the finger
   let first = -1, bi = -1, bs = -1; S.queue.forEach((e, i) => { if (same(e)) return; if (first < 0) first = i; const s = B.colourFit(profile, e.item.keys) - i * 0.03; if (s > bs) { bs = s; bi = i; } });
   return S.queue.splice(first < 0 ? 0 : bs > 0.05 ? bi : first, 1)[0];
 }
+/* what a swipe would bring: the next clip (fixed from the moment it is first seen coming, so that it is the one that comes) or the previous one */
+function upNext() { if (S.pos < S.hist.length - 1) return S.hist[S.pos + 1]; if (!S.queue.length) return null; if (!S.up || !S.queue.includes(S.up)) { const e = takeNext(); S.queue.unshift(e); S.up = e; } return S.up; }
 /* the first 5 seconds need eight pictures from eight different fields, ready before the viewer presses the button:
    the opening frames of eight clips — the ones that draw the eye then open the feed */
 async function prepareCold() {
+  if (profile.total >= 5) return; // a viewer who is known already is not asked the first 5 seconds again: nothing is taken for them
   const doms = [...catalog.domains].sort(() => rand() - 0.5).slice(0, 10);
-  await Promise.all(doms.map(async d => { const t = rand.pick(catalog.topics.filter(x => x.domain === d.id)); if (!t) return; const it = await pool.take(t, 'video', { quick: true }); if (it && it.img && await prepare(it) && S.cold.length < 8) S.cold.push({ topic: t, item: it }); }));
+  /* ten are asked for, eight are needed: the two to spare, a frame that came too late and one whose picture did not load go back to the
+     line of their topic — nothing that was found is used up unseen */
+  await Promise.all(doms.map(async d => { const t = rand.pick(catalog.topics.filter(x => x.domain === d.id)); if (!t) return; const it = await pool.take(t, 'video', { quick: true }); if (!it) return; if (it.img && await prepare(it) && !S.coldOver && S.cold.length < 8) S.cold.push({ topic: t, item: it }); else { if (it.ready === false) it.ready = null; pool.put(it); } }));
 }
 
 /* ───────── the clip on the stage ───────── */
@@ -134,7 +152,10 @@ function show(entry, how, dir = 'up') {
   $('c-how').textContent = HOW[how] || ''; $('c-title').textContent = item.title; $('c-text').textContent = item.text || item.sub || '';
   const a = $('c-src'); a.textContent = [item.sub && item.text ? item.sub : null, item.credit].filter(Boolean).join(' · ') + (item.url ? ' ↗' : ''); if (item.url) a.href = item.url; else a.removeAttribute('href');
   $('offer').hidden = true; $('pin').hidden = true; $('pin').style.setProperty('--gz', 0); $('heat').style.width = '0%'; $('fix-score').textContent = '—';
-  $('btn-more').hidden = !(item.full && item.full.length > (item.text || '').length + 40); $('btn-sound').hidden = !(item.format === 'video' && item.video); soundButton();
+  card.scrollTop = 0; $('media').scrollTop = 0; peek.hidden = true; stack();
+  /* the caption shows two lines; whatever does not fit can be read in full — by the button or by a tap on the text, as «ещё» in any feed of clips */
+  const tx = $('c-text'), long = (item.full || '').length > (item.text || '').length + 40 || tx.scrollHeight > tx.clientHeight + 1; card.classList.toggle('more', long);
+  $('btn-more').hidden = !long; $('btn-sound').hidden = !(item.format === 'video' && item.video); soundButton();
   $('btn-prev').disabled = S.pos <= 0;
   if (item.topic) { S.recent.push(item.topic.id); if (S.recent.length > 14) S.recent.shift(); }
   S.live = 0;
@@ -176,7 +197,11 @@ function judge(c, shut) {
 function zonesOff() { if (S.gazeQ !== 'fine') return; S.gazeQ = 'rough'; toast('Показ товара по взгляду отключён: он дважды сработал, когда вы на товар не смотрели. Точности камеры для этого не хватает — открывайте товар нажатием.', 8000); agent('eye', 'зоны взгляда отключены: ложные срабатывания'); }
 /* The feed keeps what was shown: a swipe down goes back through it, a swipe up — forward again and then on to new clips.
    When the feed turns the page itself (the clip ended, the eyes left), it always brings a new one. */
-function advance() { const e = takeNext(); S.hist.push(e); if (S.hist.length > 40) S.hist.shift(); S.pos = S.hist.length - 1; show(e, null, 'up'); fill(); }
+function advance() {
+  const e = takeNext(); S.hist.push(e); if (S.hist.length > 40) S.hist.shift(); S.pos = S.hist.length - 1;
+  if (e.item.topic) { ctx.shown.push(e.item.id); if (ctx.shown.length > SHOWN_MAX) ctx.shown.splice(0, ctx.shown.length - SHOWN_MAX); saveSoon(); } // remembered the moment it is shown, not when (and if) the showing is counted
+  show(e, null, 'up'); fill();
+}
 function next(reason) {
   if (S.mode !== 'feed') return;
   if (S.wait) return settle();
@@ -226,7 +251,8 @@ function offer(kind) {
   const c = S.cur; if (!c || c.offer || !c.item.topic) return; c.offer = true;
   const t = c.item.topic, name = c.product || rand.pick(t.offers);
   $('offer-why').textContent = WHY[kind](t);
-  $('offer-name').textContent = name; $('offer').hidden = false; $('offer').dataset.kind = kind; $('offer-yes').hidden = false; $('pin').hidden = true;
+  const fx = $('fix'); $('offer').style.top = (fx.hidden ? 14 : fx.offsetTop + fx.offsetHeight + 8) + 'px'; // under the line of interest or the hint, however many lines it takes
+  $('offer-name').textContent = name; $('offer').hidden = false; $('offer').dataset.kind = kind; $('offer-yes').hidden = false; $('pin').hidden = true; stack();
   const om = $('offer-media'); om.hidden = true; om.textContent = '';
   if (c.item.format !== 'video' && pool.online()) pool.take(t, 'video', { strict: true, quick: true }).then(v => { if (!v || !S.cur || S.cur !== c || v.format !== 'video') return; const el = document.createElement('video'); Object.assign(el, { muted: true, loop: true, autoplay: true, playsInline: true }); el.setAttribute('playsinline', ''); if (v.img) el.poster = v.img; for (const s of v.sources || [{ src: v.video }]) { const so = document.createElement('source'); so.src = s.src; if (s.type) so.type = s.type; el.append(so); } om.append(el); el.play().catch(() => {}); om.hidden = false; pool.put(v); }); // (the clip stays in the line of its topic: the feed will still show it)
   /* a product the viewer opened with their own hand was certainly looked at */
@@ -340,7 +366,7 @@ function panel() {
   /* corrections teach the reading of the face: without a camera there is nothing to correct — a hint how to turn the pages stands there instead */
   $('fix-box').hidden = !S.camera; $('hint-nocam').hidden = S.camera || S.views >= 3; $('fix').hidden = $('fix-box').hidden && $('hint-nocam').hidden;
   if (S.camera && sense) agent('eye', cam ? `лицо в кадре · ${B.plural(Math.round(sense.fps || 0), 'кадр', 'кадра', 'кадров')} в секунду · голова ${Math.round(s.yaw - baseline.m.yaw)}°/${Math.round(s.pitch - baseline.m.pitch)}°${S.gazeErr != null && S.gazeQ !== 'none' ? ' · взгляд ±' + Math.round(S.gazeErr * 100) + '% экрана' : ''}${scorer.lessons ? ' · чтение мимики подстроено по ' + B.plural(scorer.lessons, 'вашему действию', 'вашим действиям', 'вашим действиям') : ''}` : 'лица нет в кадре');
-  drawAgents();
+  drawAgents(); stack();
   const ov = $('cam-ov'), box = $('cam-box'); box.hidden = !(S.camera && ctx.settings.showCam && !SIM); $('live').classList.toggle('with-cam', !box.hidden); $('cam-note').hidden = box.hidden;
   if (!box.hidden) { const w = (ov.width = ov.clientWidth), h = (ov.height = ov.clientHeight), x = ov.getContext('2d'); x.clearRect(0, 0, w, h); if (cam && s.box) { x.strokeStyle = '#1fbfae'; x.lineWidth = 2; x.strokeRect(s.box[0] * w, s.box[1] * h, (s.box[2] - s.box[0]) * w, (s.box[3] - s.box[1]) * h); } }
 }
@@ -372,6 +398,7 @@ async function begin(withCamera) {
     await calibrate();
   }
   if (profile.total < 5) await cold(); else toast(`С возвращением. Помню вас по ${B.plural(profile.total, 'показу', 'показам', 'показам')} — продолжаю с того же места.`);
+  for (const c of S.cold) if (!S.queue.some(e => e.item === c.item)) pool.put(c.item); S.cold = []; S.coldOver = true; // whatever was prepared for the first 5 seconds and did not open the feed waits for the turn of its topic
   startFeed();
 }
 async function calibrate() {
@@ -394,7 +421,7 @@ async function calibrate() {
 }
 async function cold() {
   for (let i = 0; i < 30 && S.cold.length < 8 && pool.online(); i++) await wait(100); // give the pictures a moment
-  if (S.cold.length < 4) { for (const c of S.cold) pool.put(c.item); S.hypo = { top: [], signal: false }; toast('Первые 5 секунд пропущены: кадры для них не загрузились. Начинаю с широкой разведки.', 5000); return; }
+  if (S.cold.length < 4) { S.hypo = { top: [], signal: false }; toast('Первые 5 секунд пропущены: кадры для них не загрузились. Начинаю с широкой разведки.', 5000); return; }
   S.mode = 'cold'; over('cold');
   const byGaze = S.camera && S.gazeQ !== 'none';
   $('cold-text').textContent = byGaze ? 'Просто смотрите — что притягивает взгляд?' : 'Наведите указатель или нажмите на то, что цепляет.';
@@ -411,8 +438,7 @@ async function cold() {
   S.hypo = B.coldStart(profile, all.map(t => ({ topic: t.topic, share: total > 0.4 ? t.dwell / total : 0 })), catalog); S.hypo.source = src;
   /* the clips whose opening frames drew the eye open the feed: they are already loaded */
   const ranked = [...all].sort((a, b) => b.dwell - a.dwell), opens = S.hypo.signal ? ranked.slice(0, 2).filter(t => t.dwell > 0) : [];
-  S.queue.unshift(...opens.map(t => ({ item: t.item, how: src === 'gaze' ? 'gaze' : 'tap' })));
-  for (const c of S.cold) if (!opens.some(t => t.item === c.item)) pool.put(c.item); // the rest are not thrown away: each waits for the turn of its topic
+  S.queue.unshift(...opens.map(t => ({ item: t.item, how: src === 'gaze' ? 'gaze' : 'tap' }))); // (the rest are not thrown away — see begin())
   toast(S.hypo.signal && S.hypo.top.length ? `Первая гипотеза за 5 секунд: вас тянет к «${S.hypo.top.map(t => t.domain.ru).join('» и «')}». Уверенность низкая — проверяю.` : 'За 5 секунд сигнала не хватило — начинаю с широкой разведки.', 6000);
   agent('mind', S.hypo.signal ? `первые 5 секунд: ${S.hypo.top.map(t => t.domain.ru + ' ' + pct(t.share) + '%').join(', ') || 'взгляд не задержался'} (${src === 'gaze' ? 'по взгляду и мимике' : 'по указателю'})` : 'первые 5 секунд: сигнала нет');
 }
@@ -442,7 +468,8 @@ $('btn-cam').addEventListener('click', () => begin(true));
 $('btn-nocam').addEventListener('click', () => begin(false));
 $('btn-next').addEventListener('click', () => next('skip'));
 $('btn-prev').addEventListener('click', prev);
-$('btn-more').addEventListener('click', () => { const c = S.cur; if (!c) return; c.exp.expanded = true; $('c-text').textContent = c.item.full || c.item.text; $('card').classList.add('open'); $('btn-more').hidden = true; });
+const more = on => { const c = S.cur; if (!c) return; if (on) c.exp.expanded = true; $('c-text').textContent = (on && c.item.full) || c.item.text || c.item.sub || ''; card.classList.toggle('open', on); $('c-text').scrollTop = 0; $('btn-more').hidden = on; };
+$('btn-more').addEventListener('click', () => more(true));
 /* sound is the viewer's choice and stays for the following clips, as in any feed of clips */
 $('btn-sound').addEventListener('click', () => { const v = document.querySelector('#media video'); S.sound = !(S.sound && !(v && v.muted)); if (v) { v.muted = !S.sound; if (S.sound) v.play().catch(() => {}); } soundButton(); });
 $('pin').addEventListener('click', () => offer('tap'));
@@ -452,7 +479,7 @@ $('btn-pause').addEventListener('click', () => (S.paused ? resume() : pause('use
 $('btn-resume').addEventListener('click', resume);
 $('over-pause').addEventListener('click', e => { if (e.target.closest('button')) return; if (S.pauseWhy === 'user') resume(); });
 $('btn-cam-toggle').addEventListener('click', toggleCamera);
-$('offer-x').addEventListener('click', () => { const c = S.cur; if (c) judge(c, performance.now() - S.offerAt < 1500); $('offer').hidden = true; });
+$('offer-x').addEventListener('click', () => { const c = S.cur; if (c) judge(c, performance.now() - S.offerAt < 1500); $('offer').hidden = true; stack(); });
 $('offer-yes').addEventListener('click', () => { const c = S.cur; if (c && c.tr) { c.tr.tapped = true; saveSoon(); } $('offer-yes').hidden = true; toast('Записал: это вам интересно как покупка.', 2600); });
 /* «верно» / «мимо»: the viewer corrects Argus, Argus adjusts how much each sign weighs — for this person */
 const fix = right => { const c = S.cur; if (!c || c.labeled || c.exp.dur < 1 || !S.camera) return toast(S.camera ? 'Чуть позже: по этому ролику ещё мало данных.' : 'Поправки учат чтение лица — включите камеру.', 2600); c.labeled = true; const f = c.exp.features(baseline), p = scorer.live(f) >= 0.5; scorer.learn(f, right ? p : !p); toast(right ? 'Учёл: чтение было верным.' : 'Учёл: подстраиваю веса под вас.', 2200); saveSoon(); };
@@ -466,7 +493,7 @@ document.addEventListener('keydown', e => {
 });
 /* the viewer came back to a clip that was left open: its clock starts again */
 const active = () => { const c = S.cur; if (c && c.idle) { c.idle = false; c.exp = new B.Exposure({ camera: S.camera, cap: c.cap }); } S.lastAct = performance.now(); };
-const stage = $('stage'), card = $('card');
+const stage = $('stage'), card = $('card'), peek = $('peek');
 stage.addEventListener('pointermove', e => { S.pointer = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }; S.hover = !!e.target.closest('#card'); if (S.coldRun) S.coldRun.moves++; active(); });
 stage.addEventListener('pointerleave', () => { S.hover = false; S.pointer = null; });
 stage.addEventListener('pointerdown', active);
@@ -474,9 +501,22 @@ stage.addEventListener('pointerdown', active);
    (upwards) or the previous one (downwards). A touch that did not travel is a tap: it pauses, as in any feed of clips. */
 let drag = null, swipedAt = -1e9;
 const free = t => !t.closest('button, a, .offer, .fix') && !(card.classList.contains('open') && t.closest('.cap'));
-function settle() { card.classList.add('settle'); card.style.transform = ''; }
+function settle() { card.classList.add('settle'); card.style.transform = ''; if (!peek.hidden) { peek.classList.add('settle'); peek.style.transform = `translateY(${peek.dataset.dir === 'next' ? '100%' : '-100%'})`; } }
 card.addEventListener('pointerdown', e => { if (!feedOn() || S.paused || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !free(e.target)) return; drag = { id: e.pointerId, y: e.clientY, t: performance.now(), dy: 0, moved: false }; card.classList.remove('settle', 'from-below', 'from-above'); });
-card.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; drag.dy = e.clientY - drag.y; if (!drag.moved && Math.abs(drag.dy) > 8) { drag.moved = true; try { card.setPointerCapture(e.pointerId); } catch (x) {} } if (drag.moved) card.style.transform = `translateY(${Math.round(drag.dy * 0.85)}px)`; });
+/* Under the finger, beyond the edge of the clip, the one the swipe would bring is seen coming: its opening frame and its name — a picture
+   that is already loaded, no clip is fetched for it, and looking at it is not a showing. */
+function peekAt(dy) {
+  const dir = dy < 0 ? 'next' : 'prev', off = Math.round(dy * 0.85);
+  if (peek.dataset.dir !== dir || peek.hidden) {
+    const e = dir === 'next' ? upNext() : S.pos > 0 ? S.hist[S.pos - 1] : null; peek.dataset.dir = dir; peek.textContent = ''; peek.classList.remove('settle'); peek.hidden = !e; if (!e) return;
+    const it = e.item, m = document.createElement('div'), cap = document.createElement('div'), k = document.createElement('span'), h = document.createElement('b'); m.className = 'media'; cap.className = 'peek-cap';
+    if (it.format === 'style') { const c = document.createElement('canvas'); c.width = 360; c.height = 640; it.draw(c); m.append(c); }
+    else if (it.img) for (const cls of ['back', 'fit' + (it.tall || tall(it.el) ? ' fill' : '')]) { const i = new Image(); if (it.el && it.el.crossOrigin) i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer'; i.alt = ''; i.className = cls; i.src = it.img; m.append(i); }
+    k.textContent = [it.topic ? catalog.domain(it.topic.domain).ru : 'Цвет и стиль', FORMAT[it.format]].join(' · '); h.textContent = it.title; cap.append(k, h); peek.append(m, cap);
+  }
+  peek.style.transform = `translateY(calc(${dir === 'next' ? '100% + 8px' : '-100% - 8px'} + ${off}px))`;
+}
+card.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; drag.dy = e.clientY - drag.y; if (!drag.moved && Math.abs(drag.dy) > 8) { drag.moved = true; try { card.setPointerCapture(e.pointerId); } catch (x) {} } if (drag.moved) { card.style.transform = `translateY(${Math.round(drag.dy * 0.85)}px)`; peekAt(drag.dy); } });
 const drop = e => {
   if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null;
   if (e.type === 'pointerup') d.dy = e.clientY - d.y;
@@ -489,7 +529,11 @@ card.addEventListener('pointerup', drop); card.addEventListener('pointercancel',
 card.addEventListener('dragstart', e => e.preventDefault()); // a picture is not to be dragged out of the clip with the mouse
 /* the tap is taken from the click, which the browser sends after the finger is lifted: the pause screen that it opens is then not hit
    by that same click. The click that ends a swipe is not a tap. */
-card.addEventListener('click', e => { if (performance.now() - swipedAt < 400 || !feedOn() || S.paused || S.wait || !free(e.target)) return; pause('user'); });
+card.addEventListener('click', e => {
+  if (performance.now() - swipedAt < 400 || !feedOn() || S.paused || S.wait) return;
+  if (e.target.closest('#c-text') && card.classList.contains('more')) return more(!card.classList.contains('open')); // «ещё»: the whole description, and back
+  if (free(e.target)) pause('user');
+});
 /* the wheel and the touchpad turn the pages too: one clip per gesture — a stream of wheel events with no pause in it (a touchpad goes on
    sending them for a second after the fingers have left) */
 const wheel = { at: -1e9, sum: 0, done: false };

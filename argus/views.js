@@ -187,16 +187,18 @@ export function exportData(ctx) {
     keys: p.shown().map(k => { const s = p.stat(k), r = v => (v == null ? null : +v.toFixed(3)); return { key: k, name: cat.label(k), views: s.n, interest: r(s.interest), lift: r(s.lift), reliable: s.sig, attention: r(s.attn), smile: r(s.smile), displeasure: r(s.neg), face: s.face && Object.fromEntries(Object.entries(s.face).map(([e, v]) => [e, r(v)])), distracted: r(s.away), cutShort: r(s.cut), foundBy: s.how }; }),
     habits: habits.summary(), reading: { weights: scorer.w, startingWeights: B.PRIOR_W, tuned: B.tuned(scorer), corrections: scorer.labels, accuracy: scorer.accuracy(), lessonsFromBehaviour: scorer.lessons },
     /* the face: the names of the signs, and what they did on the showings watched to the end and on the ones left early (per showing — journal[].face, per key — keys[].face) */
-    face: { signs: Object.fromEntries(SIGNS.map(k => [k, B.FACE_RU[k]])), portrait: B.facePortrait(ctx.journal) }, buying: B.buying(ctx.triggers, cat), selfTest: B.selfTest(ctx.journal), journal: ctx.journal, triggers: ctx.triggers };
+    face: { signs: Object.fromEntries(SIGNS.map(k => [k, B.FACE_RU[k]])), portrait: B.facePortrait(ctx.journal) }, buying: B.buying(ctx.triggers, cat), selfTest: B.selfTest(ctx.journal), journal: ctx.journal, triggers: ctx.triggers,
+    /* the numbers of the materials already shown (kept so that none comes twice) — everything else the browser holds is above */
+    shown: ctx.shown || [] };
 }
 export function renderData(el, ctx) {
   const { profile: p, habits, journal: j, triggers: tr, settings: st, catalog: cat } = ctx, h = habits.summary(), held = tr.filter(t => t.held === true).length, judged = tr.filter(t => t.held != null).length;
   const time = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   el.innerHTML = `<div class="wrap">
   <h1>Данные</h1>
-  <p class="lead">Всё, что Аргус знает о вас, лежит в памяти браузера на этом устройстве: числа по ключам, привычки, журнал показов с названиями материалов. Видео и снимки лица не сохраняются вообще. Никуда не отправляется — в сеть уходят только запросы материалов по теме следующей карточки (их видят Википедия и Wikimedia Commons).</p>
+  <p class="lead">Всё, что Аргус знает о вас, лежит в памяти браузера на этом устройстве: числа по ключам, привычки, журнал показов с названиями материалов и номера уже показанных материалов — чтобы не показывать их снова. Видео и снимки лица не сохраняются вообще. Никуда не отправляется — в сеть уходят только запросы материалов по теме следующей карточки (их видят Википедия и Wikimedia Commons).</p>
   <div class="grid">
-    <div class="block"><h2>Накоплено</h2><dl class="kv"><dt>Показов засчитано</dt><dd>${p.total}</dd><dt>Ключей со статистикой</dt><dd>${p.shown().length}</dd><dt>Сессий</dt><dd>${h.sessions}</dd><dt>Минут просмотра</dt><dd>${Math.round(h.minutes)}</dd><dt>Триггеров сработало</dt><dd>${tr.length}</dd><dt>Удержали внимание после показа</dt><dd>${judged ? held + ' из ' + judged : '—'}</dd><dt>Тем в каталоге · областей</dt><dd>${cat.topics.length} · ${cat.domains.length}</dd></dl></div>
+    <div class="block"><h2>Накоплено</h2><dl class="kv"><dt>Показов засчитано</dt><dd>${p.total}</dd><dt>Ключей со статистикой</dt><dd>${p.shown().length}</dd><dt>Сессий</dt><dd>${h.sessions}</dd><dt>Минут просмотра</dt><dd>${Math.round(h.minutes)}</dd><dt>Триггеров сработало</dt><dd>${tr.length}</dd><dt>Удержали внимание после показа</dt><dd>${judged ? held + ' из ' + judged : '—'}</dd><dt>Показанных материалов в памяти</dt><dd>${(ctx.shown || []).length}</dd><dt>Тем в каталоге · областей</dt><dd>${cat.topics.length} · ${cat.domains.length}</dd></dl></div>
     <div class="block"><h2>Настройки</h2>
       ${[['auto', 'С камерой — самому переходить к следующему материалу, когда вы досмотрели или отвели взгляд'], ['showCam', 'Показывать окно камеры'], ['showGaze', 'Показывать точку взгляда']].map(([k, n]) => `<label class="check"><input type="checkbox" id="set-${k}" data-set="${k}" ${st[k] ? 'checked' : ''}> <span>${n}</span></label>`).join('')}
       <p class="sub">Камеру целиком выключает кнопка «Выключить камеру» наверху ленты.</p></div>

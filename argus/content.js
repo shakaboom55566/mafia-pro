@@ -51,7 +51,7 @@ export function parsePhotos(j, t) {
     if (!img || !/^image\/(jpeg|png|webp)$/.test(i.mime || '') || (i.width || 0) < 700 || r < 0.55 || r > 2.4) return null;
     const by = meta(i.extmetadata, 'Artist'), lic = meta(i.extmetadata, 'LicenseShortName');
     /* the caption of a photo is the Russian name of its topic; the file's own name (usually English) goes below, small */
-    return { id: 'p' + p.pageid, topic: t, format: 'photo', title: t.ru, sub: fileTitle(p.title), text: cut(meta(i.extmetadata, 'ImageDescription'), 200), img, url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:photo'] };
+    return { id: 'p' + p.pageid, topic: t, format: 'photo', title: t.ru, sub: fileTitle(p.title), text: cut(meta(i.extmetadata, 'ImageDescription'), 200), full: cut(meta(i.extmetadata, 'ImageDescription'), 1100), img, url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:photo'] };
   }).filter(Boolean));
 }
 /* A clip goes to the player as a short list of copies, the first one the browser can play wins. Commons transcodes every upload
@@ -78,7 +78,7 @@ export function parseVideos(j, t) {
     const i = (p.videoinfo || [])[0]; if (!i) return null;
     const dur = Number(i.duration) || 0, sources = sourcesOf(i); if (dur < 4 || !sources.length) return null;
     const by = meta(i.extmetadata, 'Artist'), lic = meta(i.extmetadata, 'LicenseShortName'), sub = fileTitle(p.title), k = stem(sub), again = seen.has(k); seen.add(k);
-    return { id: 'v' + p.pageid, topic: t, format: 'video', title: t.ru, sub, text: cut(meta(i.extmetadata, 'ImageDescription'), 200), video: sources[0].src, sources, img: https(i.thumburl), duration: dur,
+    return { id: 'v' + p.pageid, topic: t, format: 'video', title: t.ru, sub, text: cut(meta(i.extmetadata, 'ImageDescription'), 200), full: cut(meta(i.extmetadata, 'ImageDescription'), 1100), video: sources[0].src, sources, img: https(i.thumburl), duration: dur,
       tall: (i.height || 0) > (i.width || 1) * 1.15, best: grade(marks(i.extmetadata && i.extmetadata.Assessments && i.extmetadata.Assessments.value)), url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:video'],
       rank: [again ? 1 : 0, n] };
   }).filter(Boolean).sort((x, y) => y.best - x.best || y.tall - x.tall || (y.duration <= 60) - (x.duration <= 60) || x.rank[0] - y.rank[0] || x.rank[1] - y.rank[1]).map(({ rank, ...it }) => it);
@@ -139,17 +139,18 @@ export class Pool {
   online() { return Date.now() >= this.coolUntil; }
   /* one request at a time with a short breath between them: a free encyclopedia is not to be hammered */
   get(url) { const run = () => (this.online() ? this.fetchJson(url) : Promise.reject(new Error('cooling'))), p = this.line.then(run, run), rest = () => new Promise(r => setTimeout(r, 120)); this.line = p.then(rest, rest); return p; }
-  /* kind: article | photo | video | tall (portrait clips). The search is read page by page; a random start gives two viewers of one
-     topic different materials, and a start that turned out to be past the end goes round to the beginning once. */
+  /* kind: article | photo | video | tall (portrait clips). The search is read page by page. For photos and articles a random start gives
+     two viewers of one topic different materials, and a start that turned out to be past the end goes round to the beginning once. */
   async page(t, kind) {
     const key = t.id + ':' + kind; let c = this.cache.get(key);
-    if (!c) { const from = kind === 'tall' ? 0 : this.rand.pick(kind === 'video' ? [0, 0, STEP] : [0, 0, STEP, 2 * STEP]); c = { items: [], off: from, from, round: false, done: false, loading: null }; this.cache.set(key, c); } // the few portrait clips of a topic all sit on its first page
+    if (!c) { const from = kind === 'tall' || kind === 'video' ? 0 : this.rand.pick([0, 0, STEP, 2 * STEP]); c = { items: [], off: from, from, round: false, done: false, loading: null }; this.cache.set(key, c); } // clips are read from the first page on: a random start would put the best clip of a topic behind ten plain ones
     if (c.items.length || c.done || !this.online()) return c;
     if (!c.loading) c.loading = (async () => {
       try {
         this.requests++;
         const j = await this.get(urls[kind](t, c.off)), got = PARSE[kind](j, t).filter(i => !this.seen.has(i.id));
         c.items.push(...got); c.off += STEP;
+        if (kind === 'tall' || kind === 'video') c.items.sort((x, y) => (y.best || 0) - (x.best || 0)); // a clip marked as the best on a later page still goes ahead of the plain ones not shown yet
         if (!(j && j.continue && j.continue.gsroffset != null)) { if (c.from > 0 && !c.round) { c.round = true; c.off = 0; } else c.done = true; } // the search has no further pages
         else if (c.round && c.off >= c.from) c.done = true;
         this.errors = 0;
