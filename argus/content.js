@@ -213,8 +213,9 @@ export class Pool {
     await c.loading; return c;
   }
   /* The next unseen material of the topic in the wanted form; when the topic has none — in another one: a clip, else a photo, else an
-     article. strict: this form or nothing. quick: no separate request for portrait clips (the first 5 seconds and the personal page
-     want their answer at once). */
+     article. strict: this form or nothing. quick: the plain search of clips alone — the first 5 seconds, the personal page and the
+     picture of a product ask in a hurry and take what that search has (its marked clips first); the portrait search of the topic is then
+     read by the first unhurried choice. */
   async take(t, format, { strict = false, quick = false } = {}) {
     for (const f of strict ? [format] : [format, ...['video', 'photo', 'article'].filter(x => x !== format)]) {
       const it = f === 'video' ? await this.clip(t, quick) : await this.one(t, f);
