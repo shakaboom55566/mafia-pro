@@ -175,14 +175,20 @@ export function textPage(it) {
 
 /* ───────── the pool: fetches pages of results per topic and format, hands out one unseen item at a time ───────── */
 export class Pool {
-  constructor({ rand, fetchJson } = {}) { this.rand = rand; this.cache = new Map(); this.seen = new Set(); this.coolUntil = 0; this.errors = 0; this.refused = false; this.requests = 0; this.fetchJson = fetchJson || defaultFetch; this.line = Promise.resolve(); }
+  constructor({ rand, fetchJson } = {}) { this.rand = rand; this.cache = new Map(); this.seen = new Set(); this.coolUntil = 0; this.errors = 0; this.refused = false; this.requests = 0; this.fetchJson = fetchJson || defaultFetch; this.line = this.gate = Promise.resolve(); }
   online() { return Date.now() >= this.coolUntil; }
   /* The browser reports that the network has come back. A pause that began because a request did not get through at all ends here — there
      is no reason left to wait. A pause the source asked for (it answered, and the answer was a refusal: 429 and the like) is kept to its
      end, whatever the network does. Returns true when the pause was lifted. */
   back() { if (this.online() || this.refused) return false; this.coolUntil = 0; this.errors = 0; return true; }
-  /* one request at a time with a short breath between them: a free encyclopedia is not to be hammered */
-  get(url) { const run = () => (this.online() ? this.fetchJson(url) : Promise.reject(new Error('cooling'))), p = this.line.then(run, run), rest = () => new Promise(r => setTimeout(r, 120)); this.line = p.then(rest, rest); return p; }
+  /* One turn at a time with a short breath between turns: a free encyclopedia is not to be hammered. A turn is one request — or the two
+     searches of one topic for clips, which go out side by side (beside: this request shares the turn of the one queued just before it;
+     the next turn begins when both have answered and the breath has passed). */
+  get(url, beside) {
+    const run = () => (this.online() ? this.fetchJson(url) : Promise.reject(new Error('cooling'))), rest = () => new Promise(r => setTimeout(r, 120));
+    if (!beside) this.gate = this.line; const p = this.gate.then(run, run), after = p.then(rest, rest), was = this.line;
+    this.line = beside ? after.then(() => was) : after; return p;
+  }
   /* kind: article | photo | video | tall (portrait clips). The search is read page by page. For photos and articles a random start gives
      two viewers of one topic different materials, and a start that turned out to be past the end goes round to the beginning once. */
   lineOf(t, kind) {
@@ -190,17 +196,17 @@ export class Pool {
     if (!c) { const from = kind === 'tall' || kind === 'video' ? 0 : this.rand.pick([0, 0, STEP, 2 * STEP]); c = { items: [], off: from, from, round: false, done: false, loading: null }; this.cache.set(key, c); } // clips are read from the first page on: a random start would put the best clip of a topic behind ten plain ones
     return c;
   }
-  async page(t, kind) {
+  async page(t, kind, beside) {
     const c = this.lineOf(t, kind);
     if (c.items.length || c.done || !this.online()) return c;
     if (!c.loading) c.loading = (async () => {
       try {
         this.requests++;
-        const j = await this.get(urls[kind](t, c.off)), got = PARSE[kind](j, t).filter(i => !this.seen.has(i.id));
+        const j = await this.get(urls[kind](t, c.off), beside), got = PARSE[kind](j, t).filter(i => !this.seen.has(i.id));
         c.items.push(...got); c.off += STEP; c.items.sort(ORDER[kind]); // (the sort keeps the order of arrival among equals)
         if (!(j && j.continue && j.continue.gsroffset != null)) { if (c.from > 0 && !c.round) { c.round = true; c.off = 0; } else c.done = true; } // the search has no further pages
         else if (c.round && c.off >= c.from) c.done = true;
-        this.errors = 0;
+        if (this.online()) this.errors = 0; // (an answer that came while the pool waits after its neighbour's failure does not start the count of failures anew)
       } catch (e) { if (this.online()) { this.errors++; this.refused = !!(e && e.status); this.coolUntil = Date.now() + Math.min(90000, e && e.retry ? e.retry * 1000 + 500 : 4000 * 2 ** Math.min(4, this.errors - 1)); } } // the source is busy or the network is gone: wait, the feed continues with style cards
       c.loading = null;
     })();
@@ -222,15 +228,15 @@ export class Pool {
     let c = await this.page(t, kind); if (!c.items.length && !c.done && this.online()) c = await this.page(t, kind); // an empty page with more behind it, or a start past the end: once more
     return this.fresh(c).items.shift() || null;
   }
-  /* A clip: the first of everything the two searches of the topic — the portrait clips and all clips — have brought so far, in the
-     order best → portrait → short → the order of the search, whichever search and whichever page a clip came with. Nothing is asked of
-     Commons that the choice can do without: the portrait search is read first and read on while it has pages (portrait clips go first),
-     the plain one — only when there is nothing left to choose from. So a marked clip that only the plain search knows comes when that
-     search is read, not before the portrait ones (reading both searches before the first choice would cost one more request for every
-     topic that has portrait clips — and the source answers 429 to frequent requests). */
+  /* A clip: the first of everything the two searches of the topic — the portrait clips and all clips — have brought, in the order
+     best → portrait → short → the order of the search, whichever search and whichever page a clip came with. «The best first»: before the
+     first clip of a topic is chosen BOTH searches are read — their first pages, side by side in one turn, so the first clip waits for the
+     slower of two answers, not for one after the other. A marked clip that only the plain search knows is therefore the first of its
+     topic. Further pages are read as before, when they are needed: the portrait search is read on while it has pages (portrait clips go
+     first), the plain one — when there is nothing left to choose from; a marked clip on a further page comes with that page. */
   async clip(t, quick) {
-    const T = this.fresh(this.lineOf(t, 'tall')), V = this.fresh(this.lineOf(t, 'video'));
-    if (!quick) await this.page(t, 'tall');
+    const T = this.fresh(this.lineOf(t, 'tall')), V = this.fresh(this.lineOf(t, 'video')), unread = c => !c.off && !c.done && !c.items.length;
+    if (!quick) { const pair = unread(T) && unread(V) && !T.loading && !V.loading && this.online(); await Promise.all([this.page(t, 'tall'), unread(V) ? this.page(t, 'video', pair) : null]); }
     for (let n = 0; n < 3 && this.online() && !V.done && !this.fresh(T).items.length && !this.fresh(V).items.length; n++) await this.page(t, 'video'); // (a page whose clips were all seen already: the next one, a few at a time)
     const a = this.fresh(T).items[0], b = this.fresh(V).items[0];
     return !a && !b ? null : (!b || (a && clipOrder(a, b) <= 0) ? T : V).items.shift();

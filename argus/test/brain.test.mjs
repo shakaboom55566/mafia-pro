@@ -769,25 +769,25 @@ const atest = async (name, fn) => { await fn(); n++; console.log('ok  ' + name);
 /* a pool over the real answers of Commons; extra: answers by «topic:kind:offset» that stand in for (or add to) the real ones */
 const lines = []; let busy = 0, peak = 0;
 const netOf = (log, extra = {}) => { const starts = []; lines.push(starts); return async url => {
-  busy++; peak = Math.max(peak, busy); starts.push(Date.now()); await new Promise(r => setTimeout(r, 5)); busy--;
   const u = new URL(url), q = u.searchParams.get('gsrsearch'), off = u.searchParams.get('gsroffset'), t = catalog.topics.find(x => q.endsWith(' ' + x.en) || q === x.q), kind = /fileh:/.test(q) ? 'tall' : /^filetype:video/.test(q) ? 'video' : /^filetype:bitmap/.test(q) ? 'photo' : 'article';
+  busy++; peak = Math.max(peak, busy); starts.push({ at: Date.now(), ask: `${t.id}:${kind}:${off}` }); await new Promise(r => setTimeout(r, 5)); busy--;
   log.push(`${t.id}:${kind}:${off}`);
   if (extra[`${t.id}:${kind}:${off}`]) return extra[`${t.id}:${kind}:${off}`];
   if (off !== '0') return { batchcomplete: true };
   return clips[`${t.id}:${kind}`] || (kind === 'photo' ? fx('photos.json') : kind === 'article' ? fx('articles.json') : { batchcomplete: true });
 }; };
-await atest('пул: ролик ищется сначала среди вертикальных, потом среди всех; strict, quick, запасной порядок, без повторов, запросы по одному', async () => {
+await atest('пул: «лучшие первыми» — оба поиска роликов темы (вертикальные и все) спрашиваются вместе, до первого выбора; strict, quick, запасной порядок, без повторов; ходы идут по одному, с паузой', async () => {
   const rand = B.rng(1); rand.pick = a => a[0];
   const log = [], g = catalog.topic('guitar'), pool = new Pool({ rand, fetchJson: netOf(log) }), got = [];
   assert.equal(pool.dry(g), false, 'о теме ещё ничего не известно — она не считается пустой');
-  got.push(await pool.take(g, 'video')); assert.deepEqual(log, ['guitar:tall:0'], 'первый запрос — вертикальные'); assert.ok(got[0].tall && /Barockgitarre/.test(got[0].sub));
-  got.push(await pool.take(g, 'video')); assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0'], 'вертикальные кончились — обычный поиск'); assert.equal(got[1].best, 2, 'из обычных первым идёт избранный');
+  got.push(await pool.take(g, 'video')); assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0'], 'до первого выбора спрошены оба поиска темы'); assert.equal(got[0].best, 2, 'первым по теме идёт избранный, о котором знает только обычный поиск'); assert.ok(!got[0].tall);
+  got.push(await pool.take(g, 'video')); assert.equal(log.length, 2, 'оба поиска уже прочитаны — запросов нет'); assert.ok(got[1].tall && /Barockgitarre/.test(got[1].sub), 'за избранным — вертикальный');
   for (let i = 0; i < 9; i++) got.push(await pool.take(g, 'video', { strict: true }));
   assert.equal(new Set(got.map(x => x.id)).size, 11, 'одиннадцать разных роликов, ни одного повтора'); assert.ok(got.every(x => x.format === 'video')); assert.equal(log.length, 2, 'пока есть из чего выбирать, новых запросов нет'); assert.equal(pool.dry(g), false, 'у обычного поиска есть следующая страница');
   assert.equal(await pool.take(g, 'video', { strict: true }), null, 'ролики темы кончились: strict не подменяет формат'); assert.deepEqual(log.slice(2), ['guitar:video:10']); assert.equal(pool.dry(g), true, 'роликов у темы больше нет, и искать их негде');
   const other = await pool.take(g, 'video'); assert.equal(other.format, 'photo', 'запасной порядок: ролик → фото → статья'); assert.equal((await pool.take(g, 'article', { strict: true })).format, 'article');
   pool.put(other); assert.equal((await pool.take(g, 'photo')).id, other.id, 'взятое, но не показанное возвращается в очередь своей темы');
-  /* quick: no separate request for portrait clips */
+  /* quick (the first 5 seconds, the personal page, the picture of a product): the plain search alone, at once */
   const fast = new Pool({ rand, fetchJson: netOf(log) }); log.length = 0; const q = await fast.take(g, 'video', { quick: true }); assert.deepEqual(log, ['guitar:video:0']); assert.equal(q.best, 2);
   /* …and the portrait search, read by the next unhurried choice, takes its place in the same order */
   const q2 = await fast.take(g, 'video', { strict: true }); assert.deepEqual(log, ['guitar:video:0', 'guitar:tall:0']); assert.ok(q2.tall, 'вертикальный — раньше обычных роликов, полученных до него');
@@ -798,19 +798,22 @@ await atest('пул: ролик ищется сначала среди верт�
   /* a portrait clip that the plain search returns too is handed out once */
   const twice = new Pool({ rand, fetchJson: netOf(log, { 'guitar:video:0': { batchcomplete: true, query: { pages: [...clips['guitar:tall'].query.pages, ...clips['guitar:video'].query.pages.slice(0, 2)] } } }) }), seen = [];
   for (let i = 0; i < 4; i++) { const it = await twice.take(g, 'video', { strict: true }); if (it) seen.push(it.id); } assert.equal(seen.length, 3); assert.equal(new Set(seen).size, 3);
-  assert.equal(peak, 1, 'запросы идут по одному'); const gaps = lines.flatMap(st => st.slice(1).map((t, i) => t - st[i])); assert.ok(gaps.length >= 6 && Math.min(...gaps) >= 100, 'с паузой между ними: ' + Math.min(...gaps) + ' мс');
+  /* a turn is one request or the two searches of one topic side by side; turns go one at a time with a breath between them */
+  const steps = lines.flatMap(st => st.slice(1).map((x, i) => ({ gap: x.at - st[i].at, pair: /:tall:0$/.test(st[i].ask) && x.ask === st[i].ask.replace(':tall:', ':video:') }))), pairs = steps.filter(x => x.pair), apart = steps.filter(x => !x.pair);
+  assert.equal(peak, 2, 'одновременно идут самое большее два запроса'); assert.ok(pairs.length >= 3 && pairs.every(x => x.gap < 60), 'и это два поиска одной темы, ушедшие вместе');
+  assert.ok(apart.length >= 6 && Math.min(...apart.map(x => x.gap)) >= 100, 'между ходами пауза: ' + Math.min(...apart.map(x => x.gap)) + ' мс');
 });
 
-await atest('пул: порядок выдачи среди всего, что уже получено по теме, — отмеченные как лучшие → вертикальные → короткие → порядок поиска, из какого бы поиска и с какой бы страницы ролик ни пришёл; лишних запросов нет', async () => {
+await atest('пул: порядок выдачи по теме — отмеченные как лучшие → вертикальные → короткие → порядок поиска — среди первых страниц обоих поисков сразу, а дальше — с какой бы страницы ролик ни пришёл; следующие страницы читаются, когда они нужны', async () => {
   const g = catalog.topic('guitar'), first = clips['guitar:video'], tallFirst = clips['guitar:tall'], take = pool => pool.take(g, 'video', { strict: true }), all = async pool => { const out = []; for (let i = 0; i < 60; i++) { const it = await take(pool); if (!it) break; out.push(it); } return out; };
   const copy = (p, n, o = {}) => ({ ...p, pageid: p.pageid + n * 1e9, title: p.title.replace('File:', `File:Zz page ${n} `), videoinfo: [{ ...p.videoinfo[0], extmetadata: { ...p.videoinfo[0].extmetadata, Assessments: { value: o.mark || '' } } }] });
   const searchOrder = ids(first), pos = x => searchOrder.indexOf(x.id), kind = x => [x.best, x.tall, x.duration <= 60];
   /* 1. the real answers: one unmarked portrait clip in the portrait search, a featured landscape one — ninth in the plain search.
-        The plain search is not asked while a portrait clip waits, so the portrait one is first; of the plain search the featured is first. */
+        Both searches are read before the first choice, so the featured clip is the first of the topic, the portrait one comes after it. */
   for (const pick of [0, 1, 2, 3]) { // whatever the pool's dice say, both searches for clips start at their first page
     const rand = B.rng(pick + 1); rand.pick = a => a[Math.min(pick, a.length - 1)]; const log = [], pool = new Pool({ rand, fetchJson: netOf(log) }), out = await all(pool);
-    assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0', 'guitar:video:10'], 'три запроса на одиннадцать роликов: следующая страница — только когда выбирать стало не из чего'); assert.equal(pool.cache.get('guitar:video').from, 0); assert.equal(pool.cache.get('guitar:tall').from, 0);
-    assert.equal(out.length, 11, 'выдано всё найденное'); assert.deepEqual(out.slice(0, 4).map(kind), [[0, true, true], [2, false, false], [0, false, true], [0, false, true]], 'вертикальный (обычный поиск ещё не спрошен) → избранный → короткие');
+    assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0', 'guitar:video:10'], 'три запроса на одиннадцать роликов: оба поиска сразу, следующая страница — только когда выбирать стало не из чего'); assert.equal(pool.cache.get('guitar:video').from, 0); assert.equal(pool.cache.get('guitar:tall').from, 0);
+    assert.equal(out.length, 11, 'выдано всё найденное'); assert.deepEqual(out.slice(0, 4).map(kind), [[2, false, false], [0, true, true], [0, false, true], [0, false, true]], 'избранный из обычного поиска — первый по теме → вертикальный → короткие'); assert.equal(pos(out[0]), 8, 'в самом поиске избранный стоит девятым');
     const rest = out.slice(4); assert.ok(rest.every(x => !x.best && !x.tall && x.duration > 60)); assert.deepEqual(rest.map(pos), rest.map(pos).sort((a, b) => a - b), 'остальные — в порядке поиска'); assert.deepEqual(out.slice(2, 4).map(pos), out.slice(2, 4).map(pos).sort((a, b) => a - b));
   }
   /* 2. the plain search is already read (the first 5 seconds ask it in a hurry) and a marked clip waits in it: the portrait clips that
@@ -825,28 +828,34 @@ await atest('пул: порядок выдачи среди всего, что �
   { const rand = B.rng(6); rand.pick = a => a[0]; const log = [], second = { batchcomplete: true, query: { pages: first.query.pages.map((p, i) => copy(p, 1, i === 4 ? { mark: 'featured' } : {})) } };
     const pool = new Pool({ rand, fetchJson: netOf(log, { 'guitar:video:10': second }) }), out = []; for (let i = 0; i < 11; i++) out.push(await take(pool));
     assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0'], 'одиннадцать роликов — два запроса'); out.push(...await all(pool)); assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0', 'guitar:video:10']);
-    assert.equal(out.length, 21); assert.equal(out[1].best, 2); assert.equal(out.findIndex((x, i) => i > 1 && x.best === 2), 11, 'избранный со второй страницы идёт первым из неё'); assert.ok(/Zz page 1/.test(out[11].sub)); }
+    assert.equal(out.length, 21); assert.equal(out[0].best, 2); assert.equal(out.findIndex((x, i) => i > 0 && x.best === 2), 11, 'избранный со второй страницы обычного поиска приходит с ней — после одиннадцати роликов первых страниц — и идёт первым из неё'); assert.ok(/Zz page 1/.test(out[11].sub)); }
   /* 4. two searches and two pages at once: a «quality» landscape clip waits in the plain search, the portrait search brings an unmarked
         clip with its first page and a featured one with its second */
   { const rand = B.rng(7); rand.pick = a => a[0]; const log = [], tp = tallFirst.query.pages[0], marked = { ...first, query: { pages: first.query.pages.map((p, i) => (i === 0 ? copy(p, 9, { mark: 'quality' }) : p)) } };
     const pool = new Pool({ rand, fetchJson: netOf(log, { 'guitar:video:0': marked, 'guitar:tall:0': { ...tallFirst, continue: { gsroffset: 10 } }, 'guitar:tall:10': { batchcomplete: true, query: { pages: [{ ...copy(tp, 2, { mark: 'featured' }), index: 1 }, { ...copy(tp, 3), index: 2 }] } } }) });
     const out = [await pool.take(g, 'video', { quick: true })]; for (let i = 0; i < 6; i++) out.push(await take(pool));
     assert.deepEqual(out.map(kind), [[2, false, false], [1, false, false], [0, true, true], [2, true, true], [0, true, true], [0, false, true], [0, false, true]], 'избранный → «quality» → вертикальный; со второй страницы вертикальных — избранный вертикальный, за ним обычный вертикальный; потом короткие');
-    assert.deepEqual(log, ['guitar:video:0', 'guitar:tall:0', 'guitar:tall:10'], 'следующая страница вертикальных — когда вертикальные кончились'); assert.ok(/Zz page 2/.test(out[3].sub)); assert.equal(pool.cache.get('guitar:video').items.length, 6, 'шесть обычных роликов первой страницы ждали — и пропустили вперёд пришедшие позже'); }
+    assert.deepEqual(log, ['guitar:video:0', 'guitar:tall:0', 'guitar:tall:10'], 'следующая страница вертикальных — когда вертикальные кончились'); assert.ok(/Zz page 2/.test(out[3].sub)); assert.equal(pool.cache.get('guitar:video').items.length, 6, 'шесть обычных роликов первой страницы ждали — и пропустили вперёд пришедшие позже');
+    /* …and the same without the hurry: both first pages are read together, the order is the same */
+    const log2 = [], calm = new Pool({ rand, fetchJson: netOf(log2, { 'guitar:video:0': marked, 'guitar:tall:0': { ...tallFirst, continue: { gsroffset: 10 } }, 'guitar:tall:10': { batchcomplete: true, query: { pages: [{ ...copy(tp, 2, { mark: 'featured' }), index: 1 }, { ...copy(tp, 3), index: 2 }] } } }) }), out2 = []; for (let i = 0; i < 7; i++) out2.push(await take(calm));
+    assert.deepEqual(out2.map(kind), out.map(kind)); assert.deepEqual(log2, ['guitar:tall:0', 'guitar:video:0', 'guitar:tall:10']); }
   /* 5. a clip that was taken and not shown returns to its place in the order, not to the end */
   { const rand = B.rng(8); rand.pick = a => a[0]; const pool = new Pool({ rand, fetchJson: netOf([]) }), a = await take(pool), b = await take(pool), c = await take(pool);
-    assert.deepEqual([a, b, c].map(kind), [[0, true, true], [2, false, false], [0, false, true]]); pool.put(c); pool.put(b); pool.put(a); assert.deepEqual([await take(pool), await take(pool), await take(pool)].map(x => x.id), [b.id, a.id, c.id], 'вернувшиеся встали по порядку: избранный, вертикальный, короткий'); }
+    assert.deepEqual([a, b, c].map(kind), [[2, false, false], [0, true, true], [0, false, true]]); pool.put(c); pool.put(b); pool.put(a); assert.deepEqual([await take(pool), await take(pool), await take(pool)].map(x => x.id), [a.id, b.id, c.id], 'вернувшиеся встали по порядку: избранный, вертикальный, короткий'); }
 });
 
 await atest('пул: запрос не дошёл — пауза; сеть вернулась (об этом сообщает браузер) — пауза снимается сразу; отказ самого источника (429) возвращением сети не снимается', async () => {
   const g = catalog.topic('guitar'), j = catalog.topic('jazz'), rand = B.rng(3); rand.pick = a => a[0]; let mode = 'down'; const log = [], answer = netOf(log);
-  const pool = new Pool({ rand, fetchJson: async url => { if (mode === 'down') throw new TypeError('Failed to fetch'); if (mode === 'busy') throw { status: 429, retry: 30 }; return answer(url); } });
+  const pool = new Pool({ rand, fetchJson: async url => { if (mode === 'down' || (mode === 'half' && /fileh/.test(url))) throw new TypeError('Failed to fetch'); if (mode === 'busy') throw { status: 429, retry: 30 }; return answer(url); } });
   assert.equal(pool.back(), false, 'паузы нет — снимать нечего');
-  assert.equal(await pool.take(g, 'video', { strict: true }), null); assert.equal(pool.online(), false, 'запрос не дошёл: пул ждёт'); assert.ok(pool.coolUntil - Date.now() > 3000, 'первая пауза — около четырёх секунд');
+  assert.equal(await pool.take(g, 'video', { strict: true }), null); assert.equal(pool.online(), false, 'запрос не дошёл: пул ждёт'); assert.ok(pool.coolUntil - Date.now() > 3000, 'первая пауза — около четырёх секунд'); assert.equal(pool.errors, 1, 'два поиска темы ушли вместе и не дошли оба — это одна неудача, а не две');
   mode = 'ok'; assert.equal(await pool.take(g, 'video', { strict: true }), null); assert.equal(log.length, 0, 'пока идёт пауза, источник не спрашивается — даже если сеть уже есть');
-  assert.equal(pool.back(), true, 'сеть вернулась: пауза снята'); assert.equal(pool.online(), true); assert.equal(pool.errors, 0, 'и счёт неудач начат заново'); assert.ok((await pool.take(g, 'video', { strict: true })).tall, 'ролик берётся сразу');
+  assert.equal(pool.back(), true, 'сеть вернулась: пауза снята'); assert.equal(pool.online(), true); assert.equal(pool.errors, 0, 'и счёт неудач начат заново'); assert.equal((await pool.take(g, 'video', { strict: true })).format, 'video', 'ролик берётся сразу');
   mode = 'busy'; assert.equal(await pool.take(j, 'video', { strict: true }), null); const until = pool.coolUntil; assert.ok(until - Date.now() > 29000, 'источник ответил отказом и просил подождать 30 с');
   assert.equal(pool.back(), false, 'отказ источника возвращением сети не снимается'); assert.equal(pool.coolUntil, until); assert.equal(pool.online(), false);
+  /* of the two searches that went out together one fails and the other answers: the pause is taken, the answer is kept, and the count of failures is not started anew by it */
+  const half = new Pool({ rand, fetchJson: pool.fetchJson }); mode = 'half'; const first = await half.take(g, 'video', { strict: true });
+  assert.equal(half.online(), false, 'один из двух запросов не дошёл: пул ждёт'); assert.equal(half.errors, 1, 'ответ соседнего запроса счёт неудач не обнуляет'); assert.ok(first && !first.tall, 'а пришедший ответ не пропал: ролик из него выдан');
 });
 
 test('цвет картинки → ключи', () => {
