@@ -677,7 +677,7 @@ async function scenarioSwipe(browser, srv) {
   /* «ещё»: a description that does not fit in two lines is read in full — by a tap on the text, and shut by another */
   const longOne = await (async () => { for (let i = 0; i < 24; i++) { if (await page.evaluate(() => { const c = document.getElementById('card'); return c.classList.contains('more') && c.dataset.format === 'video'; })) return true; const cur = await cardId(page); await f.swipe(x, 520, 220); await moved(cur); await wait(900); } return false; })();
   const cap0 = await page.evaluate(() => { const t = document.getElementById('c-text'); return { len: t.textContent.length, h: t.clientHeight, cut: t.scrollHeight > t.clientHeight + 1, btn: !document.getElementById('btn-more').hidden }; });
-  await page.tap('#c-text'); await wait(250); const cap1 = await page.evaluate(() => { const t = document.getElementById('c-text'); return { len: t.textContent.length, h: t.clientHeight, open: document.getElementById('card').classList.contains('open'), end: /Вот его конец\.$/.test(t.textContent), fits: t.scrollHeight <= t.clientHeight + 1 || getComputedStyle(t).overflowY === 'auto' }; }), p1 = (await state(page)).paused;
+  await wait(900); await page.tap('#c-text'); await wait(250); const cap1 = await page.evaluate(() => { const t = document.getElementById('c-text'); return { len: t.textContent.length, h: t.clientHeight, open: document.getElementById('card').classList.contains('open'), end: /Вот его конец\.$/.test(t.textContent), fits: t.scrollHeight <= t.clientHeight + 1 || getComputedStyle(t).overflowY === 'auto' }; }), p1 = (await state(page)).paused;
   await page.tap('#c-text'); await wait(250); const cap2 = await page.evaluate(() => ({ len: document.getElementById('c-text').textContent.length, open: document.getElementById('card').classList.contains('open') })), p2 = (await state(page)).paused;
   check('описание ролика, которое не помещается в две строки, раскрывается целиком касанием текста («ещё») и так же сворачивается; пауза при этом не включается', longOne && cap0.cut && cap0.btn && cap1.open && cap1.end && cap1.len > cap0.len + 40 && cap1.h > cap0.h && cap1.fits && !cap2.open && cap2.len === cap0.len && !p1 && !p2, `${cap0.len} знаков в двух строках → ${cap1.len} целиком (${cap0.h} → ${cap1.h} px) → снова ${cap2.len}`);
   /* nothing can shift the clip inside itself */
@@ -695,8 +695,8 @@ async function scenarioSwipe(browser, srv) {
   const m0 = await cardId(page); await drag(-220);
   check('мышью: протянуть ролик вверх — следующий', await moved(m0) && !(await state(page)).paused); const m1 = await cardId(page); await wait(450);
   check('щелчок, которым кончается протяжка, не ставит ленту на паузу', !(await state(page)).paused);
-  await drag(220); check('мышью: протянуть вниз — предыдущий', await moved(m1) && await cardId(page) === m0 && /вы вернулись/.test(await how())); await wait(450);
-  await page.mouse.click(cx, cy); await wait(300); check('щелчок по ролику — пауза', (await state(page)).paused && await page.locator('#over-pause').isVisible());
+  await drag(220); check('мышью: протянуть вниз — предыдущий', await moved(m1) && await cardId(page) === m0 && /вы вернулись/.test(await how()));
+  await page.mouse.click(cx, cy); await wait(300); check('щелчок по ролику сразу после протяжки — пауза: новое касание не принимается за конец свайпа', (await state(page)).paused && await page.locator('#over-pause').isVisible());
   await page.mouse.click(cx, cy); await wait(300); check('щелчок по экрану паузы — продолжение', !(await state(page)).paused);
   /* the wheel: one clip per gesture, however many events the gesture sends */
   await page.mouse.move(cx, cy); await page.mouse.wheel(0, 120); check('колесо вниз — следующий ролик', await moved(m0) && await cardId(page) === m1);
@@ -848,6 +848,12 @@ async function scenarioLayout(browser, srv) {
     /* the product on top of the clip */
     await (phone ? page.tap('#pin') : page.click('#pin')); await wait(450); const off = await rect(page, '#offer'), rl = await rect(page, '#rail'), cp = await rect(page, '#c-title'); await shot(page, name('5-offer'));
     check(`${tag}: товар открывается внутри ролика и не закрывает ни подпись, ни кнопки`, off.shown && off.l >= c.l && off.r <= c.r && off.t >= c.t && off.b <= c.b && !meet(off, rl) && !meet(off, cp), `товар ${Math.round(off.t)}–${Math.round(off.b)}, кнопки с ${Math.round(rl.t)}, название с ${Math.round(cp.t)}`);
+    /* a message while the whole product (with its «Хочу такое») is open on a clip with sound: on a short screen it comes down to the height of the round buttons
+       and must stand beside them. The words of a viewer gone quiet are put into the message by the test; the page places it itself (it re-places messages every 0.4 s) */
+    await page.evaluate(() => { const t = document.getElementById('toast'); t.textContent = 'Вы здесь? Без камеры Аргус не видит, смотрите ли вы. Этот показ не засчитаю.'; t.hidden = false; }); await wait(650);
+    const tv = await topOfClip(page), nb = await page.evaluate(() => [...document.querySelectorAll('#rail button')].filter(b => !b.hidden && getComputedStyle(b).display !== 'none').length); await shot(page, name('5a-offer-and-message'));
+    check(`${tag}: у ролика со звуком сообщение под открытым товаром не ложится ни на круглые кнопки, ни на товар, ни на подпись`, gotTall && tv.toast.shown && tv.offer.shown && ![tv.offer, tv.cross, tv.why, tv.fix, tv.kicker, tv.rail].some(r => overlap(tv.toast, r)) && tv.under === 'offer-x', `«${tv.says}…» ${Math.round(tv.toast.t)}–${Math.round(tv.toast.b)}, по ширине ${Math.round(tv.toast.l)}–${Math.round(tv.toast.r)}; товар до ${Math.round(tv.offer.b)}; круглых кнопок ${nb}: с ${Math.round(tv.rail.t)}, по ширине с ${Math.round(tv.rail.l)}; подпись с ${Math.round(tv.kicker.t)}`);
+    await page.evaluate(() => { document.getElementById('toast').hidden = true; });
     await (phone ? page.tap('#offer-x') : page.click('#offer-x')); await wait(150);
     /* pause */
     await page.keyboard.press('Space'); await wait(350); const pz = await rect(page, '#btn-resume'), ov = await rect(page, '#over-pause'); await shot(page, name('6-pause'));

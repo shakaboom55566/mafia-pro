@@ -62,9 +62,11 @@ function toast(text, ms = 4200) { const t = $('toast'); t.textContent = text; t.
    another: the product is put under the line when it opens, a message — under whatever is there, and it steps down when a product opens */
 function stack() {
   const t = $('toast'); if (t.hidden || (drag && drag.moved)) return; // (not while the clip is travelling with the finger)
-  const st = $('stage').getBoundingClientRect(), top = $('card').getBoundingClientRect().top - st.top, fx = $('fix'), of = $('offer'), onClip = S.mode === 'feed' && !$('card').hidden && $('over-pause').hidden;
+  const st = $('stage').getBoundingClientRect(), top = $('card').offsetTop, fx = $('fix'), of = $('offer'), onClip = S.mode === 'feed' && !$('card').hidden && $('over-pause').hidden;
   const y = !onClip ? 18 : !of.hidden ? top + of.offsetTop + of.offsetHeight + 8 : !fx.hidden ? top + fx.offsetTop + fx.offsetHeight + 8 : 18; // (the places they are laid out at, not where their opening movement has got to)
-  t.style.top = Math.max(18, Math.round(y)) + 'px';
+  t.style.top = Math.max(18, Math.round(y)) + 'px'; t.style.right = '';
+  /* a short screen, a product open, a clip with sound: the message has come down to the round buttons — it is made narrower and stands beside them */
+  const rl = $('rail'); if (onClip && t.offsetTop + t.offsetHeight > top + rl.offsetTop - 8) t.style.right = Math.round(st.right - rl.getBoundingClientRect().left + 8) + 'px';
 }
 const HOW = { exploit: 'по вашему профилю', explore: 'разведка: новое для вас', probe: 'проверяю гипотезу', random: 'контрольный показ: случайная тема', gaze: 'вы посмотрели — показываю', tap: 'вы выбрали', back: 'вы вернулись к ролику', again: 'вы это уже видели' };
 const label = it => (it.sub ? `${it.title} — ${it.sub}` : it.title);
@@ -502,7 +504,7 @@ stage.addEventListener('pointerdown', active);
 let drag = null, swipedAt = -1e9;
 const free = t => !t.closest('button, a, .offer, .fix') && !(card.classList.contains('open') && t.closest('.cap'));
 function settle() { card.classList.add('settle'); card.style.transform = ''; if (!peek.hidden) { peek.classList.add('settle'); peek.style.transform = `translateY(${peek.dataset.dir === 'next' ? '100%' : '-100%'})`; } }
-card.addEventListener('pointerdown', e => { if (!feedOn() || S.paused || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !free(e.target)) return; drag = { id: e.pointerId, y: e.clientY, t: performance.now(), dy: 0, moved: false }; card.classList.remove('settle', 'from-below', 'from-above'); });
+card.addEventListener('pointerdown', e => { swipedAt = -1e9; if (!feedOn() || S.paused || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !free(e.target)) return; drag = { id: e.pointerId, y: e.clientY, t: performance.now(), dy: 0, moved: false }; card.classList.remove('settle', 'from-below', 'from-above'); });
 /* Under the finger, beyond the edge of the clip, the one the swipe would bring is seen coming: its opening frame and its name — a picture
    that is already loaded, no clip is fetched for it, and looking at it is not a showing. */
 function peekAt(dy) {
@@ -528,7 +530,7 @@ const drop = e => {
 card.addEventListener('pointerup', drop); card.addEventListener('pointercancel', drop);
 card.addEventListener('dragstart', e => e.preventDefault()); // a picture is not to be dragged out of the clip with the mouse
 /* the tap is taken from the click, which the browser sends after the finger is lifted: the pause screen that it opens is then not hit
-   by that same click. The click that ends a swipe is not a tap. */
+   by that same click. The click that ends a swipe is not a tap; a new touch is a new gesture, and its click is never taken for the end of the swipe before it. */
 card.addEventListener('click', e => {
   if (performance.now() - swipedAt < 400 || !feedOn() || S.paused || S.wait) return;
   if (e.target.closest('#c-text') && card.classList.contains('more')) return more(!card.classList.contains('open')); // «ещё»: the whole description, and back
