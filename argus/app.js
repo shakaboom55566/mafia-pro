@@ -38,7 +38,7 @@ for (const id of ctx.shown) pool.seen.add(id); for (const j of ctx.journal) pool
 const S = ctx.S = {
   mode: 'welcome', tab: 'feed', camera: false, paused: false, pauseWhy: null, sample: null, pt: null, gaze: null, gazeQ: 'none', gazeErr: null, smooth: B.smoother(),
   cur: null, queue: [], hist: [], pos: -1, noVideo: new Set(), recent: [], sinceStyle: 0, filling: false, cold: [], coldOver: false, coldRun: null, collect: null, hover: false, pointer: null, sound: false, up: null,
-  noAtt: 0, backAtt: 0, closedFor: 0, live: 0, att: 0, lastTick: performance.now(), views: 0, trig: null, hypo: null, offerAt: -1e9, gazeLock: 0, badPicks: 0, lastAct: performance.now(), busy: false, wait: 0,
+  noAtt: 0, backAtt: 0, closedFor: 0, head: new B.Gestures(), live: 0, att: 0, lastTick: performance.now(), views: 0, trig: null, hypo: null, offerAt: -1e9, gazeLock: 0, badPicks: 0, lastAct: performance.now(), busy: false, wait: 0,
 };
 let sense = null, saveTimer = 0, erased = false;
 /* everything that is kept about the viewer, in one place: what save() writes is what the export of «Данные» hands out (views.js) */
@@ -313,7 +313,9 @@ function offer(kind) {
   const fx = $('fix'); $('offer').style.top = (fx.hidden ? 14 : fx.offsetTop + fx.offsetHeight + 8) + 'px'; // under the line of interest or the hint, however many lines it takes
   $('offer-name').textContent = name; $('offer').hidden = false; $('offer').dataset.kind = kind; $('offer-yes').hidden = false; $('pin').hidden = true; stack();
   const om = $('offer-media'); om.hidden = true; om.textContent = '';
-  if (c.item.format !== 'video' && pool.online()) pool.take(t, 'video', { strict: true, quick: true }).then(v => { if (!v || !S.cur || S.cur !== c || v.format !== 'video') return; const el = document.createElement('video'); Object.assign(el, { muted: true, loop: true, autoplay: true, playsInline: true }); el.setAttribute('playsinline', ''); if (v.img) el.poster = v.img; for (const s of v.sources || [{ src: v.video }]) { const so = document.createElement('source'); so.src = s.src; if (s.type) so.type = s.type; el.append(so); } om.append(el); el.play().catch(() => {}); om.hidden = false; pool.put(v); }); // (the clip stays in the line of its topic: the feed will still show it)
+  if (c.item.format !== 'video' && pool.online()) pool.take(t, 'video', { strict: true, quick: true }).then(v => {
+    if (!v) return; pool.put(v); // the clip stays in the line of its topic: the feed will still show it — also when the viewer has gone on before the source answered
+    if (!S.cur || S.cur !== c || v.format !== 'video') return; const el = document.createElement('video'); Object.assign(el, { muted: true, loop: true, autoplay: true, playsInline: true }); el.setAttribute('playsinline', ''); if (v.img) el.poster = v.img; for (const s of v.sources || [{ src: v.video }]) { const so = document.createElement('source'); so.src = s.src; if (s.type) so.type = s.type; el.append(so); } om.append(el); el.play().catch(() => {}); om.hidden = false; });
   /* a product the viewer opened with their own hand was certainly looked at */
   const tr = { t: Date.now(), kind, topic: t.id, offer: name, held: null, looked: kind === 'tap', tapped: false }; ctx.triggers.unshift(tr); S.trig = { tr, d0: c.exp.dur, a0: c.exp.attT }; c.tr = tr; c.look = 0; S.offerAt = performance.now();
   agent('curator', `триггер (${{ gaze: 'взгляд', interest: 'интерес', tap: 'нажатие' }[kind]}): показал предложение «${name}»`); saveSoon();
@@ -332,6 +334,8 @@ function tick() {
       S.closedFor = s.eyesClosed > 0.55 ? S.closedFor + dt : 0; s.closedFor = S.closedFor;
       const raw = s.gazeDirect || (S.gaze ? B.predictGaze(S.gaze, s.feat) : null); S.pt = raw ? (s.gazeDirect ? raw : S.smooth(raw)) : null;
       s.lookAway = S.pt ? S.pt.x < -0.3 || S.pt.x > 1.3 || S.pt.y < -0.3 || S.pt.y > 1.3 : s.lookMax > 0.85;
+      /* the head is watched by the feed, not by each clip: a nod that begins on one clip and ends on the next is one nod, and goes to the clip it ends on */
+      s.gesture = S.mode === 'feed' && !S.paused ? S.head.add(s.yaw, s.pitch, now / 1000) : null;
     } else { S.pt = null; S.closedFor = 0; }
     const g = $('gaze'); g.hidden = !(S.pt && ctx.settings.showGaze && S.gazeQ !== 'none' && S.tab === 'feed'); if (!g.hidden) { g.style.left = B.clamp(S.pt.x) * 100 + 'vw'; g.style.top = B.clamp(S.pt.y) * 100 + 'vh'; }
   }
@@ -369,7 +373,7 @@ function tick() {
       else if (c.started) {
         const idleNow = !S.camera && now - S.lastAct > 1000 * Math.max(30, Math.min(c.item.duration || 0, 120) + 10); // without a camera a viewer who has not touched anything for half a minute (a longer clip — until it has played through) may be gone
         if (idleNow && !c.idle) { c.idle = true; toast('Вы здесь? Без камеры Аргус не видит, смотрите ли вы. Этот показ не засчитаю.', 6000); }
-        const att = c.exp.add(s, dt, baseline, { onCard, hover: S.hover });
+        const att = c.exp.add(s, dt, baseline, { onCard, hover: S.hover, gesture: S.camera && s.present ? s.gesture : undefined });
         S.att += ((S.camera ? (att ? 1 : 0) : S.hover ? 1 : 0.5) - S.att) * 0.25;
         const f = c.exp.features(baseline); if (c.exp.dur > 0.7) S.live = scorer.live(f);
         /* the bar on top and the number are the reading of the face: without a camera there is nothing to show */
@@ -407,11 +411,14 @@ function drawFace(s, cam) {
   const c = S.cur, list = B.zones(s, baseline, c ? c.exp.gestureNow() : null);
   if (zs.dataset.on !== 'face') { zs.dataset.on = 'face'; zs.innerHTML = list.map(z => `<div class="zone" data-z="${z.id}"><span>${z.ru}</span><div class="what"><div class="track"><i></i></div><span></span></div></div>`).join(''); }
   for (const z of list) { const el = zs.querySelector(`[data-z="${z.id}"]`), t = el.querySelector('.what span'); el.classList.toggle('on', z.on.length > 0); el.querySelector('i').style.width = Math.round(z.v * 100) + '%'; t.textContent = z.text; t.title = z.on.join(', '); }
-  const e = B.expressions(s, baseline); if (c && c.exp._yawned) e.awe = 0; // a mouth open in a yawn is a yawn
+  const e = B.expressions(s, baseline), yawning = !!(c && c.exp._yawned); if (yawning) e.awe = 0; // a mouth open in a yawn is a yawn
   const on = Object.entries(e).filter(([k, v]) => B.FACE_RU[k] && v >= 0.2).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${B.FACE_RU[k]} ${Math.round(v * 100)}`);
-  /* what the head and the jaw did during this showing */
-  if (c && c.exp.nods) on.push(`кивок ×${c.exp.nods}`); if (c && c.exp.shakes) on.push(`покачивание головой ×${c.exp.shakes}`); if (c && c.exp.yawns) on.push('зевок' + (c.exp.yawns > 1 ? ' ×' + c.exp.yawns : ''));
-  const text = (on.length ? on : ['спокойное лицо']).join('|');
+  /* first the face of the moment, then what the head and the jaw have done during this showing. A face is «спокойное» only while none of
+     its zones moves (the head's posture is not mimic); a movement that adds up to none of the named expressions — eyes opened wide
+     alone, a mild frown — is «без явного выражения», calm it is not */
+  if (yawning) on.unshift('зевок'); else if (!on.length) on.push(list.some(z => z.id !== 'head' && z.on.length) ? 'без явного выражения' : 'спокойное лицо');
+  if (c && c.exp.nods) on.push(`кивок ×${c.exp.nods}`); if (c && c.exp.shakes) on.push(`покачивание головой ×${c.exp.shakes}`); if (c && c.exp.yawns && !yawning) on.push('зевок' + (c.exp.yawns > 1 ? ' ×' + c.exp.yawns : ''));
+  const text = on.join('|');
   if (fs.dataset.t !== text) { fs.dataset.t = text; fs.textContent = ''; for (const t of text.split('|')) { const sp = document.createElement('span'); sp.className = 'tag'; sp.textContent = t; fs.append(sp); } }
 }
 function panel() {
@@ -424,7 +431,7 @@ function panel() {
   tog.hidden = S.mode !== 'feed' || SIM; tog.textContent = S.camera ? 'Выключить камеру' : 'Включить камеру';
   /* corrections teach the reading of the face: without a camera there is nothing to correct — a hint how to turn the pages stands there instead */
   $('fix-box').hidden = !S.camera; $('hint-nocam').hidden = S.camera || S.views >= 3; $('fix').hidden = $('fix-box').hidden && $('hint-nocam').hidden;
-  if (S.camera && sense) agent('eye', cam ? `лицо в кадре · ${B.plural(Math.round(sense.fps || 0), 'кадр', 'кадра', 'кадров')} в секунду · голова ${Math.round(s.yaw - baseline.m.yaw)}°/${Math.round(s.pitch - baseline.m.pitch)}°${S.gazeErr != null && S.gazeQ !== 'none' ? ' · взгляд ±' + Math.round(S.gazeErr * 100) + '% экрана' : ''}${scorer.lessons ? ' · чтение мимики подстроено по ' + B.plural(scorer.lessons, 'вашему действию', 'вашим действиям', 'вашим действиям') : ''}` : 'лица нет в кадре');
+  if (S.camera && sense) agent('eye', cam ? `лицо в кадре · ${B.plural(Math.round(sense.fps || 0), 'кадр', 'кадра', 'кадров')} в секунду · голова ${Math.round(s.yaw - baseline.m.yaw)}°/${Math.round(s.pitch - baseline.m.pitch)}°${S.gazeErr != null && S.gazeQ !== 'none' ? ' · взгляд ±' + Math.round(S.gazeErr * 100) + '% экрана' : ''}${scorer.lessons ? ' · чтение мимики подстроено по ' + B.plural(scorer.lessons, 'вашему действию', 'вашим действиям', 'вашим действиям') : ''}${sense.check && sense.check.unknown.length ? ' · распознавание не даёт чисел: ' + sense.check.unknown.join(', ') + ' — они читаются как ноль' : ''}` : 'лица нет в кадре');
   drawAgents(); stack();
   const ov = $('cam-ov'), box = $('cam-box'); box.hidden = !(S.camera && ctx.settings.showCam && !SIM); $('live').classList.toggle('with-cam', !box.hidden); $('cam-note').hidden = box.hidden;
   if (!box.hidden) { const w = (ov.width = ov.clientWidth), h = (ov.height = ov.clientHeight), x = ov.getContext('2d'); x.clearRect(0, 0, w, h); if (cam && s.box) { x.strokeStyle = '#1fbfae'; x.lineWidth = 2; x.strokeRect(s.box[0] * w, s.box[1] * h, (s.box[2] - s.box[0]) * w, (s.box[3] - s.box[1]) * h); } }
@@ -444,6 +451,7 @@ async function startCamera() {
     sense = SIM ? new SimSense() : new Sense($('cam'));
     sense.on = s => { S.sample = s; if (S.collect && s.present) S.collect(s); };
     await sense.start(() => ($('load-text').textContent = 'Загружаю распознавание лица (один раз, около 13 МБ)…'));
+    baseline.reset(); S.head = new B.Gestures(); // a camera switched on again is a new acquaintance with the face: its calm level is taken anew
     S.camera = true; agent('eye', 'камера включена');
     /* the same model also looks at the pictures of the feed: is there a face in the frame */
     if (sense.counter) sense.counter().then(fn => { ctx.faces = fn; });
@@ -644,4 +652,4 @@ setBars(); if (window.ResizeObserver) { const ro = new ResizeObserver(setBars); 
 over('welcome'); drawAgents();
 setInterval(tick, 100); setInterval(panel, 400);
 prepareCold().then(fill);
-if (LOCAL) window.__argus = { S, ctx }; // for the automatic tests on a developer's machine
+if (LOCAL) window.__argus = { S, ctx, get sense() { return sense; } }; // for the automatic tests on a developer's machine

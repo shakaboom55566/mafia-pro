@@ -32,15 +32,49 @@ export function rng(seed = Date.now()) {
 /* movements of the face read by sense.js, each 0..1: brows (and the forehead they move), lids, cheeks, nose, lips, chin, jaw.
    The ears are not here: they take no part in expressions and the camera gives no number for them — the head's own moves stand in */
 export const MOVES = ['smile', 'browUp', 'browInner', 'browOuter', 'browDown', 'browAsym', 'eyeWide', 'eyeSquint', 'eyesClosed', 'cheekRaise', 'cheekPuff', 'sneer', 'frown', 'smileAsym', 'lipPress', 'lipPucker', 'lipFunnel', 'lipStretch', 'upperLipUp', 'lowerLipDown', 'lipRoll', 'dimple', 'mouthSide', 'chinRaise', 'jawOpen', 'jawSide', 'jawForward'];
-const EXPR = [...MOVES, 'lidLow', 'scale', 'yaw', 'pitch', 'roll'], POSE = new Set(['scale', 'yaw', 'pitch', 'roll']);
+/* besides the movements: the lid over the iris and three lengths around the nose, measured on the picture itself (sense.js), and the posture */
+const NOSE = ['noseWing', 'noseBrow', 'noseTip'], EXPR = [...MOVES, 'lidLow', ...NOSE, 'scale', 'yaw', 'pitch', 'roll'], POSE = new Set(['scale', 'yaw', 'pitch', 'roll']);
+/* How the calm level is kept. Any number of the face can go below its calm value as well as above it (drawn brows sit near a third at
+   rest and fall to zero when the brows rise), and an expression may last or come again and again (someone smiling at one favourite
+   clip after another). So the level must be pulled neither by a movement in either direction nor by its repetition:
+   — the first seconds (calibration) give the level, as the middle of what was seen there — a blink or a second of a grin changes nothing;
+   — afterwards a number moves its level only from close by: while it stays within NEAR of the level, the level follows it over a minute
+     (light, tiredness). What is further away is a movement of the face, and leaves the level where it was — for two seconds or for
+     twenty minutes;
+   — a level taken too HIGH (the calibration caught a grin) is put right quickly: when a number rests for DOWN seconds below the level,
+     on a face that looks straight at the screen and shows nothing which pushes other numbers down (no smile, no raised brows, no wide
+     or lowered lids, no open mouth), the level comes down to where the number rests;
+   — a level taken too LOW (the calibration caught raised brows or wide-open eyes) cannot be told from an expression that lasts, so it
+     is put right only when the number has not once come back to the level for LOST seconds: the level then goes up to the lowest
+     place the number has rested at since. Until then the calm face reads a little «narrowed» or «drawn»; switching the camera off
+     and on calibrates anew at once (reset).
+   Posture (head angles, distance) is simply followed over minutes. */
+const CALIB = 4, NEAR = 0.08, BAND = 0.06, DOWN = 20, LOST = 600, LIFT = ['smile', 'browUp', 'browOuter', 'browInner', 'eyeWide', 'jawOpen'];
 export class Baseline {
-  constructor(saved) { this.n = 0; this.m = {}; this.blinkPerMin = 0; this._bt = 0; this._bn = 0; this._closed = false; for (const k of EXPR) this.m[k] = 0; if (saved) Object.assign(this, saved); }
-  /* the first seconds (calibration) set the neutral level. Afterwards posture (head angle, distance) is followed over minutes;
-     an expression level goes down quickly and up very slowly — a long smile must not become the new «neutral» */
+  constructor(saved) { this.reset(); if (saved) Object.assign(this, saved); }
+  /* a new acquaintance with the face (the camera was switched on again) */
+  reset() { this.n = 0; this.m = {}; this.blinkPerMin = 0; this._bt = 0; this._bn = 0; this._closed = false; this._c = {}; this._r = {}; for (const k of EXPR) this.m[k] = 0; }
   add(s, dt) {
     if (!s || !s.present) return;
-    this.n += dt;
-    for (const k of EXPR) if (typeof s[k] === 'number') { const a = this.n < 4 ? dt / this.n : POSE.has(k) ? dt / 180 : s[k] < this.m[k] ? dt / 20 : dt / 600; this.m[k] += (s[k] - this.m[k]) * Math.min(1, a); }
+    this.n += dt; const calib = this.n <= CALIB + 1e-9, m = this.m;
+    /* may a number that sits below its level be believed: the face is turned to the screen as usual, and nothing on it is lifted */
+    const plain = !calib && Math.abs((s.yaw || 0) - m.yaw) < 8 && Math.abs((s.pitch || 0) - m.pitch) < 8 && Math.abs((s.roll || 0) - m.roll) < 6
+      && !LIFT.some(k => this.rel(s, k, 0.5) >= 0.15) && (s.eyesClosed || 0) - (m.eyesClosed || 0) <= 0.12;
+    for (const k of EXPR) {
+      const v = s[k]; if (typeof v !== 'number') continue;
+      if (calib) { const a = this._c[k] || (this._c[k] = []); a.push(v); m[k] = median(a); continue; }
+      if (POSE.has(k)) { m[k] += (v - m[k]) * Math.min(1, dt / 180); continue; }
+      /* r.v: the level the number rests at now, r.t: for how long (a twitch of up to a second and a half does not break the rest), r.q: how
+         much of that on a plain face; r.away: for how long the number has not come back to the calm level, r.low: the lowest rest since */
+      const r = this._r[k] || (this._r[k] = { v, t: 0, q: 0, out: 0, away: 0, low: null });
+      if (Math.abs(v - r.v) < BAND) { r.t += dt; r.out = 0; r.v += (v - r.v) * Math.min(1, dt / 5); r.q = plain ? r.q + dt : 0; } else if ((r.out += dt) > 1.5) { r.v = v; r.t = 0; r.q = 0; r.out = 0; }
+      if (Math.abs(v - m[k]) < NEAR) { m[k] += (v - m[k]) * Math.min(1, dt / 60); r.away = 0; r.low = null; continue; }
+      r.away += dt;
+      if (v < m[k]) { if (r.q >= DOWN) m[k] += (r.v - m[k]) * Math.min(1, dt / 5); continue; }
+      if (r.t >= 5 && r.v > m[k] && (r.low == null || r.v < r.low)) r.low = r.v;
+      if (r.away >= LOST && r.low != null) { m[k] = r.low; r.away = 0; r.low = null; }
+    }
+    if (!calib && this._c) this._c = null;
     const closed = s.eyesClosed > 0.55; if (closed && !this._closed) this._bn++; this._closed = closed; this._bt += dt;
     if (this._bt >= 20) { const r = this._bn / this._bt * 60; this.blinkPerMin = this.blinkPerMin ? this.blinkPerMin * 0.7 + r * 0.3 : r; this._bt = 0; this._bn = 0; }
   }
@@ -52,7 +86,7 @@ export class Baseline {
     const dy = Math.abs(s.yaw - this.m.yaw), dp = Math.abs(s.pitch - this.m.pitch);
     return Math.min(1 - clamp((dy - 16) / 22), 1 - clamp((dp - 13) / 17));
   }
-  toJSON() { return { n: Math.min(this.n, 4), m: this.m, blinkPerMin: this.blinkPerMin }; }
+  toJSON() { return { n: Math.min(this.n, CALIB + 1), m: this.m, blinkPerMin: this.blinkPerMin }; }
 }
 
 /* ───────── the face: movements → expressions ─────────
@@ -76,10 +110,31 @@ function heavy(s, base) {
   const b = base.m.lidLow || 0, shut = clamp(((s.eyesClosed || 0) - (base.m.eyesClosed || 0) - 0.08) / 0.3), over = b < 1 ? clamp(((s.lidLow - b) / (1 - b) - 0.2) / 0.4) : 0;
   return Math.min(shut, over);
 }
+/* Brows drawn together, 0..1. The model's number for it also rises with things that are no frown: by 0.3 with a broad smile, by 0.1
+   with an open mouth, pressed lips, a slight smile (measured on the page with the real model, the calm level being 0.33). So what a
+   smile explains is taken off first, and the rest has to clear 0.09 — a frown shows from 0.17 above the calm level, a mild one is missed. */
+const drawn = (s, base) => clamp(((s.browDown || 0) - (base.m.browDown || 0) - 0.3 * Math.max(0, (s.smile || 0) - (base.m.smile || 0)) - 0.09) / 0.5);
+/* Lids narrowed — a squint. Lowered lids raise the model's «squint» as well, so what heavy lids explain is taken off:
+   lids that hang are not a face that concentrates. */
+const narrowed = (s, base) => Math.max(0, base.rel(s, 'eyeSquint', 0.5) - heavy(s, base));
+/* The nose wrinkled, 0..1 — read from the points of the face, the model's own number for it being dead (BLIND below). A wrinkled nose
+   bunches the middle of the face up towards the bridge: the wings of the nose rise, the inner ends of the brows come down, the tip
+   rises — all three at once. So the LEAST of the three counts, each against this person's calm level (sense.js gives them growing;
+   0.08 is a hundredth of the width of the face between the outer corners of the eyes). One of them alone is another movement: a smile
+   or a raised upper lip lifts the wings (by up to 0.7), a frown lowers the brows (0.26), a blink does a little of each.
+   Measured with the real model on photographs of the same person calm and with the nose wrinkled (test/fixtures/blendshapes.json →
+   pairs): the least of the three rises there by 0.34–0.64, while smiles, brows, lids, an open mouth, a tilt to the shoulder and the
+   distance keep it under 0.14 (a crying face: 0.16), and on a still face it trembles by 0.04. It counts from 0.19 and shows on the
+   panel from 0.24; a slightly wrinkled nose, and one wrinkled in a broad laugh or a scream (the open mouth pulls the tip down), are missed.
+   The head must keep its usual pose. On the test film (one photograph squeezed to look like a head tipped back by ten degrees, and
+   nodding) the least of the three is 0.21–0.23 by itself, and on photographs of a head turned by fifty degrees up to 0.25. So the
+   nose is read in full within 5° up or down and 15° aside, and not at all beyond 10° and 25° (noseSeen is 0 — the row on the panel says so). */
+export const noseSeen = (s, base) => (NOSE.every(k => typeof s[k] === 'number') ? Math.min(1 - clamp((Math.abs((s.yaw || 0) - base.m.yaw) - 15) / 10), 1 - clamp((Math.abs((s.pitch || 0) - base.m.pitch) - 5) / 5)) : 0);
+export const wrinkled = (s, base) => { const g = noseSeen(s, base); return g ? g * clamp((Math.min(...NOSE.map(k => s[k] - base.m[k])) - 0.19) / 0.34) : 0; };
 export function expressions(s, base) {
   const r = (k, gain = 0.5) => base.rel(s, k, gain), p = pose(s, base);
-  const lips = r('smile', 0.55), cheek = Math.max(r('cheekRaise'), r('eyeSquint')), browUp = Math.max(r('browUp'), r('browInner'), r('browOuter')), browDown = r('browDown'), wide = r('eyeWide', 0.45), squint = r('eyeSquint'), jaw = r('jawOpen'),
-    nose = r('sneer', 0.45), upLip = r('upperLipUp'), frown = r('frown', 0.45), press = r('lipPress'), roll = r('lipRoll'), chin = r('chinRaise'), round = Math.max(r('lipFunnel'), r('lipPucker')),
+  const lips = r('smile', 0.55), cheek = Math.max(r('cheekRaise'), r('eyeSquint')), browUp = Math.max(r('browUp'), r('browInner'), r('browOuter')), browDown = drawn(s, base), wide = r('eyeWide', 0.45), squint = narrowed(s, base), jaw = r('jawOpen'),
+    nose = Math.max(r('sneer', 0.45), wrinkled(s, base)), upLip = r('upperLipUp'), frown = r('frown', 0.45), press = r('lipPress'), roll = r('lipRoll'), chin = r('chinRaise'), round = Math.max(r('lipFunnel'), r('lipPucker')),
     asym = Math.max(r('smileAsym', 0.35), r('browAsym', 0.35), r('mouthSide', 0.35));
   const lid = heavy(s, base) * (1 - wide);
   const e = {
@@ -88,30 +143,40 @@ export function expressions(s, base) {
     focus: clamp((0.7 * squint + 0.3 * browDown) * (1 - Math.max(nose, frown, lips))), // lids tighten, brows draw slightly — and nothing else
     awe: clamp((0.6 * jaw + 0.4 * round) * (1 - squint)),                  // lips part or round («о-о»), eyes stay open
     skeptic: clamp((0.6 * asym + 0.25 * chin + 0.15 * press) * (1 + 0.3 * p.tilt)), // one brow, one corner of the mouth or the mouth pulled aside; the chin pushed up, lips pressed; a head tilted aside adds to it
-    disgust: clamp((0.6 * nose + 0.4 * upLip) * (1 - lips)),               // the nose wrinkles, the upper lip rises (in a broad smile they do too — that is laughter)
+    disgust: clamp((0.7 * Math.max(nose, upLip) + 0.3 * Math.min(nose, upLip)) * (1 - lips)), // the nose wrinkles or the upper lip rises — either is enough, both are more (in a broad smile they do too: that is laughter).
+                                                                           // The nose speaks through the points of the face (wrinkled), the model's own number for it is dead
     sad: clamp(0.65 * frown + 0.35 * Math.min(r('browInner'), frown * 2)), // corners of the mouth down, inner brows up
-    tension: clamp(0.5 * press + 0.3 * roll + 0.2 * browDown),             // lips pressed or sucked in, brows drawn
+    tension: clamp((0.5 * press + 0.3 * roll + 0.2 * browDown) * (1 - lips)), // lips pressed or sucked in, brows drawn (lips pressed in a broad smile are the smile)
   };
-  /* boredom has no movement of its own — it is a face that has gone slack: no other expression on it, while the lids hang heavy
-     or the head has drawn back from the screen. (What else belongs to it is counted over the whole showing: Exposure.features) */
-  e.bored = clamp((1 - Math.max(e.smile, e.surprise, e.focus, e.awe, e.skeptic, e.disgust, e.sad, e.tension)) * (0.65 * lid + 0.35 * p.far));
+  /* Boredom has no movement of its own — it is a face that has gone slack: no other expression on it, and the lids hang heavy.
+     Drawing back from the screen adds to it but is not boredom by itself: people sit back for many reasons.
+     (What else belongs to it is counted over the whole showing: Exposure.features) */
+  e.bored = clamp((1 - Math.max(lips, e.surprise, e.focus, e.awe, e.skeptic, e.disgust, e.sad, e.tension)) * lid * (1 + 0.3 * p.far));
   e.tilt = p.tilt;
   return e;
 }
+/* What the present model of the face cannot tell. On real photographs of wrinkled noses its numbers for the nose are exactly zero, and
+   so are its numbers for the cheeks on every real face tried (test/fixtures/blendshapes.json → photos; README, «Границы честности»).
+   The nose is read from the points of the face instead (wrinkled above). The cheeks are not: the points under the eyes follow the
+   mouth — they rise as far with a smile of the lips alone as with one that reaches the eyes, and with a raised upper lip, pressed
+   lips or a nod — and cheeks blown out did not widen the face on the pictures tried (the numbers are in the README). So the row of
+   the cheeks says «не читаются», not «спокойны»; the page still reads the model's numbers — another model may give them.
+   UNSEEN: what the row of the nose says while the head is turned or lowered too far for its points to be trusted. */
+export const BLIND = { cheek: 'не читаются' }, UNSEEN = 'не читается';
 /* The zones of the face for the screen: what each of them is doing right now — its strongest movements, the bar shows the strongest.
    gesture: 'nod' | 'shake' while the head has just made one */
 export function zones(s, base, gesture = null) {
   const r = (k, gain = 0.5) => base.rel(s, k, gain), p = pose(s, base);
   /* text: the strongest movement, and the second one when the two make a short line (the panel is narrow); on: all of them */
   const z = (id, ru, list, idle) => { const on = list.filter(x => x[1] >= 0.15).sort((a, b) => b[1] - a[1]).map(x => x[0]), two = on.slice(0, 2).join(', '); return { id, ru, v: Math.max(0, ...list.map(x => x[1])), text: !on.length ? idle : two.length <= 22 ? two : on[0], on }; };
-  const up = r('browUp'), outer = r('browOuter'), inner = r('browInner'), down = r('browDown'), house = inner >= 0.15 && inner > 2 * outer + 0.1; // only the inner ends rise («домиком»), the outer ones stay
+  const up = r('browUp'), outer = r('browOuter'), inner = r('browInner'), down = drawn(s, base), house = inner >= 0.15 && inner > 2 * outer + 0.1; // only the inner ends rise («домиком»), the outer ones stay
   return [
     /* the forehead has no number of its own: the brows lift it (creases across) and draw it together (a fold over the nose) */
     z('forehead', 'Лоб', [['поднят бровями', Math.max(up, inner)], ['нахмурен бровями', down]], 'спокоен'),
     z('brow', 'Брови', [['подняты', house ? outer : Math.max(up, outer)], ['внутренние края вверх', house ? inner : 0], ['сведены', down], ['одна выше другой', r('browAsym', 0.35)]], 'спокойны'),
-    z('eyes', 'Глаза и веки', [['раскрыты', r('eyeWide', 0.45)], ['прищур', r('eyeSquint')], ['веки опущены', heavy(s, base)], ['закрыты', s.eyesClosed > 0.55 ? 1 : 0]], 'спокойны'),
-    z('cheek', 'Щёки', [['подняты', r('cheekRaise')], ['надуты', r('cheekPuff')]], 'спокойны'),
-    z('nose', 'Нос', [['сморщен', r('sneer', 0.45)]], 'спокоен'),
+    z('eyes', 'Глаза и веки', [['раскрыты', r('eyeWide', 0.45)], ['прищур', narrowed(s, base)], ['веки опущены', heavy(s, base)], ['закрыты', s.eyesClosed > 0.55 ? 1 : 0]], 'спокойны'),
+    z('cheek', 'Щёки', [['подняты', r('cheekRaise')], ['надуты', r('cheekPuff')]], BLIND.cheek || 'спокойны'),
+    z('nose', 'Нос', [['сморщен', Math.max(r('sneer', 0.45), wrinkled(s, base))]], noseSeen(s, base) ? 'спокоен' : UNSEEN),
     z('lips', 'Губы', [['улыбка', r('smile', 0.55)], ['уголки вниз', r('frown', 0.45)], ['сжаты', Math.max(r('lipPress'), r('lipRoll'))], ['трубочкой', Math.max(r('lipPucker'), r('lipFunnel'))], ['усмешка', r('smileAsym', 0.35)], ['в сторону', r('mouthSide', 0.35)],
       ['верхняя поднята', r('upperLipUp')], ['нижняя опущена', r('lowerLipDown')], ['растянуты', r('lipStretch')], ['уголки поджаты', r('dimple')]], 'спокойны'),
     z('jaw', 'Челюсть', [['приоткрыта', r('jawOpen')], ['в сторону', r('jawSide')], ['выдвинута', r('jawForward')], ['подбородок поджат', r('chinRaise')]], 'сомкнута'),
@@ -154,8 +219,10 @@ export class Exposure {
       _yawn: 0, _yawned: false, _held: 0, _slow: false, _g: new Gestures(),
       awayCount: 0, firstAwayAt: null, _awayRun: 0, _wasAtt: false, _counted: false, blinks: 0, _closed: false, closedRun: 0, expanded: false, skipped: false, hoverT: 0, idleT: 0, endedBy: null });
   }
-  /* s: sample or null (no camera); onCard: true / false / null — where the gaze is, when it is known; hover: the pointer is on the material */
-  add(s, dt, base, { onCard = null, hover = false } = {}) {
+  /* s: sample or null (no camera); onCard: true / false / null — where the gaze is, when it is known; hover: the pointer is on the material;
+     gesture: 'nod' | 'shake' | null when the caller watches the head itself (the page does, so that a nod begun on one clip and finished
+     on the next is not lost); left out — the showing watches the head on its own */
+  add(s, dt, base, { onCard = null, hover = false, gesture } = {}) {
     this.dur += dt; if (hover) this.hoverT += dt;
     if (!this.camera) return false;
     let att = false;
@@ -168,7 +235,7 @@ export class Exposure {
       /* a yawn: the jaw wide open for more than a second (a word or a gasp is shorter) — counted whether or not the eyes stay on the screen */
       this._yawn = base.rel(s, 'jawOpen', 0.5) > 0.6 ? this._yawn + dt : 0; if (this._yawn >= 1.2 && !this._yawned) { this._yawned = true; this.yawns++; }
       if (this._yawn === 0) { if (!this._yawned) this.x.awe += this._held; this._held = 0; this._yawned = false; }
-      const g = this._g.add(s.yaw, s.pitch, this.presentT); if (g === 'nod') this.nods++; else if (g === 'shake') this.shakes++; if (g) { this.gesture = g; this.gestureAt = this.presentT; }
+      const g = gesture !== undefined ? gesture : this._g.add(s.yaw, s.pitch, this.presentT); if (g === 'nod') this.nods++; else if (g === 'shake') this.shakes++; if (g) { this.gesture = g; this.gestureAt = this.presentT; }
       if (att) {
         this.attT += dt;
         const e = expressions(s, base); this.peakSmile = Math.max(this.peakSmile, e.smile);
@@ -203,7 +270,7 @@ export class Exposure {
       /* how much of the material was watched: −1 = left at once, +0.3 = to the end. Time alone never makes a material «loved» */
       dwell: part * 1.3 - 1,
       smile: m('smile'), surprise: m('surprise'), focus: m('focus'), awe: cam ? clamp((this.x.awe + (this._yawned ? 0 : this._held)) / a) : null, skeptic: m('skeptic'), disgust: m('disgust'), sad: m('sad'), tension: m('tension'),
-      /* boredom over the showing: how much of it the face was slack (heavy lids, drawn back), plus slow blinks — a quarter for one in ten seconds, up to a half */
+      /* boredom over the showing: how much of it the face was slack with heavy lids, plus slow blinks — a quarter for one in ten seconds, up to a half */
       bored: cam ? clamp(this.x.bored / a + Math.min(0.5, 0.25 * this.slow / Math.max(1, d / 10))) : null,
       lean: cam ? clamp(this.lean / a * 6, -1, 1) : null,
       nod: per10(this.nods), shake: per10(this.shakes), tilt: m('tilt'), yawn: cam ? clamp(this.yawns) : null,
@@ -228,8 +295,10 @@ export const FEATS = ['attn', 'dwell', 'smile', 'surprise', 'focus', 'awe', 'ske
 /* the signs of the face and head: their weights are the ones learned for each person */
 export const FACE = ['smile', 'surprise', 'focus', 'awe', 'skeptic', 'disgust', 'sad', 'tension', 'bored', 'lean', 'nod', 'shake', 'tilt', 'yawn', 'blink'];
 /* A still face that watched to the end gives about 60; leaving in the first fifth about 15; a real smile to the end about 80.
-   A head tilted to the shoulder starts at zero: by itself it says nothing — it gets a weight only if, for this person, it goes with staying or with leaving. */
-export const PRIOR_W = { bias: -2.6, attn: 2.4, dwell: 2.0, smile: 1.7, surprise: 0.8, focus: 0.5, awe: 0.5, skeptic: -0.6, disgust: -1.5, sad: -0.9, tension: -0.5, bored: -1.0, lean: 0.8, nod: 0.6, shake: -0.7, tilt: 0, yawn: -1.2, away: -1.2, blink: 0.3 };
+   Posture starts weak: leaning to the screen or away from it moves the score by some seven points at most (people sit back for many
+   reasons), and a head tilted to the shoulder starts at zero. Either gets more weight only if, for this person, it goes with staying
+   or with leaving. */
+export const PRIOR_W = { bias: -2.6, attn: 2.4, dwell: 2.0, smile: 1.7, surprise: 0.8, focus: 0.5, awe: 0.5, skeptic: -0.6, disgust: -1.5, sad: -0.9, tension: -0.5, bored: -1.0, lean: 0.3, nod: 0.6, shake: -0.7, tilt: 0, yawn: -1.2, away: -1.2, blink: 0.3 };
 /* without a camera only the time and the actions exist — they carry the whole answer */
 export const NOCAM_W = { bias: 0, dwell: 2.2, action: 1.7 };
 const DONE = 0.3; // the value of «dwell» for a material watched to the end
