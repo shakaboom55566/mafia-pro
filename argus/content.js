@@ -175,8 +175,12 @@ export function textPage(it) {
 
 /* ───────── the pool: fetches pages of results per topic and format, hands out one unseen item at a time ───────── */
 export class Pool {
-  constructor({ rand, fetchJson } = {}) { this.rand = rand; this.cache = new Map(); this.seen = new Set(); this.coolUntil = 0; this.errors = 0; this.requests = 0; this.fetchJson = fetchJson || defaultFetch; this.line = Promise.resolve(); }
+  constructor({ rand, fetchJson } = {}) { this.rand = rand; this.cache = new Map(); this.seen = new Set(); this.coolUntil = 0; this.errors = 0; this.refused = false; this.requests = 0; this.fetchJson = fetchJson || defaultFetch; this.line = Promise.resolve(); }
   online() { return Date.now() >= this.coolUntil; }
+  /* The browser reports that the network has come back. A pause that began because a request did not get through at all ends here — there
+     is no reason left to wait. A pause the source asked for (it answered, and the answer was a refusal: 429 and the like) is kept to its
+     end, whatever the network does. Returns true when the pause was lifted. */
+  back() { if (this.online() || this.refused) return false; this.coolUntil = 0; this.errors = 0; return true; }
   /* one request at a time with a short breath between them: a free encyclopedia is not to be hammered */
   get(url) { const run = () => (this.online() ? this.fetchJson(url) : Promise.reject(new Error('cooling'))), p = this.line.then(run, run), rest = () => new Promise(r => setTimeout(r, 120)); this.line = p.then(rest, rest); return p; }
   /* kind: article | photo | video | tall (portrait clips). The search is read page by page. For photos and articles a random start gives
@@ -197,7 +201,7 @@ export class Pool {
         if (!(j && j.continue && j.continue.gsroffset != null)) { if (c.from > 0 && !c.round) { c.round = true; c.off = 0; } else c.done = true; } // the search has no further pages
         else if (c.round && c.off >= c.from) c.done = true;
         this.errors = 0;
-      } catch (e) { if (this.online()) { this.errors++; this.coolUntil = Date.now() + Math.min(90000, e && e.retry ? e.retry * 1000 + 500 : 4000 * 2 ** Math.min(4, this.errors - 1)); } } // the source is busy or the network is gone: wait, the feed continues with style cards
+      } catch (e) { if (this.online()) { this.errors++; this.refused = !!(e && e.status); this.coolUntil = Date.now() + Math.min(90000, e && e.retry ? e.retry * 1000 + 500 : 4000 * 2 ** Math.min(4, this.errors - 1)); } } // the source is busy or the network is gone: wait, the feed continues with style cards
       c.loading = null;
     })();
     await c.loading; return c;
@@ -238,7 +242,7 @@ export class Pool {
 }
 async function defaultFetch(url) {
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 9000);
-  try { const r = await fetch(url, { signal: ac.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw Object.assign(new Error('http ' + r.status), { retry: Number(r.headers.get('retry-after')) || 0 }); return await r.json(); } finally { clearTimeout(timer); }
+  try { const r = await fetch(url, { signal: ac.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw Object.assign(new Error('http ' + r.status), { status: r.status, retry: Number(r.headers.get('retry-after')) || 0 }); return await r.json(); } finally { clearTimeout(timer); }
 }
 
 /* load the picture of an item and read its colours; resolves false when the picture cannot be shown at all.
@@ -246,10 +250,11 @@ async function defaultFetch(url) {
    comes from what the picture really shows, not from the name of the topic */
 export function prepare(item, faces) {
   if (item.ready != null) return Promise.resolve(item.ready);
+  if (item.loading) return item.loading; // asked for twice at once (the feed and the personal page look at one material): one loading, one answer for both
   if (item.format === 'style') { const c = document.createElement('canvas'); c.width = 96; c.height = 60; item.draw(c); item.keys.push(...paletteOf(c)); item.ready = true; return Promise.resolve(true); } // its colours are read the same way as a photo's
   if (!item.img) { item.ready = !!(item.video || item.draw); return Promise.resolve(item.ready); } // (a clip without an opening frame plays; an article without a picture is a page of text)
-  return new Promise(res => {
-    const done = ok => { item.ready = ok; res(ok); };
+  return (item.loading = new Promise(res => {
+    const done = ok => { item.ready = ok; item.loading = null; res(ok); };
     /* the picture did not come: a clip plays without its opening frame, an article is shown as a page of text; only a photo is nothing without its picture */
     const lost = () => { if (item.ready != null) return; if (item.format === 'article') textPage(item); done(!!(item.video || item.draw)); };
     const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
@@ -257,5 +262,5 @@ export function prepare(item, faces) {
     im.onerror = () => { const p = new Image(); p.referrerPolicy = 'no-referrer'; p.onload = () => { if (item.ready != null) return; item.el = p; done(true); }; p.onerror = lost; p.src = item.img; }; // no cross-site permission: show it, skip the colours
     im.src = item.img;
     setTimeout(lost, 12000);
-  });
+  }));
 }

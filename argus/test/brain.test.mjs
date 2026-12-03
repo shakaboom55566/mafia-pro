@@ -838,6 +838,17 @@ await atest('пул: порядок выдачи среди всего, что �
     assert.deepEqual([a, b, c].map(kind), [[0, true, true], [2, false, false], [0, false, true]]); pool.put(c); pool.put(b); pool.put(a); assert.deepEqual([await take(pool), await take(pool), await take(pool)].map(x => x.id), [b.id, a.id, c.id], 'вернувшиеся встали по порядку: избранный, вертикальный, короткий'); }
 });
 
+await atest('пул: запрос не дошёл — пауза; сеть вернулась (об этом сообщает браузер) — пауза снимается сразу; отказ самого источника (429) возвращением сети не снимается', async () => {
+  const g = catalog.topic('guitar'), j = catalog.topic('jazz'), rand = B.rng(3); rand.pick = a => a[0]; let mode = 'down'; const log = [], answer = netOf(log);
+  const pool = new Pool({ rand, fetchJson: async url => { if (mode === 'down') throw new TypeError('Failed to fetch'); if (mode === 'busy') throw { status: 429, retry: 30 }; return answer(url); } });
+  assert.equal(pool.back(), false, 'паузы нет — снимать нечего');
+  assert.equal(await pool.take(g, 'video', { strict: true }), null); assert.equal(pool.online(), false, 'запрос не дошёл: пул ждёт'); assert.ok(pool.coolUntil - Date.now() > 3000, 'первая пауза — около четырёх секунд');
+  mode = 'ok'; assert.equal(await pool.take(g, 'video', { strict: true }), null); assert.equal(log.length, 0, 'пока идёт пауза, источник не спрашивается — даже если сеть уже есть');
+  assert.equal(pool.back(), true, 'сеть вернулась: пауза снята'); assert.equal(pool.online(), true); assert.equal(pool.errors, 0, 'и счёт неудач начат заново'); assert.ok((await pool.take(g, 'video', { strict: true })).tall, 'ролик берётся сразу');
+  mode = 'busy'; assert.equal(await pool.take(j, 'video', { strict: true }), null); const until = pool.coolUntil; assert.ok(until - Date.now() > 29000, 'источник ответил отказом и просил подождать 30 с');
+  assert.equal(pool.back(), false, 'отказ источника возвращением сети не снимается'); assert.equal(pool.coolUntil, until); assert.equal(pool.online(), false);
+});
+
 test('цвет картинки → ключи', () => {
   const fill = (r, g, b) => { const a = new Uint8ClampedArray(64 * 4); for (let i = 0; i < a.length; i += 4) { a[i] = r; a[i + 1] = g; a[i + 2] = b; a[i + 3] = 255; } return a; };
   assert.deepEqual(paletteKeys(fill(220, 30, 30)), ['hue:red', 'tone:mid', 'sat:vivid', 'temp:warm']);

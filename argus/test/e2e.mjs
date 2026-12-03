@@ -37,6 +37,16 @@ function png(r, g, b, w = 48, h = 32) { // a flat colour: enough for the page to
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr.set([8, 2, 0, 0, 0], 8);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
+/* a screenshot back into pixels (8-bit RGB or RGBA, as the browser writes them) and the relative luminance of a pixel — for the check that letters can be read on a bright frame */
+function unpng(buf) {
+  let p = 8, w = 0, h = 0, ct = 6; const idat = [];
+  while (p < buf.length) { const n = buf.readUInt32BE(p), t = buf.toString('latin1', p + 4, p + 8), d = buf.subarray(p + 8, p + 8 + n); if (t === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ct = d[9]; } else if (t === 'IDAT') idat.push(d); p += 12 + n; }
+  const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), line = w * bpp, px = Buffer.alloc(h * line);
+  for (let y = 0; y < h; y++) { const f = raw[y * (line + 1)]; for (let x = 0; x < line; x++) { const a = x >= bpp ? px[y * line + x - bpp] : 0, b = y ? px[(y - 1) * line + x] : 0, c = x >= bpp && y ? px[(y - 1) * line + x - bpp] : 0, pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+    px[y * line + x] = (raw[y * (line + 1) + 1 + x] + (f === 1 ? a : f === 2 ? b : f === 3 ? (a + b) >> 1 : f === 4 ? (pa <= pb && pa <= pc ? a : pb <= pc ? b : c) : 0)) & 255; } }
+  return { w, h, bpp, px };
+}
+const lum = (r, g, b) => { const c = v => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b); };
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const byQ = Object.fromEntries(catalog.topics.flatMap(t => [[t.q, t], [t.en, t]]));
 const CORS = { 'access-control-allow-origin': '*' };
@@ -235,10 +245,10 @@ async function scenarioViewer(browser, srv) {
      portrait clips (where there are any) and a page of the plain search — the one marked as featured, five plain ones, the one of under four seconds (clipRank
      tells which a clip is by its number). The rule: best → portrait → the order of the search, the short one last — among what has been received: where the
      plain search of a topic was read before the portrait one (the hurry of the first 5 seconds, of the personal page, of a product), its marked clip is already
-     there and goes first. A clip that has left otherwise — shown in the first 5 seconds or by a tap, kept on a tile or for the personal page — is not expected
-     in the feed, whichever clip it is. */
+     there and goes first. A clip that has left otherwise — shown in the first 5 seconds or by a tap, kept on a tile — is not expected in the feed, whichever
+     clip it is. (A clip the personal page points at has not left: it stands in the line of its topic and comes by the same rule.) */
   const shownOf = {}; for (const x of seen) if (x.format === 'video' && x.topic && !['gaze', 'tap'].includes(x.how)) (shownOf[x.topic] = shownOf[x.topic] || []).push(x.id);
-  const gone = new Set([...seen.filter(x => ['gaze', 'tap'].includes(x.how)).map(x => x.id), ...await page.evaluate(() => { const { S, ctx } = window.__argus; return [...S.cold.map(c => c.item.id), ...Object.values(ctx.page.extra).filter(x => x && x.id).map(x => x.id)]; })]);
+  const gone = new Set([...seen.filter(x => ['gaze', 'tap'].includes(x.how)).map(x => x.id), ...await page.evaluate(() => { const { S, ctx } = window.__argus; return S.cold.map(c => c.item.id); })]);
   const ruleOf = id => { const base = (catalog.topics.indexOf(catalog.topic(id)) + 1) * 1000, v = n => 'v' + (base + n), tall = clipsOf(catalog.topic(id)) === 'tall' ? [0, 1, 2, 3].map(v) : [], best = v(203), rest = [200, 201, 202, 204, 205, 206].map(v);
     return ((asked[id] || [])[0] === 'v' ? [best, ...tall, ...rest] : [...tall, best, ...rest]).filter(x => !gone.has(x)); };
   const byTopic = Object.fromEntries(Object.entries(shownOf).map(([id, a]) => [id, a.map(clipRank)]));
@@ -504,7 +514,13 @@ async function scenarioNoCamera(browser, srv) {
   for (let i = 0; i < 14; i++) { const bb = await page.locator('#card').boundingBox(); await page.mouse.move(bb.x + 30 + i, bb.y + 50); await run(page, 2500); const x = await state(page); if (x.cur) fmts.add(x.cur.format + (x.online ? '' : '-offline')); await page.click('#btn-next'); await run(page, 300); }
   const curator = await page.locator('#agents li[data-a="curator"] span').textContent(); // (the panel is a shut sheet on a phone: its text is read, not looked at)
   s = await state(page); check('сеть пропала — лента продолжает стиль-картами', s.views >= v0 + 10 && fmts.has('style-offline') && s.cur && /не отвечают — показываю стиль-карты/.test(curator), `${s.views - v0} показов без сети: ${[...fmts].join(', ')} · ${curator}`);
-  net.offline = false; check('без ошибок (кроме обрыва сети)', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
+  /* В8: the network is back and the browser says so (its own «online» event — the test switches the browser's network off and on). The pause
+     counted while nothing got through is dropped at once, the style cards lined up meanwhile give way, and the next turn of the page is a clip */
+  const cool = await page.evaluate(() => Math.round((window.__argus.ctx.pool.coolUntil - Date.now()) / 1000)); net.offline = false; await ctx.setOffline(true); await tick(80); await ctx.setOffline(false); await run(page, 1400);
+  const backNow = await page.evaluate(() => { const { S, ctx } = window.__argus; return { online: ctx.pool.online(), queue: S.queue.map(e => e.item.format) }; }), after = [];
+  for (let i = 0; i < 3; i++) { await page.click('#btn-next'); await run(page, 600); await run(page, 4000, async () => (await state(page)).wait); const x = await state(page); after.push(x.wait ? 'ожидание' : x.cur.format); }
+  check('В8 · сеть вернулась (браузер сообщил об этом): пауза после обрыва снята сразу, заготовленные стиль-карты убраны, следующий же свайп — ролик', cool >= 3 && backNow.online && !backNow.queue.includes('style') && after[0] === 'video' && after.every(f => f === 'video'), `до конца паузы оставалось ${cool} с; сразу после возврата сети очередь: ${backNow.queue.join(', ') || 'пусто'}; следующие показы: ${after.join(', ')}; куратор: ${await page.locator('#agents li[data-a="curator"] span').textContent()}`);
+  check('без ошибок (кроме обрыва сети)', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
   /* a tap during the first seconds is a choice */
   ({ ctx, page, problems } = await open(browser, srv, { viewport: phone, clock: true, touch: true }));
   await run(page, 5000, async () => (await state(page)).cold < 8);
@@ -766,12 +782,45 @@ async function scenarioSwipe(browser, srv) {
   await wait(900); await page.tap('#c-text'); await wait(250); const cap1 = await page.evaluate(() => { const t = document.getElementById('c-text'); return { len: t.textContent.length, h: t.clientHeight, open: document.getElementById('card').classList.contains('open'), end: /Вот его конец\.$/.test(t.textContent), fits: t.scrollHeight <= t.clientHeight + 1 || getComputedStyle(t).overflowY === 'auto' }; }), p1 = (await state(page)).paused;
   await page.tap('#c-text'); await wait(250); const cap2 = await page.evaluate(() => ({ len: document.getElementById('c-text').textContent.length, open: document.getElementById('card').classList.contains('open') })), p2 = (await state(page)).paused;
   check('описание ролика, которое не помещается в две строки, раскрывается целиком касанием текста («ещё») и так же сворачивается; пауза при этом не включается', longOne && cap0.cut && cap0.btn && cap1.open && cap1.end && cap1.len > cap0.len + 40 && cap1.h > cap0.h && cap1.fits && !cap2.open && cap2.len === cap0.len && !p1 && !p2, `${cap0.len} знаков в двух строках → ${cap1.len} целиком (${cap0.h} → ${cap1.h} px) → снова ${cap2.len}`);
+  /* A2: the finger on the OPENED description. A box that scrolls is the browser's own to move under a finger unless the page says otherwise — and
+     then the page never hears of the swipe; so this is done with a real finger, on the text itself. Here (390×844) the text fits its window
+     whole: a swipe that starts on it turns the clip — up to the next one, down to the previous one. */
+  const onText = pg => pg.evaluate(() => { const t = document.getElementById('c-text'), r = t.getBoundingClientRect(), S = window.__argus.S; return { open: document.getElementById('card').classList.contains('open'), top: Math.round(t.scrollTop), ch: t.clientHeight, sh: t.scrollHeight, end: t.scrollTop + t.clientHeight >= t.scrollHeight - 1, x: r.left + Math.min(80, r.width / 2), y: (r.top + r.bottom) / 2, pos: S.pos, id: S.cur && S.cur.item.id, paused: S.paused }; });
+  await wait(900); await page.tap('#c-text'); await wait(300); const q0 = await onText(page); await f.swipe(q0.x, q0.y, q0.y - 150); const upT = await moved(q0.id); await wait(450); const q1 = await onText(page);
+  await f.swipe(x, 250, 560); await moved(q1.id); await wait(900); await page.tap('#c-text'); await wait(300); const q2 = await onText(page); await f.swipe(q2.x, q2.y, q2.y + 150); const dnT = await moved(q2.id); await wait(450); const q3 = await onText(page);
+  check('A2 · палец по раскрытому описанию, которое целиком в своём окне (390×844): свайп вверх с текста — следующий ролик, свайп вниз с текста — предыдущий', q0.open && q0.sh <= q0.ch + 1 && upT && q1.pos === q0.pos + 1 && !q1.paused && q2.id === q0.id && q2.open && q2.sh <= q2.ch + 1 && dnT && q3.pos === q0.pos - 1 && !q3.paused && /вы вернулись/.test(await how()),
+    `текст ${q0.sh} px в окне ${q0.ch} px (раскрыт: ${q0.open}); вверх: место в истории ${q0.pos} → ${q1.pos}; вниз с того же ролика (раскрыт: ${q2.open}): ${q2.pos} → ${q3.pos}; пауза ${q1.paused || q3.paused}`);
   /* nothing can shift the clip inside itself */
   const scr = await page.evaluate(() => { const c = document.getElementById('card'), m = document.getElementById('media'), b = m.querySelector('.back') || m.firstElementChild; c.scrollTop = 30; m.scrollTop = 30; m.scrollLeft = 30; if (b) b.scrollIntoView({ block: 'start' }); document.getElementById('c-src').scrollIntoView({ block: 'start' }); c.scrollTo(0, 30);
     const cr = c.getBoundingClientRect(), mr = m.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(), cap = document.querySelector('.cap').getBoundingClientRect(); return { card: c.scrollTop, media: m.scrollTop + m.scrollLeft, stage: document.getElementById('stage').scrollTop, whole: Math.abs(cr.top - mr.top) < 0.5 && Math.abs(cr.bottom - mr.bottom) < 0.5 && Math.abs(cr.top - st.top) < 1 && Math.abs(cap.bottom - cr.bottom) < 0.5, page: scrollX + scrollY }; });
   check('ролик нельзя прокрутить внутри себя: после попыток прокрутки кадр и подпись на месте', scr.card === 0 && scr.media === 0 && scr.stage === 0 && scr.whole && scr.page === 0, JSON.stringify(scr));
   check('ролики, картинки и запросы уходят без Referer: источнику не сообщается, с какой страницы пришли', net.clipReqs >= 8 && net.referers.length === 0 && await page.evaluate(() => (document.querySelector('meta[name="referrer"]') || {}).content === 'no-referrer'), `запросов роликов ${net.clipReqs}, всего к источникам ${net.api + net.media}, с Referer: ${net.referers.length}${net.referers.length ? ' — ' + net.referers.slice(0, 2).join('; ') : ''}`);
   check('свайпы пальцем: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
+
+  /* A2: the same on a small phone with a description LONGER than its window: while there is more of the text that way the finger moves the
+     text (and the clip stays), where the text has ended that way the next swipe turns the clip — up and down. */
+  console.log('\n— свайпы: палец по раскрытому описанию, которое длиннее своего окна, 360×640 —');
+  ({ ctx, page, problems } = await open(browser, srv, { viewport: { width: 360, height: 640 }, touch: true }));
+  await until(page, () => window.__argus.S.cold.length >= 8); await page.tap('#btn-nocam'); await until(page, () => window.__argus.S.mode === 'feed' && window.__argus.S.cur, null, 20000);
+  { const g = await finger(page), went = id => until(page, id => window.__argus.S.cur && window.__argus.S.cur.item.id !== id, id, 2500), flick = async (y0, y1) => { const id = await cardId(page); await g.swipe(180, y0, y1); await went(id); await wait(900); };
+    let found = false; for (let i = 0; i < 24 && !found; i++) { found = await page.evaluate(() => { const c = document.getElementById('card'), S = window.__argus.S; return S.pos >= 2 && c.classList.contains('more') && c.dataset.format === 'video'; }); if (!found) await flick(330, 130); }
+    await page.evaluate(t => { window.__argus.S.cur.item.full = t; }, (LONG + ' ').repeat(3).trim()); // (three times the longest description the test network gives)
+    const openIt = async () => { await wait(900); await page.tap('#c-text'); await wait(300); return onText(page); }, pull = async dy => { const a = await onText(page); await g.swipe(a.x, a.y, a.y + dy); await wait(450); const b = await onText(page); return { a, b, turned: b.id !== a.id, by: b.top - a.top }; };
+    const o = await openIt(), log = [], say = r => log.push(`${r.a.top}→${r.turned ? 'ролик ' + r.a.pos + '→' + r.b.pos : r.b.top}`);
+    /* up: the text moves, the clip does not — to the very end of the text */
+    let r = await pull(-110), ok1 = o.open && o.sh > o.ch + 60 && !r.turned && r.by >= 60 && r.b.open; say(r);
+    for (let i = 0; i < 12 && !r.b.end && !r.turned; i++) { r = await pull(-110); say(r); } const atEnd = r.b.end && !r.turned && r.b.pos === o.pos;
+    /* down from the end: the text moves back — to its very beginning; and there one more swipe down brings the previous clip */
+    r = await pull(110); say(r); const backs = !r.turned && r.by <= -60;
+    for (let i = 0; i < 12 && r.b.top > 0 && !r.turned; i++) { r = await pull(110); say(r); } const atTop = r.b.top === 0 && !r.turned && r.b.pos === o.pos;
+    r = await pull(110); say(r); const prevOk = r.turned && r.b.pos === o.pos - 1 && !r.b.paused;
+    check('A2 · палец по раскрытому описанию длиннее окна (360×640): пока текст есть — палец двигает текст, вверх и вниз, ролик стоит', ok1 && atEnd && backs && atTop, `текст ${o.sh} px в окне ${o.ch} px; ${log.join(' · ')}`);
+    check('A2 · там же: в начале текста свайп вниз с текста — предыдущий ролик', prevOk && /вы вернулись/.test(await text(page, '#c-how')), `место в истории ${r.a.pos} → ${r.b.pos}, пауза ${r.b.paused}`);
+    /* forward again to the same clip; its description read to the end; one more swipe up on the text — the next clip */
+    await wait(450); await flick(330, 130); const o2 = await openIt(); log.length = 0; r = { b: o2, turned: false };
+    for (let i = 0; i < 12 && !r.b.end && !r.turned; i++) { r = await pull(-110); say(r); } const atEnd2 = r.b.end && !r.turned; r = await pull(-110); say(r);
+    check('A2 · там же: в конце текста свайп вверх с текста — следующий ролик', o2.id === o.id && o2.open && o2.sh > o2.ch + 60 && atEnd2 && r.turned && r.b.pos === o.pos + 1 && !r.b.paused, `${log.join(' · ')}; место в истории ${r.a.pos} → ${r.b.pos}`); }
+  check('палец по раскрытому описанию: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
 
   console.log('\n— свайпы: мышь, колесо и клавиши на широком экране 1280×800 —');
   ({ ctx, page, problems } = await open(browser, srv, { viewport: { width: 1280, height: 800 } }));
@@ -829,7 +878,7 @@ async function scenarioSwipe(browser, srv) {
     /* (the answer may stand in the line of requests behind those the feed makes for its next clips: wait for it, not for a number of seconds) */
     const answered = await until(page, id => { const c = window.__argus.ctx.pool.cache.get(id + ':video'); return !!c && !c.loading && (c.items.length > 0 || c.done); }, tp.id, 15000); net.delay = 0; await wait(400);
     const left = await page.evaluate(id => { const { S, ctx } = window.__argus, n = ctx.catalog.topics.indexOf(ctx.catalog.topic(id)), line = (ctx.pool.cache.get(id + ':video') || { items: [] }).items.map(it => it.id);
-      const held = new Set([...S.cold.map(c => c.item.id), ...S.queue.map(e => e.item.id), ...S.hist.map(e => e.item.id), ...ctx.shown, ...ctx.journal.map(j => j.id), ...Object.values(ctx.page.extra).filter(x => x && x.id).map(x => x.id)]);
+      const held = new Set([...S.cold.map(c => c.item.id), ...S.queue.map(e => e.item.id), ...S.hist.map(e => e.item.id), ...ctx.shown, ...ctx.journal.map(j => j.id)]); // (the personal page is not a place: what it points at stands in the line of its topic)
       return { asked: ctx.pool.cache.has(id + ':video'), line, gone: S.cur && S.cur.item.id, lost: [...ctx.pool.seen].filter(v => /^v\d+$/.test(v) && Math.floor(Number(v.slice(1)) / 1000) - 1 === n && !held.has(v)) }; }, tp.id);
     check('A6 · ролик, взятый для картинки к товару, не теряется, когда зритель пролистал дальше раньше ответа источника: он возвращается в очередь своей темы', pinOn && answered && left.asked && left.gone !== pid && left.line.length >= 5 && clipRank(left.line[0]) === 1 && left.lost.length === 0, `тема «${tp.ru}»: фото показано и метка товара появилась: ${pinOn}; ролики темы спрошены: ${left.asked}, ответ пришёл: ${answered}; в очереди темы роликов: ${left.line.length}, первым — отмеченный как лучший: ${left.line.length ? clipRank(left.line[0]) === 1 : false}; взято и нигде не лежит: ${left.lost.length ? left.lost.join(', ') : 'ничего'}`); }
   /* A6: the viewer turns the pages faster than the sources answer — the feed waits for the clip and does not fill the gap with style cards */
@@ -850,7 +899,13 @@ async function scenarioSwipe(browser, srv) {
   net.delay = 8000; const t1 = Date.now(); for (let i = 0; i < 6 && !(await state(page)).wait; i++) { await page.keyboard.press('ArrowDown'); await wait(120); }
   const out = await until(page, () => !window.__argus.S.wait && window.__argus.S.cur, null, 7000); s = await state(page);
   check('источники молчат дольше четырёх секунд — лента не стоит: показывает стиль-карту', out && s.cur.format === 'style' && Date.now() - t1 < 6500, `${((Date.now() - t1) / 1000).toFixed(1)} с → ${s.cur && s.cur.format}`);
-  net.delay = 0; check('мышь, колесо, клавиши: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
+  /* В5: the feed remembers the last 40 materials. At the farId end of the way back it says exactly that — «Это первый ролик» is said only of the very first one */
+  net.delay = 0; let ahead = 0, behind = 0;
+  for (; ahead < 70 && !(await page.evaluate(() => window.__argus.S.forgot)); ahead++) { const id = await cardId(page); await page.keyboard.press('ArrowDown'); await until(page, id => { const S = window.__argus.S; return !S.wait && S.cur && S.cur.item.id !== id; }, id, 9000); await wait(90); }
+  for (; behind < 45 && (await state(page)).pos > 0; behind++) { const p = (await state(page)).pos; await page.keyboard.press('ArrowUp'); await until(page, p => window.__argus.S.pos < p, p, 4000); await wait(90); }
+  await page.evaluate(() => { document.getElementById('toast').hidden = true; }); const farId = await cardId(page); await page.keyboard.press('ArrowUp'); await wait(350); s = await state(page); const farSays = await text(page, '#toast').catch(() => '');
+  check('В5 · упор истории: лента помнит 40 последних материалов — дальше назад нельзя, и сказано именно это, а не «Это первый ролик»', s.hist === 40 && behind === 39 && s.pos === 0 && s.cur.id === farId && /Дальше назад вернуться нельзя/.test(farSays) && /40/.test(farSays) && !/первый ролик/.test(farSays), `вперёд ${ahead} раз, назад ${behind} раз, в истории ${s.hist}; сказано: «${farSays}»`);
+  check('мышь, колесо, клавиши: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
 
   /* A6: topics without clips are shown with what they have */
   console.log('\n— у тем нет роликов: лента показывает то, что есть —');
@@ -869,6 +924,46 @@ const clipRank = id => { const n = Number(id.slice(1)) % 1000, i = (n % 200) % 1
 /* S1: the fields the page keeps in the browser that the export of «Данные» does not hand out with the same content (the journal and the
    triggers are kept cut to their newest 300 and 100, the export has them whole; the time of saving is just a time) */
 const notInExport = (stored, exp) => Object.keys(stored).filter(k => k !== 'savedAt' && JSON.stringify(k in exp.raw ? exp.raw[k] : ['journal', 'triggers'].includes(k) ? (exp[k] || []).slice(0, stored[k].length) : exp[k]) !== JSON.stringify(stored[k])).concat('savedAt' in exp.raw ? [] : ['savedAt']);
+
+/* A6: the personal page keeps nothing from the feed. A new viewer with a camera and a clear taste, 165 materials. The page shows fresh materials of
+   topics the viewer should like («Вы ещё не знаете, но посмотрите»), and its plan changes all the time. Every material a tile has ever pointed at must
+   in the end have been shown in the feed or stand in the line of its topic; nothing the source handed out may stand nowhere — and ctx.page.extra is
+   NOT counted as a place here: a material is not kept by being pointed at. */
+async function scenarioPage(browser, srv) {
+  console.log('\n— личная страница не удерживает материалы: новый зритель с камерой и вкусом, 165 материалов —');
+  const { ctx, page, problems } = await open(browser, srv, { query: '?sim=1', clock: true });
+  await startSim(page);
+  const look = () => page.evaluate(() => { const { S, ctx } = window.__argus, p = ctx.page.plan; return { cur: S.cur && S.cur.item.id, tab: S.tab, on: p && p.ready ? [...p.found.map(s => s.key.split(':')[1]), ...p.next.map(x => x.topic.id)] : [], extra: Object.entries(ctx.page.extra).map(([t, v]) => [t, v && v.id ? v.id : null, v && v.format]) }; });
+  const pointed = new Map(), everOn = new Set(), seen = []; let last = null, tiles = null;
+  await run(page, 1800000, async () => {
+    await viewer(page, TASTE); const x = await look();
+    if (x.cur && x.cur !== last) { last = x.cur; seen.push(x.cur); }
+    for (const [t, id, f] of x.extra) if (id) { pointed.set(id, { topic: t, format: f }); everOn.add(t); }
+    /* a look at the page itself once it has fresh materials: its tiles are the ones pointed at */
+    if (!tiles && seen.length >= 60 && x.extra.filter(e => e[1]).length >= 2) { await page.click('[data-tab="page"]'); await run(page, 400);
+      tiles = await page.evaluate(() => { const { ctx } = window.__argus, h = [...document.querySelectorAll('#view-page .mine h2')].find(e => /Вы ещё не знаете/.test(e.textContent)), g = h && h.nextElementSibling; return { cards: g && g.classList.contains('m-grid') ? g.querySelectorAll('.m-card').length : 0, withPicture: g ? g.querySelectorAll('.m-card img').length : 0, videos: document.querySelectorAll('#view-page video').length, pointers: Object.values(ctx.page.extra).filter(v => v && v.id).length, clips: Object.values(ctx.page.extra).filter(v => v && v.format === 'video').length }; });
+      await shot(page, 'p1-page-fresh'); await page.click('[data-tab="feed"]'); await run(page, 300); }
+    return seen.length < 165;
+  });
+  /* the feed stands still (another section is open) and whatever was on its way has arrived */
+  await page.click('[data-tab="data"]'); await run(page, 6000);
+  const acc = await page.evaluate(ids => { const { S, ctx } = window.__argus, pool = ctx.pool, line = new Set(), p = ctx.page.plan, on = p && p.ready ? [...p.found.map(s => s.key.split(':')[1]), ...p.next.map(x => x.topic.id)] : []; for (const c of pool.cache.values()) for (const it of c.items) if (!pool.seen.has(it.id)) line.add(it.id);
+    const place = new Set([...S.cold.map(c => c.item.id), ...S.queue.map(e => e.item.id), ...S.hist.map(e => e.item.id), ...ctx.shown]); if (S.cur) place.add(S.cur.item.id);
+    return { taken: pool.seen.size, shown: ctx.shown.length, nowhere: [...pool.seen].filter(id => !place.has(id)), on,
+      extra: Object.entries(ctx.page.extra).map(([t, v]) => ({ t, id: v && v.id ? v.id : null, loading: v === 'loading', on: on.includes(t), line: !!(v && v.id && line.has(v.id)), shown: !!(v && v.id && place.has(v.id)) })),
+      pointed: ids.map(id => ({ id, shown: place.has(id), line: line.has(id) })) }; }, [...pointed.keys()]);
+  const shownP = acc.pointed.filter(x => x.shown), lineP = acc.pointed.filter(x => !x.shown && x.line), heldP = acc.pointed.filter(x => !x.shown && !x.line), left = [...everOn].filter(t => !acc.on.includes(t)), kinds = {}; for (const v of pointed.values()) kinds[v.format] = (kinds[v.format] || 0) + 1;
+  check('A6 · личная страница показывает свежие материалы плитками и не проигрывает на них ролики', !!tiles && tiles.cards >= 1 && tiles.cards === tiles.pointers && tiles.videos === 0, tiles ? `плиток «Вы ещё не знаете, но посмотрите»: ${tiles.cards} (с картинкой ${tiles.withPicture}), материалов, на которые страница указывает: ${tiles.pointers}, из них роликов ${tiles.clips}; проигрывателей на странице: ${tiles.videos}` : 'у страницы за сессию не появилось свежих материалов');
+  check('A6 · личная страница не удерживает материалы: каждый, на который она указывала, показан в ленте или стоит в очереди своей темы', seen.length >= 165 && pointed.size >= 6 && heldP.length === 0 && shownP.length >= 1 && left.length >= 1,
+    `показано ${seen.length} материалов; страница указывала на ${pointed.size} (${Object.entries(kinds).map(([k, v]) => k + ' ' + v).join(', ')}) по ${everOn.size} темам, из плана страницы ушло тем: ${left.length}; показано в ленте: ${shownP.length}, стоит в очереди своей темы: ${lineP.length}, удержано (ни там, ни там): ${heldP.length}${heldP.length ? ' — ' + heldP.map(x => x.id).join(', ') : ''}`);
+  check('A6 · всё взятое у источника где-то стоит — и личная страница местом не считается', acc.nowhere.length === 0, `взято ${acc.taken}, показано ${acc.shown}; взято и нигде не лежит: ${acc.nowhere.length ? acc.nowhere.join(', ') : 'ничего'}`);
+  check('A6 · тема ушла из плана страницы — на странице от неё ничего не остаётся; остальное стоит в очереди темы или показано', acc.extra.every(e => e.on && !e.loading && (!e.id || e.line || e.shown)), acc.extra.map(e => `${e.t}: ${e.id || '—'}${e.on ? '' : ' (не в плане)'}${e.loading ? ' (грузится)' : ''}${e.id ? (e.line ? ' в очереди темы' : e.shown ? ' показан' : ' НИГДЕ') : ''}`).join('; ') || 'указателей нет');
+  /* the feed and the page may look at one material at the same moment: both get their answer (one loading for the two) */
+  const two = page.evaluate(async () => { const { ctx } = window.__argus, { prepare } = await import('./content.js'), t = ctx.catalog.topics.find(t => !ctx.pool.cache.has(t.id + ':photo')), it = await ctx.pool.take(t, 'photo', { strict: true }); if (!it) return null; const r = await Promise.all([prepare(it), prepare(it)]); ctx.pool.put(it); return r; });
+  let both; two.then(v => (both = v), () => (both = null)); for (let i = 0; i < 40 && both === undefined; i++) await run(page, 200);
+  check('один материал, спрошенный сразу дважды (лентой и страницей), готовится один раз, и ответ получают оба', Array.isArray(both) && both.length === 2 && both.every(v => v === true), JSON.stringify(both));
+  check('личная страница: без ошибок', problems.length === 0, problems.slice(0, 3).join(' ; ')); await ctx.close();
+}
 
 /* A4 and A6 across sessions: what was shown is remembered apart from the journal and does not come again; nothing taken at page load
    is lost; topics without clips are shown with what they have. Real time, keys. */
@@ -967,6 +1062,14 @@ async function scenarioLayout(browser, srv) {
         video: v && { ...R(v), fit: getComputedStyle(v).objectFit, w: v.videoWidth, h: v.videoHeight }, titleCut: q('#c-title').scrollWidth > q('#c-title').clientWidth + 1, face: R(q('#btn-face')) };
     });
     await shot(page, name('3-feed'));
+    /* В7: the kicker, the note beside it and the line of the source can be read on the brightest frames. A white and a yellow sheet are put under the caption in
+       place of the frame, the screen is photographed, and the letters (the lightest pixels of the line) are compared with what is behind them (the middle pixel) */
+    const bright = []; for (const [nm, col] of [['белом', '#ffffff'], ['жёлтом', '#ffe600']]) {
+      await page.evaluate(col => { const d = document.createElement('i'); d.id = 'bright'; d.style.cssText = 'position:absolute;inset:0;background:' + col; document.getElementById('media').append(d); }, col); await wait(120); await shot(page, name('3b-bright-' + (col === '#ffffff' ? 'white' : 'yellow')));
+      for (const sel of ['#c-kicker', '#c-how', '#c-src']) { const r = await rect(page, sel), im = unpng(await page.screenshot({ clip: { x: Math.floor(r.l), y: Math.floor(r.t), width: Math.ceil(r.w), height: Math.ceil(r.h) } })), ls = []; for (let i = 0; i < im.px.length; i += im.bpp) ls.push(lum(im.px[i], im.px[i + 1], im.px[i + 2])); ls.sort((a, b) => a - b);
+        bright.push({ on: nm, sel, ratio: (ls[Math.floor(ls.length * 0.995)] + 0.05) / (ls[ls.length >> 1] + 0.05) }); }
+      await page.evaluate(() => document.getElementById('bright').remove()); }
+    check(`${tag}: В7 · рубрика, пометка рядом с ней и строка источника читаются на белом и на жёлтом кадре: буквы светлее подложки не меньше чем в 4,5 раза`, bright.length === 6 && bright.every(b => b.ratio >= 4.5), bright.map(b => `${b.sel.slice(3)} на ${b.on} ${b.ratio.toFixed(1)}`).join(', '));
     const c = g.card, inCard = r => r.l >= c.l - 0.5 && r.r <= c.r + 0.5 && r.t >= c.t - 0.5 && r.b <= c.b + 0.5, shownRail = g.rail.filter(b => b.shown), pieces = [...g.text.filter(t => t.shown), ...shownRail, ...(g.fix.shown ? [g.fix] : [])];
     const clashes = []; for (let i = 0; i < pieces.length; i++) for (let j = i + 1; j < pieces.length; j++) if (meet(pieces[i], pieces[j])) clashes.push(`${pieces[i].s || pieces[i].id || 'fix'}×${pieces[j].s || pieces[j].id || 'fix'}`);
     check(`${tag}: нет ни горизонтальной, ни вертикальной прокрутки страницы`, await noScroll(), `окно ${g.win.join('×')}`);
@@ -1011,8 +1114,9 @@ async function scenarioLayout(browser, srv) {
       const tx = q('#c-text'), t = q('#toast'), of = q('#offer'), ti = q('#c-title'), x = q('#offer-x').getBoundingClientRect(), at = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2), over = e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
       return { parts, card: R(q('#card'), 'card'), stage: R(q('#stage'), 'stage'), lines: tx.hidden ? 0 : Math.round(tx.clientHeight / (parseFloat(getComputedStyle(tx).lineHeight) || 20)), scrolls: tx.scrollHeight > tx.clientHeight + 1, cut: [ti.scrollWidth > ti.clientWidth + 1 && 'название', !t.hidden && over(t) && 'сообщение', !of.hidden && over(of) && 'товар'].filter(Boolean), under: at ? at.id || at.className : null,
         side: document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && scrollX === 0 && scrollY === 0, tight: t.classList.contains('tight'), buttons: [...document.querySelectorAll('#rail button')].filter(b => !b.hidden && getComputedStyle(b).display !== 'none' && getComputedStyle(b).visibility !== 'hidden').length }; });
+    /* (В6: a message too must stand within the clip — on a wide screen the stage is wider than the clip, and a message across the whole stage sticks out of it) */
     const faults = (g, need) => { const sh = g.parts.filter(p => p.shown), bad = []; for (let i = 0; i < sh.length; i++) for (let j = i + 1; j < sh.length; j++) if (meet(sh[i], sh[j])) bad.push(sh[i].s + '×' + sh[j].s);
-      for (const p of sh) { const box = p.s === '#toast' ? g.stage : g.card; if (p.l < box.l - 0.5 || p.r > box.r + 0.5 || p.t < box.t - 0.5 || p.b > box.b + 0.5) bad.push(p.s + ' за краем'); }
+      for (const p of sh) { const box = g.card; if (p.l < box.l - 0.5 || p.r > box.r + 0.5 || p.t < box.t - 0.5 || p.b > box.b + 0.5) bad.push(p.s + ' за краем'); }
       for (const n of need) if (!sh.some(p => p.s === n)) bad.push(n + ' не виден'); for (const c of g.cut) bad.push(c + ' обрезано'); if (!g.side) bad.push('прокрутка страницы'); return bad; };
     const told = g => g.parts.filter(p => p.shown && !/^#btn/.test(p.s)).map(p => `${p.s.replace(/^[#.]/, '')} ${Math.round(p.t)}–${Math.round(p.b)}`).join(', ') + `; кнопок ${g.buttons}; строк описания ${g.lines}`;
     const say = async text => { await page.evaluate(text => { const t = document.getElementById('toast'); t.textContent = text; t.hidden = false; }, text); await wait(650); }; // (the page re-places a message every 0.4 s)
@@ -1239,6 +1343,7 @@ try {
   if (want('face')) await scenarioFace(browser, srv);
   if (want('swipe')) await scenarioSwipe(browser, srv);
   if (want('memory')) await scenarioMemory(browser, srv);
+  if (want('page')) await scenarioPage(browser, srv);
   if (want('layout')) await scenarioLayout(browser, srv);
   if (want('site')) await scenarioSite(browser, srv);
   if (want('gate')) await scenarioGate(browser);

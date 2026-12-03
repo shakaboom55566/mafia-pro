@@ -70,17 +70,19 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .card.wait .cap, .card.wait .fix, .card.wait .heat, .card.wait #btn-sound, .card.wait #btn-more { visibility: hidden; }
 @keyframes up { from { transform: translateY(18%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes down { from { transform: translateY(-18%); opacity: 0; } to { transform: none; opacity: 1; } }
-.cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 64px 16px 16px; background: linear-gradient(to top, rgba(4, 7, 10, .92) 0%, rgba(4, 7, 10, .66) 55%, transparent 100%); display: grid; gap: 6px; justify-items: start; }
+/* the caption is read on any frame — a white one, a yellow one, a motley one: the shade under it is at full strength where the words begin
+   (the 70 px above them are its fade into the picture), and the words carry a shadow of their own, as in any feed of clips */
+.cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 64px 16px 16px; background: linear-gradient(to bottom, transparent 0, rgba(4, 7, 10, .78) 66px, rgba(4, 7, 10, .92) 100%); display: grid; gap: 6px; justify-items: start; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .kicker { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #b9c4d0; }
 .how { color: var(--gold); letter-spacing: .04em; text-transform: none; }
 .cap h2 { font-size: clamp(19px, 2.2vw, 24px); line-height: 1.15; text-wrap: balance; }
 .cap p { color: #d6dee6; font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .card.more .cap p { cursor: pointer; } /* does not fit in two lines: a tap opens the whole of it («ещё») */
-.card.open .cap p { display: block; max-height: 40vh; overflow: auto; } /* (the finger moves it through the page's own swipe code: at the end of the text the same movement turns the clip) */
+.card.open .cap p { display: block; max-height: 40vh; overflow: auto; touch-action: none; } /* the finger moves it through the page's own swipe code, and where the text has ended that way (or fits whole) the same finger turns the clip. A box that scrolls decides for itself what a touch may do — the clip's «touch-action: none» does not reach into it — so it is said here again: otherwise the browser takes the finger and the page never hears of it */
 /* the clip a swipe would bring, seen coming from under the finger: its opening frame and its name, in the place and the shape of the clip */
 .peek { grid-area: 1 / 1; position: relative; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; border-radius: var(--r); overflow: hidden; overflow: clip; background: #000; pointer-events: none; will-change: transform; }
 .peek.settle { transition: transform .22s ease-out; }
-.peek-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 64px 22px 16px; background: linear-gradient(to top, rgba(4, 7, 10, .92) 0%, rgba(4, 7, 10, .66) 55%, transparent 100%); display: grid; gap: 6px; }
+.peek-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 64px 22px 16px; background: linear-gradient(to bottom, transparent 0, rgba(4, 7, 10, .78) 66px, rgba(4, 7, 10, .92) 100%); display: grid; gap: 6px; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .peek-cap span { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #b9c4d0; }
 .peek-cap b { font-size: clamp(19px, 2.2vw, 24px); line-height: 1.15; }
 .src { font-size: 11.5px; color: #a9b6c3; text-decoration: none; overflow-wrap: anywhere; }
@@ -98,7 +100,7 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .rail button:disabled { opacity: .35; cursor: default; background: rgba(8, 12, 17, .55); border-color: rgba(255, 255, 255, .14); }
 #btn-face { display: none; } /* on a wide screen the panel it opens is always in sight */
 /* the product pinned to a clip: a glance resting on it (or a tap) opens the offer */
-.pin-offer { position: relative; display: inline-flex; align-items: center; gap: 7px; max-width: 100%; margin-top: 4px; padding: 7px 12px 7px 9px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #1a1408; background: var(--gold); overflow: hidden; }
+.pin-offer { text-shadow: none; position: relative; display: inline-flex; align-items: center; gap: 7px; max-width: 100%; margin-top: 4px; padding: 7px 12px 7px 9px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #1a1408; background: var(--gold); overflow: hidden; }
 .pin-offer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pin-offer svg { flex: none; width: 18px; height: 18px; }
 .pin-offer::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .55); transform-origin: left; transform: scaleX(var(--gz, 0)); pointer-events: none; mix-blend-mode: soft-light; }

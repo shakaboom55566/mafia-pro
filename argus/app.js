@@ -76,9 +76,11 @@ function stack() {
   const at = tx.scrollTop; tx.hidden = false; tx.style.maxHeight = tx.style.webkitLineClamp = '';
   const open = card.classList.contains('open'), line = parseFloat(getComputedStyle(tx).lineHeight) || 20, full = tx.offsetHeight, rest = cap.offsetHeight - parseFloat(getComputedStyle(cap).paddingTop) - full;
   /* the message: under whatever is there; beside the round buttons when it has come down to them; in smaller type when it would reach the caption */
-  t.classList.remove('tight'); t.style.right = '';
+  t.classList.remove('tight'); t.style.left = t.style.right = '';
   if (!t.hidden) {
-    const st = $('stage').getBoundingClientRect(), place = () => { t.style.right = ''; t.style.top = Math.max(18, onClip ? top + y + 8 : 18) + 'px'; if (onClip && t.offsetTop + t.offsetHeight > top + rl.offsetTop - 8) t.style.right = Math.round(st.right - rl.getBoundingClientRect().left + 8) + 'px'; return t.offsetTop + t.offsetHeight - top; };
+    /* a message over the clip keeps within the clip, which may be narrower than the stage (a tablet, a wide screen) */
+    const st = $('stage').getBoundingClientRect(), within = S.mode === 'feed' && !card.hidden && $('over-pause').hidden, side = () => { t.style.left = within ? card.offsetLeft + 14 + 'px' : ''; t.style.right = within ? Math.round(st.width - card.offsetLeft - card.offsetWidth) + 14 + 'px' : ''; };
+    const place = () => { side(); t.style.top = Math.max(18, onClip ? top + y + 8 : 18) + 'px'; if (onClip && t.offsetTop + t.offsetHeight > top + rl.offsetTop - 8) t.style.right = Math.round(st.right - rl.getBoundingClientRect().left + 8) + 'px'; return t.offsetTop + t.offsetHeight - top; };
     let b = place(); if (onClip && b + 8 > H - rest - Math.min(full, 2 * line)) { t.classList.add('tight'); b = place(); }
     if (onClip) y = b;
   }
@@ -98,8 +100,11 @@ const PHONE = matchMedia('(max-width: 900px)');
    it is owed a turn among those «other» showings and comes there with what it has — a photo or an article — while the clip is taken
    from another topic that suits the viewer and still has clips. */
 const GAP = 5; // clips between two materials that are not clips
-Object.assign(S, { owed: [], dryRun: 0 });
-function style() { const item = styleCard(rand, profile); prepare(item); S.sinceStyle = 0; return { item, how: 'explore' }; } // a style card with its colours already read
+const ASK = 12; // topics asked in a row for one clip, at most
+Object.assign(S, { owed: [], forgot: false });
+function style(filler) { const item = styleCard(rand, profile); prepare(item); S.sinceStyle = 0; return { item, how: 'explore', filler }; } // a style card with its colours already read; filler: it stands in for a clip while the sources are silent
+/* the sources answer again: the style cards that were lined up in their silence give way — the next one is a clip */
+const unfill = () => { for (let i = S.queue.length; i--;) if (S.queue[i].filler) S.queue.splice(i, 1); };
 const mayOther = () => { const tail = [...S.hist, ...S.queue].slice(-GAP); return tail.length >= GAP && tail.every(e => e.item.format === 'video'); };
 /* «по вашему профилю» is said only when there is a profile: with fewer than three counted showings a choice «by the profile» is looking around */
 const howOf = pick => (pick.how === 'exploit' && profile.total < 3 ? 'explore' : pick.how);
@@ -110,7 +115,7 @@ async function other(pick) {
   return null;
 }
 async function plan() {
-  if (!pool.online()) return style();
+  if (!pool.online()) return style(true);
   const recent = [...S.recent, ...S.queue.map(e => e.item.topic && e.item.topic.id).filter(Boolean)], choose = topics => B.chooseTopic(topics, profile, { recent, rand });
   const fmt = B.chooseFormat(profile, { rand, sinceStyle: S.sinceStyle });
   if (mayOther() && (fmt !== 'video' || S.owed.length)) {
@@ -119,23 +124,26 @@ async function plan() {
     while (S.owed.length && pool.online()) { const e = await other(S.owed.shift()); if (e) return e; }
     if (fmt !== 'video' && pool.online()) { const pick = choose(catalog.topics), item = await pool.take(pick.topic, fmt); if (item && await prepare(item, ctx.faces)) { S.sinceStyle++; return { item, how: howOf(pick) }; } }
   }
-  /* a clip: of a topic chosen for the viewer among those that may still have one */
-  const open = catalog.topics.filter(t => !pool.dry(t));
-  for (let tries = S.dryRun >= 6 ? 1 : 4; tries > 0 && open.length && pool.online(); tries--) { // (when topic after topic has no clips, they are not asked four at a time)
+  /* a clip: of a topic chosen for the viewer among those that may still have one. That a topic has none is learnt on the way and does
+     not cost the clip its place: the next topic is asked, and the next (each is asked once — the answer is kept). The place goes to what
+     there is only when a dozen topics in a row had nothing, or when the viewer has caught up with the feed and has been waiting for a
+     moment: then a photo now is better than a clip later. */
+  const open = catalog.topics.filter(t => !pool.dry(t)), late = () => S.wait && performance.now() - S.wait > 1500;
+  for (let n = 0; n < ASK && open.length && pool.online() && !late(); n++) {
     const pick = choose(open), item = await pool.take(pick.topic, 'video', { strict: true });
-    if (item) { S.dryRun = 0; S.sinceStyle++; await prepare(item, ctx.faces); return { item, how: howOf(pick) }; }
+    if (item) { S.sinceStyle++; await prepare(item, ctx.faces); return { item, how: howOf(pick) }; }
     open.splice(open.indexOf(pick.topic), 1);
-    if (pool.dry(pick.topic)) { S.dryRun++; S.noVideo.add(pick.topic.id); if (!S.owed.some(o => o.topic === pick.topic)) S.owed.push(pick); }
+    if (pool.dry(pick.topic)) { S.noVideo.add(pick.topic.id); if (!S.owed.some(o => o.topic === pick.topic)) S.owed.push(pick); }
   }
   /* no clip this time (or none is left anywhere): the feed does not stop and does not go empty — a topic is shown with what it has */
   while (S.owed.length && pool.online()) { const e = await other(S.owed.shift()); if (e) return e; }
   if (pool.online()) { const e = await other(choose(catalog.topics)); if (e) return e; }
-  return style(); // the sources are silent: the feed does not stop
+  return style(true); // the sources are silent: the feed does not stop
 }
 async function fill() {
   if (S.filling) return; S.filling = true;
   try {
-    while (S.queue.length < 3) { S.queue.push(await plan()); if (S.wait && S.mode === 'feed' && !S.paused) advance(); }
+    while (S.queue.length < 3) { const e = await plan(); if (!e.filler) unfill(); S.queue.push(e); if (S.wait && S.mode === 'feed' && !S.paused) advance(); }
     const n = S.queue[0];
     if (!pool.online()) agent('curator', `ролики и фото сейчас не отвечают — показываю стиль-карты, попробую снова через ${Math.ceil((pool.coolUntil - Date.now()) / 1000)} с`);
     else if (n) agent('curator', `следующее: «${label(n.item)}» — ${HOW[n.how]}`);
@@ -248,7 +256,7 @@ function zonesOff() { if (S.gazeQ !== 'fine') return; S.gazeQ = 'rough'; toast('
 /* The feed keeps what was shown: a swipe down goes back through it, a swipe up — forward again and then on to new clips.
    When the feed turns the page itself (the clip ended, the eyes left), it always brings a new one. */
 function advance() {
-  const e = takeNext(); S.hist.push(e); if (S.hist.length > 40) S.hist.shift(); S.pos = S.hist.length - 1;
+  const e = takeNext(); S.hist.push(e); if (S.hist.length > 40) { S.hist.shift(); S.forgot = true; } S.pos = S.hist.length - 1; // (forgot: the feed no longer holds its very first clip)
   if (e.item.topic) { ctx.shown.push(e.item.id); if (ctx.shown.length > SHOWN_MAX) ctx.shown.splice(0, ctx.shown.length - SHOWN_MAX); saveSoon(); } // remembered the moment it is shown, not when (and if) the showing is counted
   show(e, null, 'up'); fill();
 }
@@ -265,7 +273,7 @@ function next(reason) {
 }
 function prev() {
   if (S.mode !== 'feed') return;
-  if (S.pos <= 0) { settle(); toast('Это первый ролик — раньше ничего не было.', 2200); return; }
+  if (S.pos <= 0) { settle(); toast(S.forgot ? 'Дальше назад вернуться нельзя: лента помнит 40 последних роликов.' : 'Это первый ролик — раньше ничего не было.', S.forgot ? 3200 : 2200); return; }
   finish('skip'); S.pos--; const e = S.hist[S.pos];
   /* coming back to a clip is the viewer's own choice — without a camera it is one of the few signs there are; with one the face speaks for itself */
   if (!S.camera) profile.hint(e.item.keys.filter(k => /^(topic|domain|mood|who):/.test(k)), 0.8, 0.5);
@@ -289,14 +297,30 @@ function think() {
   el.textContent = parts.join(' ');
 }
 /* ───────── Дизайнер + Сборщик: the personal page is rebuilt while the feed goes on ───────── */
+/* The fresh materials of the page — of the topics the viewer does not know yet but should like — are pointed at, not taken: a tile shows
+   the material that stands first in the line of its topic, and the material stays in that line, at its place, for the feed to show when
+   it comes to the topic (a clip does not play on a tile — it would be lost to the feed for nothing). ctx.page.extra holds those pointers
+   and only for the topics of the present plan: a topic that has left the plan leaves nothing behind. */
+const pageTopics = p => (p && p.ready ? [...p.found.map(s => catalog.topic(s.key.split(':')[1])), ...p.next.map(x => x.topic)].filter(Boolean).slice(0, 4) : []);
+function planPage() {
+  const p = ctx.page.plan = B.pagePlan(profile, habits, catalog), on = pageTopics(p);
+  for (const id of Object.keys(ctx.page.extra)) if (ctx.page.extra[id] !== 'loading' && !on.some(t => t.id === id)) delete ctx.page.extra[id];
+  return p;
+}
 function rebuildPage() {
-  const p = B.pagePlan(profile, habits, catalog); ctx.page.plan = p; ctx.page.builtAt = Date.now();
+  const p = planPage(); ctx.page.builtAt = Date.now();
   if (!p.ready) { agent('designer', 'пока не из чего выбирать цвета'); agent('builder', 'страницу собирать рано: ' + (profile.total < 6 ? 'мало просмотров' : 'нет материала, который держит вас заметно лучше других')); if (S.tab === 'page') renderPage($('view-page'), ctx); return; }
   agent('designer', `цвета: ${[p.tone && catalog.label('tone:' + p.tone), p.hue && catalog.label('hue:' + p.hue)].filter(Boolean).join(', ') || 'по умолчанию — надёжной разницы в реакции на цвета нет'} · раскладка: ${{ grid: 'плотная сетка', longread: 'крупные блоки', mixed: 'смешанная' }[p.layout]}`);
-  /* fresh materials for what the viewer has not seen yet but should like */
-  for (const t of [...p.found.map(s => catalog.topic(s.key.split(':')[1])), ...p.next.map(x => x.topic)].filter(Boolean).slice(0, 4)) {
-    if (ctx.page.extra[t.id] || !pool.online()) continue; ctx.page.extra[t.id] = 'loading';
-    pool.take(t, p.format && p.format !== 'style' ? p.format : 'article', { quick: true }).then(async it => { ctx.page.extra[t.id] = it && await prepare(it) ? it : null; if (S.tab === 'page') renderPage($('view-page'), ctx); });
+  /* fresh materials for what the viewer has not seen yet but should like: a topic gets a tile when it has none, and a new one when the
+     feed has since shown the material its tile pointed at */
+  for (const t of pageTopics(p)) {
+    const was = ctx.page.extra[t.id]; if (was === 'loading' || (was && !pool.seen.has(was.id)) || !pool.online()) continue; ctx.page.extra[t.id] = 'loading';
+    pool.take(t, p.format && p.format !== 'style' ? p.format : 'article', { quick: true }).then(async it => {
+      if (it) pool.put(it); // looked at and left where it stood: the page keeps a pointer, the line of the topic keeps the material
+      const ok = !!it && await prepare(it, ctx.faces); if (it && !ok) pool.seen.add(it.id); // (a photo whose picture does not load is nothing: the feed would drop it as well)
+      if (pageTopics(ctx.page.plan).some(x => x.id === t.id)) ctx.page.extra[t.id] = ok ? it : was || null; else delete ctx.page.extra[t.id];
+      if (S.tab === 'page') renderPage($('view-page'), ctx);
+    });
   }
   agent('builder', `страница пересобрана по ${B.plural(profile.total, 'показу', 'показам', 'показам')}: главный блок «${catalog.label(p.hero.key)}», ещё блоков: ${p.sections.length + p.found.length + p.next.length}`);
   if (S.tab === 'page') renderPage($('view-page'), ctx);
@@ -638,10 +662,13 @@ function tab(name) {
   for (const v of ['feed', 'profile', 'page', 'calc', 'data']) $('view-' + v).hidden = v !== name;
   $('btn-pause').hidden = name !== 'feed' || S.mode !== 'feed'; // the feed stands still while another section is open: there is nothing to pause or resume from there
   if (name === 'feed') { S.lastTick = performance.now(); if (S.pauseWhy === 'tab') resume(); } else { $('live').classList.remove('open'); if (S.mode === 'feed' && !S.paused) pause('tab'); }
-  if (name === 'profile') renderProfile($('view-profile'), ctx); if (name === 'page') { ctx.page.plan = B.pagePlan(profile, habits, catalog); renderPage($('view-page'), ctx); }
+  if (name === 'profile') renderProfile($('view-profile'), ctx); if (name === 'page') { planPage(); renderPage($('view-page'), ctx); }
   if (name === 'calc') renderCalc($('view-calc'), ctx); if (name === 'data') renderData($('view-data'), ctx);
   $('view-' + name).scrollTop = 0; document.querySelector('main').scrollTop = 0; scrollTo(0, 0);
 }
+/* the browser says the network is back: the pause taken because requests did not get through is over, and the feed returns to clips at
+   once (a pause the source itself asked for — it answered with a refusal — is kept to its end: content.js, Pool.back) */
+addEventListener('online', () => { if (!pool.back()) return; unfill(); agent('curator', 'сеть вернулась — снова подбираю ролики'); fill(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (S.mode === 'feed' && !S.paused) pause('tab'); } else { stayAwake(); if (S.pauseWhy === 'tab' && S.tab === 'feed') resume(); } });
 addEventListener('pagehide', save);
 /* the bars differ between a wide screen and a phone (where the sections sit at the bottom): the stage takes exactly what is left */
