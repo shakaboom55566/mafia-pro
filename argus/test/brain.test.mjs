@@ -98,6 +98,8 @@ const read = (o, b = base()) => B.expressions(face(o), b);
    raised brows and wide-open eyes send «brows drawn» and «lids narrowed» DOWN from their calm third and half; lowered lids send «narrowed» up */
 const UP = { browUp: 0.6, browOuter: 0.6, browInner: 0.3, browDown: 0, eyeSquint: 0.17, lidLow: 0.34 }, WIDE = { eyeWide: 0.2, eyeSquint: 0.03, lidLow: 0.18 };
 const SQUINT = { eyeSquint: 0.9 }, DRAWN = { browDown: 0.85 }, HEAVY = { eyesClosed: 0.4, lidLow: 0.8, eyeSquint: 0.72 };
+/* the nose by the points of the face: the wings up, the brows down and the tip up, each by so much (0.08 = a hundredth of the width of the face) */
+const NOSE = (w, br = w, t = w) => ({ noseWing: CALM.noseWing + w, noseBrow: CALM.noseBrow + br, noseTip: CALM.noseTip + t });
 const lead = e => Object.entries(e).filter(([k]) => k !== 'tilt').sort((x, y) => y[1] - x[1])[0][0];
 /* a head that swings: deg degrees each way, hz times a second — fed to one showing the way the page does it */
 const swing = (axis, deg, hz, sec, cap = 10) => { const b = base(), e = new B.Exposure({ cap }); for (let i = 0; i < sec * 10; i++) e.add(face({ [axis]: deg * Math.sin(2 * Math.PI * hz * i / 10) }), 0.1, b); for (let i = sec * 10; i < cap * 10; i++) e.add(face(), 0.1, b); e.endedBy = 'max'; return { e, f: e.features(b), b }; };
@@ -131,10 +133,10 @@ test('уровень покоя не уезжает от коротких дви
   assert.ok(Math.abs(t.m.browDown - CALM.browDown) < 0.02 && Math.abs(t.m.eyeSquint - CALM.eyeSquint) < 0.02 && Math.abs(t.m.eyesClosed - CALM.eyesClosed) < 0.03); assert.deepEqual(calmReads(t), { zones: [], tags: [] });
 });
 
-test('уровень покоя: ни ровная улыбка, ни двадцать минут улыбок подряд покоем не становятся; уровень, взятый слишком высоко, опускается за полминуты покоя, слишком низко — только через десять минут или включением камеры заново', () => {
-  /* the first four seconds are the calibration: the middle of what was seen, so a blink or a second of a grin in them changes nothing */
+test('уровень покоя — лицо, которое человек носит чаще всего: ни ровная улыбка, ни двадцать минут улыбок подряд покоем не становятся; калибровка, заставшая улыбку или раскрытые глаза, выправляется за полминуты покоя — по всем числам сразу', () => {
+  /* the first four seconds are the calibration: the face seen longest, so a blink or a second of a grin in them changes nothing */
   const a = new B.Baseline(), feedA = feeder(a); feedA({}, 1.5); feedA({ smile: 0.6 }, 1); feedA({ eyesClosed: 0.9 }, 0.3); feedA({}, 1.2);
-  assert.ok(Math.abs(a.m.smile - CALM.smile) < 1e-9 && Math.abs(a.m.eyesClosed - CALM.eyesClosed) < 1e-9, 'середина, а не среднее');
+  assert.ok(Math.abs(a.m.smile - CALM.smile) < 1e-9 && Math.abs(a.m.eyesClosed - CALM.eyesClosed) < 1e-9, 'самое частое, а не среднее');
   /* a smile held for a minute and a half without a break is the same smile at its end */
   const e = new B.Baseline(), feedE = feeder(e); feedE({}, 8); const s0 = read({ smile: 0.6 }, e).smile; feedE({ smile: 0.6 }, 90); assert.equal(read({ smile: 0.6 }, e).smile, s0, 'полторы минуты ровной улыбки');
   /* a fan: twenty minutes of one favourite clip after another — thirteen seconds of a smile with raised brows, under three seconds of calm */
@@ -144,19 +146,67 @@ test('уровень покоя: ни ровная улыбка, ни двадц
   const g = new B.Baseline(), feedG = feeder(g); feedG({}, 8); for (let i = 0; i <= 120; i++) feedG({ eyeSquint: CALM.eyeSquint + 0.07 * i / 120, browDown: CALM.browDown - 0.07 * i / 120 }, 1);
   assert.ok(Math.abs(g.m.eyeSquint - (CALM.eyeSquint + 0.07)) < 0.03 && Math.abs(g.m.browDown - (CALM.browDown - 0.07)) < 0.03, `уровень пошёл за лицом: ${g.m.eyeSquint.toFixed(3)}, ${g.m.browDown.toFixed(3)}`);
   /* the calibration caught a smile: the level stands too high — and comes down once the calm face has rested for twenty seconds */
-  const c = new B.Baseline(), feedC = feeder(c); feedC({ smile: 0.6 }, 4); assert.ok(read({ smile: 0.6 }, c).smile < 0.05); feedC({}, 15); assert.ok(c.m.smile > 0.5, 'пятнадцати секунд мало'); feedC({}, 25);
-  assert.ok(c.m.smile < 0.1 && read({ smile: 0.6 }, c).smile > 0.5, 'после сорока секунд покоя улыбка читается: ' + read({ smile: 0.6 }, c).smile.toFixed(2));
-  /* but a number that sits lower because of what the face is doing — brows drawn falling to nothing under raised brows held for a minute — moves nothing */
+  const c = new B.Baseline(), feedC = feeder(c); feedC({ smile: 0.6 }, 4); assert.ok(read({ smile: 0.6 }, c).smile < 0.05); feedC({}, 15); assert.ok(c.m.smile > 0.5, 'пятнадцати секунд мало'); feedC({}, 10);
+  assert.ok(c.m.smile < 0.1 && read({ smile: 0.6 }, c).smile > 0.5, 'после двадцати пяти секунд покоя улыбка читается: ' + read({ smile: 0.6 }, c).smile.toFixed(2));
+  /* but an expression — raised brows held for a minute, lowered lids for forty seconds — moves nothing, however little calm came before it,
+     and neither does a face seen half-turned */
   const h = new B.Baseline(), feedH = feeder(h); feedH({}, 8); feedH(UP, 60); assert.ok(Math.abs(h.m.browDown - CALM.browDown) < 1e-9 && Math.abs(h.m.eyeSquint - CALM.eyeSquint) < 1e-9, 'минута поднятых бровей'); feedH({ ...HEAVY, browDown: 0.1 }, 40); assert.ok(Math.abs(h.m.browDown - CALM.browDown) < 1e-9, 'сорок секунд опущенных век');
   feedH({ yaw: 20, eyeSquint: 0.3 }, 40); assert.ok(Math.abs(h.m.eyeSquint - CALM.eyeSquint) < 1e-9, 'сорок секунд вполоборота');
-  /* the price: a calibration that caught the eyes wide open reads the calm face as a squint; that cannot be told from an expression that
-     lasts, so it is put right only after the number has not come back to the level for ten minutes … */
+  /* a calibration that caught the eyes wide open reads the calm face as a squint — for the first twenty seconds of calm, no longer */
   const b = new B.Baseline(), feed = feeder(b); feed(WIDE, 4); assert.ok(calmReads(b).zones.join().includes('прищур'), 'сразу после такой калибровки спокойное лицо читается неверно');
-  feed({}, 300); assert.ok(b.m.eyeSquint < 0.1, 'через пять минут ещё неверно'); for (let i = 0; i < 20; i++) { feed({ smile: 0.6, eyeSquint: 0.6 }, 5); feed({}, 12); }
-  assert.ok(Math.abs(b.m.eyeSquint - CALM.eyeSquint) < 0.03, 'через одиннадцать минут уровень встал на самое низкое место, где число отдыхало: ' + b.m.eyeSquint.toFixed(3)); assert.deepEqual(calmReads(b), { zones: [], tags: [] });
+  feed({}, 25); assert.ok(Math.abs(b.m.eyeSquint - CALM.eyeSquint) < 1e-9 && Math.abs(b.m.lidLow - CALM.lidLow) < 1e-9, 'через двадцать пять секунд покоя уровень — спокойное лицо: ' + b.m.eyeSquint.toFixed(3)); assert.deepEqual(calmReads(b), { zones: [], tags: [] });
   /* … or at once, when the camera is switched on again: that is a new calibration */
   const k = new B.Baseline(), feedK = feeder(k); feedK(WIDE, 4); k.reset(); assert.equal(k.ready(), false); feedK({}, 4); assert.ok(Math.abs(k.m.eyeSquint - CALM.eyeSquint) < 1e-9); assert.deepEqual(calmReads(k), { zones: [], tags: [] });
-  const j = new B.Baseline(JSON.parse(JSON.stringify(k))); assert.ok(j.ready() && Math.abs(j.m.browDown - CALM.browDown) < 1e-9);
+  /* a level saved and read back goes on from where it stood */
+  const j = new B.Baseline(JSON.parse(JSON.stringify(k))); assert.ok(j.ready() && Math.abs(j.m.browDown - CALM.browDown) < 1e-9); feeder(j)(UP, 20); feeder(j)({}, 1); assert.ok(Math.abs(j.m.browDown - CALM.browDown) < 1e-9); assert.deepEqual(calmReads(j), { zones: [], tags: [] });
+});
+
+/* The numbers below are what the real model gave ON THE PAGE for one face and its altered copies (films of the second review: the calm
+   face, brows lifted a little, eyes opened a little, a broad smile, an open mouth, pressed lips; the photograph's own smile) —
+   only the numbers that differ from the calm face by more than a hundredth are written out */
+const REAL = { browDown: 0.331, eyeSquint: 0.488, eyesClosed: 0.09, lidLow: 0.56, noseWing: 1.35, noseBrow: 2.91, noseTip: 1.31, lipPress: 0.1, lipPucker: 0.04, jawOpen: 0.02, browUp: 0.01, browOuter: 0.01, eyeWide: 0.01, smile: 0 };
+const MILD_BROWS = { browUp: 0.04, browOuter: 0.04, eyeWide: 0.06, eyesClosed: 0.01, browDown: 0.127, eyeSquint: 0.094, lidLow: 0.26, noseWing: 1.24, noseBrow: 2.63, noseTip: 1.05, lipPucker: 0.02 };
+const MILD_EYES = { eyeWide: 0.09, eyesClosed: 0.01, eyeSquint: 0.07, lidLow: 0.27, noseWing: 1.45, noseBrow: 2.82, noseTip: 1.29, lipPress: 0.14, lipPucker: 0.01 };
+const BROAD = { smile: 0.99, browDown: 0.64, eyeSquint: 0.34, eyesClosed: 0.12, lidLow: 0.54, noseWing: 2.02, noseBrow: 3.0, noseTip: 1.62, lipPress: 0.25, lipPucker: 0.01, jawOpen: 0 };
+const PHOTO_SMILE = { smile: 0.572, browDown: 0.448, eyeSquint: 0.351, eyesClosed: 0.07, lidLow: 0.53, noseWing: 1.68, noseBrow: 3.03, noseTip: 1.51, lipPress: 0.13, lipPucker: 0, jawOpen: 0 };
+const JAW = { jawOpen: 0.32, browDown: 0.45, eyeSquint: 0.47, lidLow: 0.54, noseBrow: 3.08, lipPress: 0.02 }, PRESSED = { smile: 0.04, jawOpen: 0, browDown: 0.47, eyeSquint: 0.34, noseWing: 1.47, noseBrow: 3.1, lipPress: 0.19, lipPucker: 0 };
+test('уровень покоя и зритель, который не бывает спокоен: двадцать пять минут подряд — улыбка на любимом, сморщенный нос или тяжёлые веки на остальном, ни секунды спокойного лица — уровень стоит, улыбка остаётся улыбкой', () => {
+  const b = base(), lvl = JSON.stringify(b.m), love = face({ smile: 0.5, cheekRaise: 0.3, browUp: 0.25 }), sour = face({ sneer: 0.55, upperLipUp: 0.4 }), dull = face({ eyesClosed: 0.4, lidLow: 0.8, eyeSquint: 0.72, scale: 0.18 });
+  for (let n = 0; n < 75; n++) { const s = n % 5 < 3 ? love : n % 2 ? sour : dull; for (let i = 0; i < 300; i++) b.add(s, 1 / 15); } // 75 showings of twenty seconds
+  for (const k of B.MOVES) assert.ok(Math.abs(b.m[k] - JSON.parse(lvl)[k]) < 1e-9, 'уровень сдвинулся: ' + k + ' ' + b.m[k]);
+  assert.ok(B.expressions(love, b).smile > 0.7 && B.expressions(sour, b).disgust > 0.6 && B.expressions(dull, b).bored > 0.6 && B.zones(face(), b).every(z => !z.on.length));
+});
+
+test('уровень покоя не уезжает от слабого движения, которое длится (числа настоящей модели): после 26 секунд слегка поднятых бровей или слегка раскрытых глаз спокойное лицо — в покое, интерес тот же, улыбка не морщит нос, открытый рот и сжатые губы не сводят брови', () => {
+  const real = (o = {}) => face({ ...REAL, ...o }), says = (b, o) => B.zones(real(o), b).filter(z => z.on.length).map(z => z.ru + ': ' + z.on.join(', ')).join(' · '), tags = (b, o) => Object.entries(B.expressions(real(o), b)).filter(([k, v]) => B.FACE_RU[k] && v >= 0.2).map(([k]) => B.FACE_RU[k]).join();
+  const own = (b, o) => { const e = new B.Exposure({ cap: 10 }); for (let i = 0; i < 100; i++) e.add(real(o), 0.1, b); return new B.Scorer().interest(e.features(b)); };
+  const fed = b => (o, sec) => { const s = real(o); for (let i = 0; i < Math.round(sec * 15); i++) b.add(s, 1 / 15); };
+  for (const [name, mild] of [['брови', MILD_BROWS], ['глаза', MILD_EYES]]) for (const before of [29, 6]) { // the model loads in three seconds — or, on a slow phone, in twenty-six
+    const b = new B.Baseline(), feed = fed(b); feed({}, before); const i0 = own(b, {}), m0 = { ...b.m };
+    assert.equal(says(b, mild), '', name + ': пока слабое движение длится, панель показывает покой — а два числа упали на 0,2–0,4'); feed(mild, 26);
+    for (const k of B.MOVES.concat('lidLow', 'noseWing', 'noseBrow', 'noseTip')) assert.ok(Math.abs(b.m[k] - m0[k]) < 1e-9, `${name}, ${before} с покоя до движения: уровень «${k}» ушёл с ${m0[k]} на ${b.m[k]}`);
+    feed({}, 2); assert.equal(says(b, {}), '', name + ': спокойное лицо после движения'); assert.equal(tags(b, {}), ''); assert.equal(own(b, {}), i0, 'и тот же интерес');
+    assert.equal(says(b, BROAD), 'Губы: улыбка, сжаты', 'широкая улыбка после него: нос не «сморщен»'); assert.equal(tags(b, BROAD), 'радость');
+    assert.equal(says(b, JAW), 'Челюсть: приоткрыта', 'открытый рот: брови не «сведены»'); assert.equal(says(b, PRESSED), '', 'сжатые губы (слабо): брови не «сведены»');
+  }
+  /* where this ends, said as it is: a mild movement held for longer than half a minute AND for more than twice as long as the face was
+     calm before it becomes the level — it cannot be told from a calm face — and the calm face then reads off until it has been back twice as long */
+  const b = new B.Baseline(), feed = fed(b); feed({}, 20); feed(MILD_BROWS, 35); assert.ok(Math.abs(b.m.eyeSquint - REAL.eyeSquint) < 1e-9, '35 секунд после 20 секунд покоя — ещё нет'); feed(MILD_BROWS, 10);
+  assert.ok(Math.abs(b.m.eyeSquint - MILD_BROWS.eyeSquint) < 1e-9, '45 секунд после 20 секунд покоя — уровень ушёл'); assert.ok(says(b, {}).includes('прищур')); feed({}, 60); assert.ok(says(b, {}).includes('прищур'), 'минуты покоя ещё мало'); feed({}, 40); assert.equal(says(b, {}), '', 'через сто секунд покоя уровень вернулся');
+  /* after five minutes of calm the same movement has to last four minutes — and a real change of the calm face (another light) is taken in then */
+  const l = new B.Baseline(), feedL = fed(l); feedL({}, 300); feedL(MILD_EYES, 180); assert.ok(Math.abs(l.m.eyeSquint - REAL.eyeSquint) < 1e-9, 'три минуты после пяти минут покоя — уровень на месте'); feedL(MILD_EYES, 90); assert.ok(Math.abs(l.m.eyeSquint - MILD_EYES.eyeSquint) < 1e-9, 'четыре с половиной минуты — новое спокойное лицо принято');
+});
+
+test('калибровка застала улыбку (числа настоящей модели): через полминуты спокойного лица уровень — спокойное лицо по ВСЕМ числам, включая веки и нос; до того оно читается со сдвигом', () => {
+  const real = (o = {}) => face({ ...REAL, ...o }), says = (b, o) => B.zones(real(o), b).filter(z => z.on.length).map(z => z.ru + ': ' + z.on.join(', ')).join(' · ');
+  const own = (b, o) => { const e = new B.Exposure({ cap: 10 }); for (let i = 0; i < 100; i++) e.add(real(o), 0.1, b); return new B.Scorer().interest(e.features(b)); };
+  const good = new B.Baseline(); for (let i = 0; i < 450; i++) good.add(real(), 1 / 15);
+  const b = new B.Baseline(), feed = (o, sec) => { const s = real(o); for (let i = 0; i < Math.round(sec * 15); i++) b.add(s, 1 / 15); };
+  feed(PHOTO_SMILE, 19); assert.ok(b.m.smile > 0.5 && says(b, {}).includes('прищур'), 'уровень снят с улыбки: спокойное лицо читается «прищуренным»'); feed({}, 15); assert.ok(b.m.smile > 0.5, 'пятнадцати секунд покоя мало'); feed({}, 10);
+  for (const k of B.MOVES.concat('lidLow', 'noseWing', 'noseBrow', 'noseTip')) assert.ok(Math.abs(b.m[k] - good.m[k]) < 1e-9, `через 25 секунд покоя уровень «${k}» — ${b.m[k]}, у верной калибровки ${good.m[k]}`);
+  assert.equal(says(b, {}), ''); assert.equal(own(b, {}), own(good, {}), 'интерес спокойного лица — как при верной калибровке'); assert.equal(says(b, PHOTO_SMILE), says(good, PHOTO_SMILE)); assert.ok(says(b, PHOTO_SMILE).startsWith('Губы: улыбка'));
+  /* and the smile that comes afterwards does not take the level back, however long it lasts */
+  feed(PHOTO_SMILE, 120); assert.ok(b.m.smile < 0.01 && Math.abs(b.m.eyeSquint - REAL.eyeSquint) < 1e-9);
 });
 
 test('мимика: шесть выражений — радость, удивление, сосредоточенность, скепсис, отвращение, скука — и ещё три; каждое складывается из движений своих зон', () => {
@@ -170,14 +220,29 @@ test('мимика: шесть выражений — радость, удивл
     disgust: [{ sneer: 0.6 }, { sneer: 0.4, upperLipUp: 0.5 }, { upperLipUp: 0.6 }],                                    // nose; nose and upper lip; upper lip
     bored: [{ eyesClosed: 0.4, lidLow: 0.8 }, HEAVY, { ...HEAVY, scale: 0.17 }],                                         // heavy lids; the way the model gives them, with its «squint» up; and drawn back from the screen
     awe: [{ jawOpen: 0.5 }, { lipFunnel: 0.6, jawOpen: 0.2 }],
-    sad: [{ frown: 0.5 }, { frown: 0.4, browInner: 0.5, browUp: 0.5 }],
-    tension: [{ lipPress: 0.65 }, { lipRoll: 0.55, browDown: 0.8 }],
+    sad: [{ frown: 0.5 }, { frown: 0.4, browInner: 0.5, browUp: 0.5 }, { browInner: 0.56, browUp: 0.56, browOuter: 0.1 }, { smile: 0.65, ...NOSE(0.31), eyesClosed: 0.27 }], // corners down; with the brows; the brows of sorrow alone (the numbers of a real sad face); the grimace of crying (a real one)
+    tension: [{ lipPress: 0.65 }, { lipRoll: 0.55, browDown: 0.8 }, { lipPucker: 0.65, lipRoll: 0.35, jawOpen: 0.03 }],                // …and lips pursed over a shut mouth (a real angry face)
   };
   for (const [name, list] of Object.entries(cases)) for (const o of list) { const e = read(o); assert.equal(lead(e), name, `${B.FACE_RU[name]} ← ${JSON.stringify(o)}: ${JSON.stringify(Object.fromEntries(Object.entries(e).map(([k, v]) => [k, +v.toFixed(2)])))}`); assert.ok(e[name] >= 0.3, `${name} ${e[name]}`); }
   /* a smile that reaches the cheeks or the eyes is worth more than a smile of the lips alone */
   assert.ok(read({ smile: 0.6, cheekRaise: 0.5 }).smile > read({ smile: 0.6 }).smile + 0.2);
   /* what an expression is not */
-  const laugh = read({ smile: 0.7, sneer: 0.5, upperLipUp: 0.5 }); assert.ok(laugh.disgust < 0.05 && lead(laugh) === 'smile', 'сморщенный нос в широкой улыбке — смех, а не отвращение');
+  const laugh = read({ smile: 0.7, upperLipUp: 0.5 }); assert.ok(laugh.disgust < 0.05 && lead(laugh) === 'smile', 'поднятая верхняя губа в широкой улыбке — смех, а не отвращение');
+  /* a mouth stretched like a smile with the nose bunched up is the grimace of crying: no joy, and no disgust either — by the points of the face or by the model's own number */
+  for (const o of [{ smile: 0.65, ...NOSE(0.31) }, { smile: 0.65, ...NOSE(0.25) }, { smile: 0.7, sneer: 0.5, upperLipUp: 0.5 }]) { /* (0.25: the nose just named «сморщен» — the grimace is already whole) */ const e = read(o); assert.ok(e.smile < 0.15 && e.disgust < 0.05 && lead(e) === 'sad' && e.sad >= 0.3, 'гримаса плача — не радость: ' + JSON.stringify(o) + ' ' + e.smile.toFixed(2) + ' ' + e.sad.toFixed(2)); }
+  assert.ok(read({ smile: 0.82, ...NOSE(0.12), eyesClosed: 0.32 }).smile > 0.9 && read({ smile: 0.82, ...NOSE(0.12) }).sad < 0.02, 'смех: нос по точкам ниже порога — радость');
+  /* brows raised whole are surprise, the inner ends alone are sorrow (a real pair: fear 0.57 / 0.47, sadness 0.56 / 0.10) */
+  { const fear = read({ browInner: 0.57, browUp: 0.57, browOuter: 0.47 }), sad = read({ browInner: 0.56, browUp: 0.56, browOuter: 0.1 }); assert.ok(lead(fear) === 'surprise' && fear.sad < 0.02 && sad.surprise < 0.2 && sad.sad > 0.4, JSON.stringify([fear.sad, sad.surprise, sad.sad])); }
+  /* eyes shut are not concentration and not boredom, however high the model's «squint» goes with them (real: 0.72 and 0.69) */
+  { const shut = read({ eyesClosed: 0.72, eyeSquint: 0.95, lidLow: 0.98 }); assert.ok(shut.focus === 0 && shut.bored < 0.02, JSON.stringify(shut)); }
+  /* eyes narrowed over a mouth wide open (a yawn; on the page with the real model: jaw 0.76, «squint» 0.81 over a calm 0.49) are not concentration */
+  { const yawn = read({ jawOpen: 0.76, eyeSquint: 0.81, eyesClosed: 0.21 }), sq = read({ eyeSquint: 0.81 }); assert.ok(sq.focus > 0.25 && yawn.focus < 0.05, JSON.stringify([sq.focus, yawn.focus])); }
+  /* lips rounded over a shut mouth are not «рот приоткрыт» */
+  assert.ok(read({ lipPucker: 0.65 }).awe < 0.02 && read({ lipFunnel: 0.6 }).awe < 0.02 && read({ lipPucker: 0.65, jawOpen: 0.3 }).awe > 0.4, 'рот закрыт — «рот приоткрыт» не называется');
+  /* weak signs are not read from a head turned or tipped beyond the range they were checked in (the numbers the model gave for a still face: +0.40 «pucker» at 15° aside, +0.20 «press» in a nod, +0.85 «one brow» at 45°) */
+  for (const [o, k] of [[{ lipPucker: 0.44, jawOpen: 0.08, yaw: 14.6 }, 'awe'], [{ lipPucker: 0.44, yaw: -14.6 }, 'tension'], [{ lipPress: 0.3, chinRaise: 0.25, pitch: 9.6 }, 'tension'], [{ lipPress: 0.3, chinRaise: 0.25, pitch: -14 }, 'skeptic'], [{ browAsym: 0.9, mouthSide: 0.5, yaw: 45 }, 'skeptic']]) assert.ok(read(o)[k] < 0.05, 'поза — не мимика: ' + JSON.stringify(o) + ' ' + read(o)[k]);
+  assert.ok(B.lipsSeen(face({ yaw: 8, pitch: -5 }), base()) === 1 && B.lipsSeen(face({ yaw: 14 }), base()) === 0 && B.lipsSeen(face({ pitch: 9 }), base()) === 0 && B.lipsSeen(face({ yaw: 11 }), base()) === 0.5 && B.sidesSeen(face({ yaw: 20 }), base()) === 1 && B.sidesSeen(face({ yaw: -30 }), base()) === 0);
+  assert.ok(read({ lipPress: 0.65, yaw: 7, pitch: 4 }).tension >= 0.3 && read({ browAsym: 0.45, yaw: 18 }).skeptic >= 0.3, 'а в проверенных пределах читаются в полную силу');
   assert.ok(read({ roll: 16 }).skeptic < 0.02, 'наклон головы без мимики — не скепсис'); assert.ok(read({ browAsym: 0.45, roll: 16 }).skeptic > read({ browAsym: 0.45 }).skeptic + 0.1, 'но к приподнятой брови он добавляет');
   assert.ok(read({ lipPress: 0.6, chinRaise: 0.6 }).skeptic >= 0.3, 'поджатые губы и подбородок: и скепсис, и напряжение');
   assert.ok(read({ eyesClosed: 0.4, lidLow: 0.52 }).bored < 0.02, 'глаза опущены к подписи, веко ушло вниз вместе с радужкой — не скука');
@@ -194,17 +259,16 @@ test('мимика: шесть выражений — радость, удивл
 
 test('лицо по зонам: лоб, брови, веки, щёки, нос, губы, челюсть и голова; каждое движение, которое читает камера, видно в своей зоне; у ушей зоны нет', () => {
   const b = base(), Z = (o, g) => Object.fromEntries(B.zones(face(o), b, g).map(z => [z.id, z]));
-  /* the nose by the points of the face: the wings up, the brows down and the tip up, each by so much (0.08 = a hundredth of the width of the face) */
-  const NOSE = (w, br = w, t = w) => ({ noseWing: CALM.noseWing + w, noseBrow: CALM.noseBrow + br, noseTip: CALM.noseTip + t });
   assert.deepEqual(B.zones(face(), b).map(z => z.ru), ['Лоб', 'Брови', 'Глаза и веки', 'Щёки', 'Нос', 'Губы', 'Челюсть', 'Голова']);
-  const idle = Object.values(Z({})); assert.deepEqual(idle.map(z => z.text), ['спокоен', 'спокойны', 'спокойны', 'не читаются', 'спокоен', 'спокойны', 'сомкнута', 'прямо'], 'щёки нынешняя модель не различает — так и написано (BLIND); нос читается по точкам лица'); assert.ok(idle.every(z => z.v < 0.05 && z.on.length === 0));
+  const idle = Object.values(Z({})); assert.deepEqual(idle.map(z => z.text), ['спокоен', 'спокойны', 'спокойны', 'видны только в улыбке', 'спокоен', 'спокойны', 'сомкнута', 'прямо'], 'своих чисел для щёк у нынешней модели нет, они видны только по глазам в улыбке — так и написано (BLIND); нос читается по точкам лица'); assert.ok(idle.every(z => z.v < 0.05 && z.on.length === 0));
   const table = [
     ['brow', UP, 'подняты'], ['forehead', UP, 'поднят бровями'],
     ['brow', { browUp: 0.6, browInner: 0.6, browDown: 0.1 }, 'внутренние края вверх'], ['forehead', { browUp: 0.6, browInner: 0.6, browDown: 0.1 }, 'поднят бровями'],
     ['brow', DRAWN, 'сведены'], ['forehead', DRAWN, 'нахмурен бровями'],
     ['brow', { browAsym: 0.4, browOuter: 0.25, browUp: 0.25 }, 'одна выше другой'],
     ['eyes', WIDE, 'раскрыты'], ['eyes', SQUINT, 'прищур'], ['eyes', { eyesClosed: 0.4, lidLow: 0.8 }, 'веки опущены'], ['eyes', HEAVY, 'веки опущены'], ['eyes', { eyesClosed: 0.9 }, 'закрыты'], ['eyes', { eyesClosed: 0.4, lidLow: 0.52 }, 'спокойны'],
-    ['cheek', { cheekRaise: 0.5 }, 'подняты'], ['cheek', { cheekPuff: 0.5 }, 'надуты'],
+    ['cheek', { cheekRaise: 0.5 }, 'подняты'], ['cheek', { cheekPuff: 0.5 }, 'надуты'], ['cheek', { smile: 0.82, eyesClosed: 0.32 }, 'подняты (улыбка до глаз)'], ['cheek', { smile: 0.83, eyeSquint: 0.64 }, 'подняты (улыбка до глаз)'],
+    ['lips', { smile: 0.65, ...NOSE(0.31) }, 'гримаса'], ['eyes', { eyesClosed: 0.72, eyeSquint: 0.95, lidLow: 0.98 }, 'закрыты'],
     ['nose', { sneer: 0.5 }, 'сморщен'], ['nose', NOSE(0.45), 'сморщен'], ['nose', NOSE(0.3), 'сморщен'],
     ['lips', { smile: 0.6 }, 'улыбка'], ['lips', { frown: 0.5 }, 'уголки вниз'], ['lips', { lipPress: 0.5 }, 'сжаты'], ['lips', { lipRoll: 0.5 }, 'сжаты'], ['lips', { lipPucker: 0.5 }, 'трубочкой'], ['lips', { lipFunnel: 0.5 }, 'трубочкой'],
     ['lips', { smileAsym: 0.4 }, 'усмешка'], ['lips', { mouthSide: 0.4 }, 'в сторону'], ['lips', { upperLipUp: 0.5 }, 'верхняя поднята'], ['lips', { lowerLipDown: 0.5 }, 'нижняя опущена'], ['lips', { lipStretch: 0.5 }, 'растянуты'], ['lips', { dimple: 0.5 }, 'уголки поджаты'],
@@ -215,6 +279,15 @@ test('лицо по зонам: лоб, брови, веки, щёки, нос, 
   ];
   { const z = Z({ browAsym: 0.4, browOuter: 0.25, browUp: 0.25 }).brow; assert.deepEqual(z.on, ['одна выше другой', 'подняты'], 'в строке — самое сильное; всё, что зона делает, — в списке'); assert.ok(Object.values(Z({ smile: 0.7, upperLipUp: 0.6, lowerLipDown: 0.5, lipStretch: 0.4 })).every(v => v.text.length <= 22), 'строка зоны короткая: панель узкая'); }
   for (const [id, o, text] of table) { const z = Z(o)[id]; assert.equal(z.text, text, `${id} ← ${JSON.stringify(o)}`); assert.ok(z.v >= 0.15 || text === 'спокойны', `${id} ${z.v}`); }
+  /* The cheeks through the eyes (the real numbers above a calm level of «squint» 0.48, «eyes shut» 0.06): a laugh that reaches the eyes;
+     a laugh of the lips alone, a posed smile, narrowed or lowered lids without a smile — not */
+  for (const o of [{ smile: 0.76, eyeSquint: 0.54 }, { smile: 0.86, eyeSquint: 0.56, eyesClosed: 0.09 }, { smile: 0.6 }, { eyeSquint: 0.9 }, { eyesClosed: 0.4, lidLow: 0.8 }]) assert.ok(!Z(o).cheek.on.length && B.raised(face(o), b) < 0.15, 'ложное «щёки подняты»: ' + JSON.stringify(o));
+  assert.ok(Math.abs(B.raised(face({ smile: 0.82, eyesClosed: 0.32 }), b) - 0.44) < 0.01 && Z({ smile: 0.9, eyesClosed: 0.7, eyeSquint: 0.86 }).cheek.text === 'подняты (улыбка до глаз)', 'смех с зажмуренными глазами — по прищуру');
+  /* eyes shut are «закрыты» and nothing else; the mouth of a crying face is not called a smile */
+  assert.deepEqual(Z({ eyesClosed: 0.72, eyeSquint: 0.95, lidLow: 0.98 }).eyes.on, ['закрыты']); assert.ok(!Z({ smile: 0.65, ...NOSE(0.31) }).lips.on.includes('улыбка') && Z({ smile: 0.65, ...NOSE(0.31) }).nose.text === 'сморщен');
+  /* weak signs beyond the pose they were checked in are not named: what the model gave for a still face turned or tipped */
+  for (const [o, id] of [[{ lipPucker: 0.44, yaw: 14.6 }, 'lips'], [{ lipPress: 0.3, pitch: 9.6 }, 'lips'], [{ lipPress: 0.28, chinRaise: 0.25, pitch: -14 }, 'jaw'], [{ lipPress: 0.28, chinRaise: 0.25, pitch: -14 }, 'lips'], [{ browAsym: 0.9, yaw: 45 }, 'brow'], [{ mouthSide: 0.5, smileAsym: 0.4, yaw: -42 }, 'lips'], [{ jawSide: 0.5, yaw: 35 }, 'jaw']]) assert.ok(!Z(o)[id].on.length, 'поза — не мимика: ' + id + ' ' + JSON.stringify(o));
+  assert.equal(Z({ lipPucker: 0.5, yaw: 7 }).lips.text, 'трубочкой'); assert.equal(Z({ browAsym: 0.4, yaw: 19 }).brow.text, 'одна выше другой'); assert.equal(Z({ smile: 0.6, yaw: 25, pitch: 12 }).lips.text, 'улыбка', 'сильные движения читаются и в повороте');
   /* a movement of one zone leaves the others at rest */
   assert.deepEqual(Object.values(Z({ sneer: 0.5 })).filter(z => z.on.length).map(z => z.id), ['nose']); assert.deepEqual(Object.values(Z({ lipPucker: 0.5 })).filter(z => z.on.length).map(z => z.id), ['lips']);
   assert.deepEqual(Object.values(Z(DRAWN)).filter(z => z.on.length).map(z => z.id), ['forehead', 'brow'], 'лоб своего числа не имеет: его двигают брови');
@@ -268,12 +341,17 @@ test('кивок на границе двух показов не теряетс
   const told = new B.Exposure({ cap: 10 }); for (let i = 0; i < 80; i++) told.add(face({ pitch: 8 * Math.sin(2 * Math.PI * 1.6 * i / 10) }), 0.1, b, { gesture: null }); assert.equal(told.nods, 0);
 });
 
-test('зевок и медленное моргание: рот, открытый дольше секунды, — зевок, а не «рот приоткрыт»; слово и обычное моргание не считаются', () => {
-  const yawn = view([[3, face()], [1.6, face({ jawOpen: 0.7 })], [3, face()]]); assert.equal(yawn.e.yawns, 1); assert.equal(yawn.f.yawn, 1); assert.ok(yawn.f.awe < 0.005, '«рот приоткрыт» за зевок не начисляется: ' + yawn.f.awe); assert.ok(yawn.f.attn > 0.97);
+test('зевок и медленное моргание: рот, широко открытый дольше секунды, с опустившимися веками — зевок, а не «рот приоткрыт»; слово, рот, открытый при прежних глазах, и обычное моргание не считаются', () => {
+  const YAWN = { jawOpen: 0.7, eyesClosed: 0.3 }; // the lids come down with a yawn: the model's «eyes shut» 0.24 above the calm level
+  const yawn = view([[3, face()], [1.6, face(YAWN)], [3, face()]]); assert.equal(yawn.e.yawns, 1); assert.equal(yawn.f.yawn, 1); assert.ok(yawn.f.awe < 0.005, '«рот приоткрыт» за зевок не начисляется: ' + yawn.f.awe); assert.ok(yawn.f.attn > 0.97);
   const word = view([[3, face()], [0.6, face({ jawOpen: 0.7 })], [3, face()]]); assert.equal(word.e.yawns, 0); assert.equal(word.f.yawn, 0); assert.ok(word.f.awe > 0.04, 'короткое «о!» — это «рот приоткрыт»: ' + word.f.awe);
   const open = view([[3, face()], [0.8, face({ jawOpen: 0.7 })]]); assert.equal(open.e.yawns, 0); assert.ok(open.f.awe > 0.1, 'показ кончился с приоткрытым ртом — он засчитан');
-  assert.equal(view([[2, face()], [1.5, face({ jawOpen: 0.7 })], [2, face()], [1.5, face({ jawOpen: 0.7 })], [2, face()]]).e.yawns, 2);
-  assert.equal(view([[2, face()], [1.6, face({ jawOpen: 0.7, yaw: 50 })], [2, face()]]).e.yawns, 1, 'зевок в сторону — тоже зевок');
+  assert.equal(view([[2, face()], [1.5, face(YAWN)], [2, face()], [1.5, face(YAWN)], [2, face()]]).e.yawns, 2);
+  assert.equal(view([[2, face()], [1.6, face({ ...YAWN, yaw: 50 })], [2, face()]]).e.yawns, 1, 'зевок в сторону — тоже зевок');
+  assert.equal(view([[2, face()], [0.8, face({ jawOpen: 0.7 })], [0.8, face({ jawOpen: 0.7, eyesClosed: 0.9 })], [2, face()]]).e.yawns, 1, 'глаза закрылись посреди зевка');
+  /* a mouth held wide open with the eyes as open as before is not a yawn, however long: it is «рот приоткрыт» (the real model's numbers for a jaw dropped on a still face: 0.69, «eyes shut» 0.06 against 0.09) */
+  const agape = view([[3, face()], [2.6, face({ jawOpen: 0.69, eyesClosed: 0.03 })], [3, face()]]); assert.equal(agape.e.yawns, 0); assert.equal(agape.f.yawn, 0); assert.ok(agape.f.awe > 0.15, 'открытый рот без опущенных век: ' + agape.f.awe);
+  assert.equal(view([[3, face()], [2.6, face({ jawOpen: 0.69, eyesClosed: 0.15 })], [3, face()]]).e.yawns, 0, 'веки дрогнули на 0,09 — ещё не зевок'); assert.equal(view([[3, face()], [2.6, face({ jawOpen: 0.69, eyesClosed: 0.22 })], [3, face()]]).e.yawns, 1, 'опустились на 0,16 (настоящий снимок) — зевок');
   const slow = view([[2, face()], [0.5, face({ eyesClosed: 0.9 })], [2, face()], [0.5, face({ eyesClosed: 0.9 })], [5, face()]]); assert.equal(slow.e.slow, 2); assert.equal(slow.e.blinks, 2); assert.ok(slow.f.attn > 0.97 && Math.abs(slow.f.bored - 0.5) < 0.01, 'два медленных моргания за десять секунд: скука ' + slow.f.bored);
   const quick = view([[2, face()], [0.2, face({ eyesClosed: 0.9 })], [2, face()], [0.1, face({ eyesClosed: 0.9 })], [2, face()], [0.3, face({ eyesClosed: 0.9 })], [3.4, face()]]); assert.equal(quick.e.slow, 0); assert.equal(quick.e.blinks, 3); assert.equal(quick.f.bored, 0);
 });
@@ -293,7 +371,7 @@ test('оценка: при том же времени и том же внима�
   const I = v => { assert.ok(v.f.attn > 0.97 && Math.abs(v.f.part - 1) < 1e-9, 'время и внимание те же'); return sc.interest(v.f); }, all = o => I(view([[10, face(o)]], { cap: 10, end: 'max' }));
   const up = { 'радость': all({ smile: 0.5 }), 'удивление': all({ ...UP, ...WIDE }), 'сосредоточенность': all(SQUINT), 'рот приоткрыт': all({ lipFunnel: 0.6, jawOpen: 0.25 }), 'кивок': I(swing('pitch', 8, 1.6, 2)), 'ближе к экрану': all({ scale: 0.225 }) };
   const down = { 'отвращение': all({ sneer: 0.6, upperLipUp: 0.4 }), 'скука (тяжёлые веки)': all(HEAVY), 'отошёл от экрана': all({ scale: 0.17 }), 'скука (медленные моргания)': I(view([[3, face()], [0.5, face({ eyesClosed: 0.9 })], [3, face()], [0.5, face({ eyesClosed: 0.9 })], [3, face()]], { cap: 10, end: 'max' })),
-    'зевок': I(view([[4, face()], [1.6, face({ jawOpen: 0.7 })], [4.4, face()]], { cap: 10, end: 'max' })), 'скепсис': all({ browAsym: 0.45, mouthSide: 0.3 }), 'огорчение': all({ frown: 0.5 }), 'напряжение': all({ lipPress: 0.6, lipRoll: 0.4 }), 'покачивание головой': I(swing('yaw', 10, 1.5, 2)) };
+    'зевок': I(view([[4, face()], [1.6, face({ jawOpen: 0.7, eyesClosed: 0.3 })], [4.4, face()]], { cap: 10, end: 'max' })), 'скепсис': all({ browAsym: 0.45, mouthSide: 0.3 }), 'огорчение': all({ frown: 0.5 }), 'огорчение (брови домиком)': all({ browInner: 0.56, browUp: 0.56, browOuter: 0.1 }), 'гримаса плача': all({ smile: 0.65, ...NOSE(0.31), eyesClosed: 0.27 }), 'напряжение': all({ lipPress: 0.6, lipRoll: 0.4 }), 'губы трубочкой при закрытом рте': all({ lipPucker: 0.65, lipRoll: 0.35 }), 'покачивание головой': I(swing('yaw', 10, 1.5, 2)) };
   for (const [k, v] of Object.entries(up)) assert.ok(v > still + 0.04, `${k} должно повышать: ${v.toFixed(2)} при ${still.toFixed(2)}`);
   for (const [k, v] of Object.entries(down)) assert.ok(v < still - 0.04, `${k} должно понижать: ${v.toFixed(2)} при ${still.toFixed(2)}`);
   assert.ok(down['отвращение'] < 0.35 && down['скука (тяжёлые веки)'] < 0.5 && down['зевок'] < 0.4, JSON.stringify(down));
@@ -385,11 +463,11 @@ test('сохранённые ответы настоящей модели (пе�
   assert.ok(Z('oneBrow').brow.on.includes('одна выше другой'), say('oneBrow')); assert.ok(E('oneBrow').skeptic >= 0.2, say('oneBrow'));
   assert.ok(Z('smirk').lips.on.includes('усмешка'), say('smirk')); assert.equal(lead(E('smirk')), 'skeptic', say('smirk'));
   assert.equal(Z('jawOpen').jaw.on[0], 'приоткрыта', say('jawOpen')); assert.equal(lead(E('jawOpen')), 'awe', say('jawOpen'));
-  assert.equal(Z('pucker').lips.on[0], 'трубочкой', say('pucker'));
+  assert.equal(Z('pucker').lips.on[0], 'трубочкой', say('pucker')); assert.ok(E('pucker').awe < 0.05 && !Z('pucker').jaw.on.length, 'губы трубочкой при закрытом рте — не «рот приоткрыт»: ' + say('pucker'));
   /* lowered lids: the model's «squint» rises with them — the page must call that heavy lids and boredom, not concentration */
   assert.deepEqual(Z('heavyLids').eyes.on, ['веки опущены'], say('heavyLids')); assert.equal(lead(E('heavyLids')), 'bored', say('heavyLids')); assert.ok(E('heavyLids').bored >= 0.4 && E('heavyLids').focus < 0.1, say('heavyLids'));
   /* the photograph smiles, the grin is broader, the smirk pulls the mouth aside: the model's «brows drawn» rises with each by 0.1–0.2 — the brows did not move */
-  for (const k of ['photo', 'grin', 'smirk', 'pucker', 'jawOpen']) { assert.ok(!Z(k).brow.on.includes('сведены') && !Z(k).forehead.on.length, 'ложное «брови сведены»: ' + say(k)); assert.ok(E(k).tension < 0.15 && E(k).focus < 0.15, say(k)); }
+  for (const k of ['photo', 'grin', 'smirk', 'pucker', 'jawOpen']) { assert.ok(!Z(k).brow.on.includes('сведены') && !Z(k).forehead.on.length, 'ложное «брови сведены»: ' + say(k)); assert.ok((k === 'pucker' || E(k).tension < 0.15) && E(k).focus < 0.15, say(k)); }
   assert.ok(S('grin').browDown - S('calm').browDown > 0.12, 'у самой модели это число на широкой улыбке выросло: ' + (S('grin').browDown - S('calm').browDown).toFixed(2));
   /* the nose by the points of the face: none of these faces wrinkles it. A broad smile lifts the wings of the nose by 0.38 and drawn brows
      lower the brows by 0.26 — one of the three alone is not a wrinkled nose */
@@ -401,19 +479,19 @@ test('сохранённые ответы настоящей модели (пе�
   assert.ok(B.zones(S('calm'), after).every(z => !z.on.length) && Math.abs(after.m.browDown - S('calm').browDown) < 0.01 && Math.abs(after.m.eyeSquint - S('calm').eyeSquint) < 0.01, 'уровень покоя на числах настоящей модели: ' + after.m.browDown.toFixed(3) + ' / ' + after.m.eyeSquint.toFixed(3));
 });
 
-test('сохранённые ответы настоящей модели на настоящих фотографиях выражений (Wikimedia Commons, только числа; модель здесь не запускается): своих чисел для носа и щёк она не даёт вовсе — щёки в интерфейсе «не читаются», нос читается по точкам лица (следующий тест); по числам модели отвращение видно только по верхней губе; уголки губ вниз — не всегда', () => {
+test('сохранённые ответы настоящей модели на настоящих фотографиях выражений (Wikimedia Commons, только числа; модель здесь не запускается): своих чисел для носа и щёк она не даёт вовсе — сами щёки не читаются (строка «Щёки» — «видны только в улыбке»), нос читается по точкам лица (следующий тест); по числам модели отвращение видно только по верхней губе; уголки губ вниз — не всегда', () => {
   const P = real.photos.list, at = (p, n) => p.scores[real.names.indexOf(n)], both = (p, n) => (at(p, n + 'Left') + at(p, n + 'Right')) / 2;
   assert.ok(P.length >= 10 && P.every(p => p.scores.length === 52 && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.page) && p.licence && p.shows), 'у каждой фотографии — страница на Commons, лицензия и что на ней');
   /* the nose is visibly wrinkled on four of them; the model's numbers for the nose are zero on all ten, and so are the numbers for the cheeks */
   assert.ok(P.filter(p => p.has.nose).length >= 4);
   for (const p of P) { assert.ok(Math.max(at(p, 'noseSneerLeft'), at(p, 'noseSneerRight')) < 0.01, 'модель дала число носа — обновите тексты: ' + p.file); assert.ok(Math.max(at(p, 'cheekSquintLeft'), at(p, 'cheekSquintRight'), at(p, 'cheekPuff')) < 0.01, 'модель дала число щёк — обновите BLIND и тексты: ' + p.file); }
-  assert.deepEqual(B.BLIND, { cheek: 'не читаются' }, 'поэтому строка «Щёки» на панели так и говорит'); assert.equal(B.UNSEEN, 'не читается');
+  assert.deepEqual(B.BLIND, { cheek: 'видны только в улыбке' }, 'поэтому строка «Щёки» на панели так и говорит: сами щёки не читаются, только их подъём в улыбке — по глазам'); assert.equal(B.UNSEEN, 'не читается');
   /* what the page makes of each face. Every photograph is another person, there is no calm face of their own: the calm face of the scripted viewer
      stands in — for the model's numbers. The points of these faces are not kept and would mean nothing against another person's calm
      face, so here the nose has nothing to be read from, and its row says so */
   const b = base(), S = p => ({ ...sampleFrom({ faceLandmarks: [mesh()], faceBlendshapes: [{ categories: cats((n, i) => p.scores[i]) }] }, 0, 1), yaw: 0, pitch: 0, roll: 0, scale: 0.2, lidLow: 0.5 });
   const Z = p => Object.fromEntries(B.zones(S(p), b).map(z => [z.id, z])), E = p => B.expressions(S(p), b), by = n => P.find(p => p.file.startsWith(n));
-  for (const p of P) { assert.equal(Z(p).nose.text, 'не читается'); assert.equal(Z(p).cheek.text, 'не читаются'); }
+  for (const p of P) { assert.equal(Z(p).nose.text, 'не читается'); assert.ok(!Z(p).cheek.on.includes('подняты') && !Z(p).cheek.on.includes('надуты'), 'своих чисел для щёк модель не дала'); }
   /* disgust by the model's own numbers: the raised upper lip is read, and it alone */
   const lip = P.filter(p => p.has.upperLip); assert.equal(lip.length, 3); for (const p of lip) { assert.ok(Z(p).lips.on.includes('верхняя поднята'), p.file + ': ' + both(p, 'mouthUpperUp').toFixed(2)); assert.ok(E(p).disgust > 0.15, p.file + ' отвращение ' + E(p).disgust.toFixed(2)); }
   assert.ok(E(by('Disgust_expression_cropped')).disgust >= 0.3 && E(by('GalSneer')).disgust >= 0.25);
@@ -441,11 +519,13 @@ test('нос по точкам лица: три длины вокруг носа
   const s = sampleFrom({ faceLandmarks: [lm] }, 0, 1); assert.ok(near(s, calm) || near({ noseWing: s.noseWing, noseBrow: s.noseBrow, noseTip: s.noseTip }, calm), JSON.stringify([s.noseWing, s.noseBrow, s.noseTip])); assert.equal(s.sneer, 0);
 });
 
+/* the middle face of several: each number is the median of theirs */
+const middle = list => { const o = { ...list[0] }; for (const k of Object.keys(o)) if (typeof o[k] === 'number') o[k] = B.median(list.map(q => q[k])); return o; };
 test('нос по точкам лица на настоящих парах «тот же человек: спокойное лицо → выражение» (Wikimedia Commons и проверочные фильмы, только числа; модель здесь не запускается): сморщенный нос назван на трёх людях из трёх, у кого голова прямо; улыбки, смех, брови, веки, рот, повороты, наклоны и расстояние его не дают; при сильном повороте нос не читается', () => {
   const sets = real.pairs.sets, S = f => face({ noseWing: f.n[0], noseBrow: f.n[1], noseTip: f.n[2], yaw: f.pose[0], pitch: f.pose[1], roll: f.pose[2], smile: f.smile, upperLipUp: f.upLip });
   assert.ok(sets.length >= 10 && sets.every(x => x.file && x.licence && x.what && x.faces.length >= 3 && x.faces.every(f => f.n.length === 3 && f.pose.length === 3 && f.shows)), 'у каждого набора — файл, лицензия и что на снимках'); assert.ok(sets.filter(x => /^https:\/\/commons\.wikimedia\.org\/wiki\//.test(x.page || '')).length >= 6);
-  /* the calm level of each person: from their own calm faces, by the rule every other number is kept by (a set with no calm face: the middle of all its faces) */
-  const level = x => { const calm = x.level === 'median' ? x.faces : x.faces.filter(f => f.calm), b = new B.Baseline(); assert.ok(calm.length >= 1, x.id); for (let i = 0; i < 40; i++) b.add(S(calm[i % calm.length]), 0.1); for (let i = 0; i < 20; i++) b.add(S(calm[i % calm.length]), 0.1); return b; };
+  /* the calm level of each person: the middle of their own calm faces (a set with no calm face: the middle of all its faces) */
+  const level = x => { const calm = x.level === 'median' ? x.faces : x.faces.filter(f => f.calm), b = new B.Baseline(); assert.ok(calm.length >= 1, x.id); const m = middle(calm.map(S)); for (let i = 0; i < 60; i++) b.add(m, 0.1); return b; };
   const least = (f, b) => Math.min(f.n[0] - b.m.noseWing, f.n[1] - b.m.noseBrow, f.n[2] - b.m.noseTip), row = (f, b) => Object.fromEntries(B.zones(S(f), b).map(z => [z.id, z])).nose, out = [], seen = [], others = [], far = [];
   for (const x of sets) { const b = level(x);
     for (const f of x.faces) { const z = row(f, b), v = B.wrinkled(S(f), b), l = least(f, b), tag = `${x.id}/${f.at} ${l.toFixed(2)}→${v.toFixed(2)}`;
@@ -479,10 +559,10 @@ test('нос по точкам лица: уровень покоя держит�
   /* the showing: ten seconds with the nose wrinkled — «отвращение» in its numbers, and a lower interest than the same ten seconds with a still face */
   const sour = view([[10, face(NOSE(0.45))]], { cap: 10, end: 'max' }), still = watch(10), sc = new B.Scorer();
   assert.ok(sour.f.disgust > 0.5 && still.f.disgust === 0, 'отвращение за показ: ' + sour.f.disgust.toFixed(2)); assert.ok(sc.interest(sour.f) < sc.interest(still.f) - 0.1, `интерес ${sc.interest(sour.f).toFixed(2)} против ${sc.interest(still.f).toFixed(2)}`);
-  /* in a broad smile a wrinkled nose is laughter, as with the model's own number; with the upper lip raised as well the disgust is stronger */
-  const e = o => B.expressions(face(o), base()); assert.ok(e({ ...NOSE(0.45), smile: 0.7 }).disgust < 0.1 && lead(e({ ...NOSE(0.45), smile: 0.7 })) === 'smile'); assert.ok(e({ ...NOSE(0.45), upperLipUp: 0.5 }).disgust > e(NOSE(0.45)).disgust + 0.1);
+  /* with a mouth stretched like a smile a bunched nose is the grimace of crying — neither disgust nor joy, as with the model's own number; with the upper lip raised as well the disgust is stronger */
+  const e = o => B.expressions(face(o), base()); assert.ok(e({ ...NOSE(0.45), smile: 0.7 }).disgust < 0.1 && e({ ...NOSE(0.45), smile: 0.7 }).smile < 0.1 && lead(e({ ...NOSE(0.45), smile: 0.7 })) === 'sad'); assert.ok(e({ ...NOSE(0.45), upperLipUp: 0.5 }).disgust > e(NOSE(0.45)).disgust + 0.1);
   /* the real numbers of one pair, through a showing: the calm face of the set, then its wrinkled nose */
-  const u = real.pairs.sets.find(x => x.id === 'seven'), S = f => face({ noseWing: f.n[0], noseBrow: f.n[1], noseTip: f.n[2], yaw: f.pose[0], pitch: f.pose[1], roll: f.pose[2], smile: f.smile, upperLipUp: f.upLip }), bu = new B.Baseline(); for (let i = 0; i < 49; i++) bu.add(S(u.faces[i % 7]), 0.1);
+  const u = real.pairs.sets.find(x => x.id === 'seven'), S = f => face({ noseWing: f.n[0], noseBrow: f.n[1], noseTip: f.n[2], yaw: f.pose[0], pitch: f.pose[1], roll: f.pose[2], smile: f.smile, upperLipUp: f.upLip }), bu = new B.Baseline(), mu = middle(u.faces.map(S)); for (let i = 0; i < 49; i++) bu.add(mu, 0.1);
   const ex = new B.Exposure({ cap: 10 }); for (let i = 0; i < 100; i++) ex.add(S(u.faces.find(f => f.nose)), 0.1, bu); const fu = ex.features(bu); assert.ok(fu.disgust >= 0.25 && fu.attn > 0.9, 'настоящая пара за показ: отвращение ' + fu.disgust.toFixed(2));
 });
 

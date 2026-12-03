@@ -160,7 +160,7 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .zone .what { display: flex; align-items: center; gap: 8px; min-width: 0; } /* a zone at rest is written dim, a zone that moves — bright */
 .zone.on .what { color: var(--fg); }
 .zone .what span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zone .track { flex: 0 0 44px; }
+.zone .track { flex: 0 0 30px; } /* short: «подняты (улыбка до глаз)» has to fit beside it in the narrow panel of a wide screen */
 .live .fine { margin-top: -4px; font-size: 11.5px; }
 .meter .track, .zone .track { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
 .meter .track i, .zone .track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s linear; }

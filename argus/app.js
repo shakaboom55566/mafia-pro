@@ -439,8 +439,8 @@ function drawFace(s, cam) {
   const on = Object.entries(e).filter(([k, v]) => B.FACE_RU[k] && v >= 0.2).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${B.FACE_RU[k]} ${Math.round(v * 100)}`);
   /* first the face of the moment, then what the head and the jaw have done during this showing. A face is «спокойное» only while none of
      its zones moves (the head's posture is not mimic); a movement that adds up to none of the named expressions — eyes opened wide
-     alone, a mild frown — is «без явного выражения», calm it is not */
-  if (yawning) on.unshift('зевок'); else if (!on.length) on.push(list.some(z => z.id !== 'head' && z.on.length) ? 'без явного выражения' : 'спокойное лицо');
+     alone, a mild frown — is «без явного выражения», calm it is not. Eyes shut are called just that: neither boredom nor concentration */
+  if (yawning) on.unshift('зевок'); else if (!on.length) on.push(list.some(z => z.id === 'eyes' && z.on.includes('закрыты')) ? 'глаза закрыты' : list.some(z => z.id !== 'head' && z.on.length) ? 'без явного выражения' : 'спокойное лицо');
   if (c && c.exp.nods) on.push(`кивок ×${c.exp.nods}`); if (c && c.exp.shakes) on.push(`покачивание головой ×${c.exp.shakes}`); if (c && c.exp.yawns && !yawning) on.push('зевок' + (c.exp.yawns > 1 ? ' ×' + c.exp.yawns : ''));
   const text = on.join('|');
   if (fs.dataset.t !== text) { fs.dataset.t = text; fs.textContent = ''; for (const t of text.split('|')) { const sp = document.createElement('span'); sp.className = 'tag'; sp.textContent = t; fs.append(sp); } }
