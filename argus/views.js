@@ -119,7 +119,8 @@ export function renderPage(el, ctx) {
   const { catalog: cat, profile: p, best } = ctx, plan = ctx.page.plan || B.pagePlan(p, ctx.habits, cat), L = k => cat.label(k);
   if (!plan.ready) { el.innerHTML = `<div class="wrap"><h1>Страница под вас</h1><p class="lead">Сборщик собирает страницу только из того, что вас действительно держит.</p><div class="block">${none(esc(plan.why || 'Посмотрите несколько материалов в ленте.'))}</div></div>`; return; }
   const items = id => best[id] || [];
-  const card = (it, tag) => { const u = safeUrl(it.url), img = safeUrl(it.img); return `<${u ? `a href="${esc(u)}" target="_blank" rel="noopener noreferrer"` : 'div'} class="m-card">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<canvas></canvas>'}<div><em>${esc(tag)}</em><b>${esc(it.sub || it.title)}</b><p>${esc(it.text || '')}</p></div></${u ? 'a' : 'div'}>`; };
+  /* (a material that has no picture — an article of text — is a card of text: no empty frame in the picture's place, as in the main block) */
+  const card = (it, tag) => { const u = safeUrl(it.url), img = safeUrl(it.img); return `<${u ? `a href="${esc(u)}" target="_blank" rel="noopener noreferrer"` : 'div'} class="m-card">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div><em>${esc(tag)}</em><b>${esc(it.sub || it.title)}</b><p>${esc(it.text || '')}</p></div></${u ? 'a' : 'div'}>`; };
   const heroKey = plan.hero.key.split(':')[1], heroIt = items(heroKey)[0];
   const sure = [...items(heroKey).slice(1).map(it => [it, L(plan.hero.key)]), ...plan.sections.flatMap(s => items(s.key.split(':')[1]).slice(0, 2).map(it => [it, L(s.key)]))];
   const fresh = [...plan.found.map(s => [s.key.split(':')[1], 'открытие']), ...plan.next.map(x => [x.topic.id, 'гипотеза'])].map(([id, tag]) => { const it = ctx.page.extra[id]; return it && it !== 'loading' ? [it, cat.topic(id).ru + ' · ' + tag] : null; }).filter(Boolean);

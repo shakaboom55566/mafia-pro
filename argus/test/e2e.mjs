@@ -778,15 +778,19 @@ async function scenarioSwipe(browser, srv) {
   const pinM = await (async () => { for (let i = 0; i < 8; i++) { if (await until(page, () => { const c = window.__argus.S.cur; return c && c.item.topic && !document.getElementById('pin').hidden; }, null, 4500)) return true; const cur = await cardId(page); await page.keyboard.press('ArrowDown'); await moved(cur); } return false; })();
   dg = pinM ? await dragFrom('#pin', -220) : { ok: false, say: 'метка товара не появилась' }; check('A2 · мышью: протяжка с метки товара листает, товар не открывается', dg.ok, dg.say);
   /* A6: the viewer turns the pages faster than the sources answer — the feed waits for the clip and does not fill the gap with style cards */
-  net.delay = 700; const fast = []; let waited = false, spinner = false, inWait = 0, note = true, kept = true, was = null;
-  for (let i = 0; i < 9; i++) { await page.keyboard.press('ArrowDown'); await wait(110); const st = await state(page); if (st.wait) { waited = true; spinner = spinner || await page.locator('#card .wait').isVisible();
-      if (was && was.wait) { inWait++; note = note && await page.locator('#wait-more').isVisible(); kept = kept && st.hist === was.hist && st.pos === was.pos; } } // (this press came while the clip was already being fetched)
-    was = st; if (st.cur) fast.push(st.cur); }
+  net.delay = 700; const fast = []; let waited = false, spinner = false, inWait = 0, note = true, kept = true, presses = 0;
+  /* (one look takes the mark of the waiting, the place in the history and the note together. A press was made «while the clip was being fetched» only if the
+     waiting found after it is the very one that was there before it: the clip may have come and been turned in between — and that is another waiting) */
+  const look = () => page.evaluate(() => { const { S } = window.__argus, e = document.getElementById('wait-more'); return { at: S.wait || 0, hist: S.hist.length, pos: S.pos, note: !e.hidden && e.getClientRects().length > 0 }; });
+  for (let i = 0; i < 9 || (inWait < 2 && i < 18); i++) { const b = await look(); await page.keyboard.press('ArrowDown'); presses++; const a = await look();
+    if (b.at && a.at === b.at) { inWait++; note = note && a.note; kept = kept && a.hist === b.hist && a.pos === b.pos; }
+    await wait(110); const st = await state(page); if (st.wait) { waited = true; spinner = spinner || await page.locator('#card .wait').isVisible(); }
+    if (st.cur) fast.push(st.cur); }
   const came = await until(page, () => !window.__argus.S.wait && window.__argus.S.cur, null, 9000); s = await state(page); if (s.cur) fast.push(s.cur);
   const noteGone = await page.evaluate(() => document.getElementById('wait-more').hidden && !document.getElementById('card').classList.contains('wait'));
   check('нажатия «дальше», пока ролик подбирается, не пропадают молча и не сжигают несмотренное: на экране «Уже ищу…», история не двигается; ролик открывается сам, и пометка уходит', inWait >= 2 && note && kept && came && noteGone && s.pos === s.hist - 1, `нажатий во время ожидания: ${inWait}; пометка видна: ${note}; история на месте: ${kept}; ролик пришёл: ${!!came}; пометка убрана: ${noteGone}`);
   const fastIds = [...new Set(fast.map(c => c.id))], styles = fast.filter((c, i) => c.format === 'style' && fast.findIndex(o => o.id === c.id) === i).length;
-  check('зритель листает быстрее, чем отвечают источники: лента ждёт ролик («Подбираю следующий ролик…»), а не подставляет стиль-карты', waited && spinner && came && s.cur && styles <= 1, `ожидание: ${waited}, материалов за 9 быстрых нажатий: ${fastIds.length}, из них стиль-карт: ${styles}; дождалась: ${s.cur && s.cur.format}`);
+  check('зритель листает быстрее, чем отвечают источники: лента ждёт ролик («Подбираю следующий ролик…»), а не подставляет стиль-карты', waited && spinner && came && s.cur && styles <= 1, `ожидание: ${waited}, материалов за ${presses} быстрых нажатий: ${fastIds.length}, из них стиль-карт: ${styles}; дождалась: ${s.cur && s.cur.format}`);
   /* the sources hang for a long time: the feed does not stand still for more than a few seconds */
   net.delay = 8000; const t1 = Date.now(); for (let i = 0; i < 6 && !(await state(page)).wait; i++) { await page.keyboard.press('ArrowDown'); await wait(120); }
   const out = await until(page, () => !window.__argus.S.wait && window.__argus.S.cur, null, 7000); s = await state(page);

@@ -485,7 +485,7 @@ test('ролики Commons: запрос вертикальных; из наст
 });
 
 import { clipOrder, textPage } from '../content.js';
-import { exportData } from '../views.js';
+import { exportData, renderPage } from '../views.js';
 test('ролики Commons: разбор одного ответа — отмеченные как лучшие → вертикальные → короткие → порядок поиска', () => {
   const g = catalog.topic('guitar'), wide = parseVideos(clips['guitar:video'], g), order = ids(clips['guitar:video']);
   assert.equal(wide.length, 10); assert.ok(wide.every(x => !x.tall));
@@ -551,6 +551,19 @@ test('данные: всё, что хранится о зрителе в бра�
   for (const k of Object.keys(kept)) assert.deepEqual(k in out.raw ? out.raw[k] : out[k], kept[k], 'в выгрузке нет того, что хранится под «' + k + '»');
   assert.deepEqual(out.best, kept.best); assert.deepEqual(out.settings, kept.settings); assert.deepEqual(out.raw.somethingNew, { x: 1 }); assert.deepEqual(out.raw.profile, kept.profile);
   const bare = exportData({ ...ctx, stored: undefined }); assert.deepEqual(bare.best, {}); assert.deepEqual(bare.settings, {});
+});
+
+test('личная страница: материал без картинки — карточка текста, без пустой рамки на месте картинки', () => {
+  const el = { innerHTML: '' }, t = catalog.topics[0], W = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/', U = 'https://ru.wikipedia.org/wiki/';
+  const plan = { ready: true, hero: { key: 'topic:' + t.id }, sections: [], found: [], next: [], tone: 'dark', hue: 'neutral', layout: 'mixed', why: ['потому что'], avoid: [] };
+  const best = { [t.id]: [{ id: 'a1', title: 'Главное', text: 'т', img: W + 'a.jpg', url: U + 'A' }, { id: 'a2', title: 'С картинкой', text: 'тт', img: W + 'b.jpg', url: U + 'B' }, { id: 'a3', title: 'Без картинки', text: 'Текст статьи', img: null, url: U + 'C' }] };
+  renderPage(el, { catalog, profile: { total: 12 }, habits: null, best, page: { plan, extra: {}, builtAt: 1 } });
+  const cards = el.innerHTML.split('class="m-card"').slice(1).map(c => c.slice(0, c.indexOf('</a>')));
+  assert.equal(cards.length, 2); assert.match(cards[0], /<img [^>]*b\.jpg/); assert.match(cards[0], /С картинкой/);
+  assert.doesNotMatch(cards[1], /<img|<canvas/); assert.match(cards[1], /Без картинки/); assert.match(cards[1], /Текст статьи/); assert.match(el.innerHTML, /href="[^"]*wiki\/C"[^>]*class="m-card"><div>/); // (still a link to its source)
+  /* the main block does the same when its material has no picture */
+  best[t.id][0].img = null; renderPage(el, { catalog, profile: { total: 12 }, habits: null, best, page: { plan, extra: {}, builtAt: 1 } });
+  assert.doesNotMatch(el.innerHTML.split('class="m-hero"')[1].split('<h2>')[0], /<img|<canvas/); assert.match(el.innerHTML, /Главное/);
 });
 
 const atest = async (name, fn) => { await fn(); n++; console.log('ok  ' + name); };
