@@ -29,30 +29,43 @@ export function tidy(v) {
   for (let i = 0; i < 4; i++) s = s.replace(/\s*\([^()]{0,500}\)/g, '');
   return s.replace(/\s*\([^)]*$/, '').replace(/\s*\[[^\]]{0,120}\]/g, '').replace(/\s+([,.;:!?])/g, '$1').replace(/([—–-])\s*,/g, '$1').replace(/\s*\.{3}$|\s*…$/, '').replace(/\s{2,}/g, ' ').trim();
 }
-/* search results often come as a series of near-identical shots («… 034», «… 038», «… 039»): keep one of each */
+/* search results often come as a series of near-identical shots («… 034», «… 038», «… 039»): the first of a series stands in its place,
+   the others wait behind the rest of what was found */
 const stem = s => String(s).toLowerCase().replace(/[^a-zа-яё]+/gi, ' ').trim().split(' ').slice(0, 3).join(' ');
-const oneOfEach = items => { const seen = new Set(); return items.filter(i => { const k = stem(i.sub || i.title); if (seen.has(k)) return false; seen.add(k); return true; }); };
+/* Nothing that can be shown is thrown away. What is weak — a second shot of a series, a small or oddly shaped photo, an article with
+   no picture or with a line of text — is marked «late» and goes to the end of its topic's line (the sort keeps the order of the search). */
+const lateLast = (x, y) => (x.late || 0) - (y.late || 0);
 const https = u => (typeof u === 'string' && /^https:\/\/[a-z0-9.-]+\.(wikimedia|wikipedia)\.org\//.test(u) ? u : null);
 const fileTitle = t => cut(plain(String(t || '').replace(/^File:/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_/g, ' ')), 90);
 const pages = j => ((j && j.query && j.query.pages) || []).slice().sort((a, b) => (a.index || 0) - (b.index || 0));
 const meta = (m, k) => plain(m && m[k] && m[k].value);
 
+/* An article is dropped only when it is a page of meanings: that is a list of links, not a material. One with no picture (or with a
+   picture from an address the page may not load) is shown as a page of text; it and one with a small picture or a line of text come last. */
 export function parseArticles(j, t) {
   return pages(j).map(p => {
-    const img = https(p.thumbnail && p.thumbnail.source), text = tidy(p.extract);
-    if (!img || (p.thumbnail.width || 0) < 300 || text.length < 60 || /может означать|многозначн/i.test(text)) return null;
-    return { id: 'a' + p.pageid, topic: t, format: 'article', title: plain(p.title), text: cut(text, 300), full: cut(text, 1100), img, url: https(p.fullurl), credit: 'Википедия', keys: [...catalog.topicKeys(t), 'format:article'] };
-  }).filter(Boolean);
+    const text = tidy(p.extract); if (/может означать|многозначн/i.test(text)) return null;
+    const img = https(p.thumbnail && p.thumbnail.source), it = { id: 'a' + p.pageid, topic: t, format: 'article', title: plain(p.title), text: cut(text, 300), full: cut(text, 1100), img, url: https(p.fullurl), credit: 'Википедия', keys: [...catalog.topicKeys(t), 'format:article'],
+      late: !img || (p.thumbnail.width || 0) < 300 || text.length < 60 ? 1 : 0 };
+    if (!img) textPage(it);
+    return it;
+  }).filter(Boolean).sort(lateLast);
 }
+/* A photo is dropped only when the browser cannot draw it: no copy Commons has rendered for the web (JPEG, PNG, GIF, WebP — it renders
+   TIFF and the like into these) and the file itself is not in a form browsers draw. Narrow ones, panoramas, tall strips and further
+   shots of one series are kept and come last. */
+const DRAWN = /\.(jpe?g|png|gif|webp)$/i, DRAWS = /^image\/(jpeg|png|gif|webp|avif|bmp|svg\+xml)$/;
 export function parsePhotos(j, t) {
-  return oneOfEach(pages(j).map(p => {
+  const seen = new Set();
+  return pages(j).map(p => {
     const i = (p.imageinfo || [])[0]; if (!i) return null;
-    const img = https(i.thumburl || i.url), r = (i.width || 1) / (i.height || 1);
-    if (!img || !/^image\/(jpeg|png|webp)$/.test(i.mime || '') || (i.width || 0) < 700 || r < 0.55 || r > 2.4) return null;
-    const by = meta(i.extmetadata, 'Artist'), lic = meta(i.extmetadata, 'LicenseShortName');
+    const thumb = https(i.thumburl), img = thumb && DRAWN.test(thumb.split(/[?#]/)[0]) ? thumb : DRAWS.test(i.mime || '') ? https(i.url) : null, r = (i.width || 1) / (i.height || 1);
+    if (!img) return null;
+    const by = meta(i.extmetadata, 'Artist'), lic = meta(i.extmetadata, 'LicenseShortName'), sub = fileTitle(p.title), k = stem(sub), again = seen.has(k); seen.add(k);
     /* the caption of a photo is the Russian name of its topic; the file's own name (usually English) goes below, small */
-    return { id: 'p' + p.pageid, topic: t, format: 'photo', title: t.ru, sub: fileTitle(p.title), text: cut(meta(i.extmetadata, 'ImageDescription'), 200), full: cut(meta(i.extmetadata, 'ImageDescription'), 1100), img, url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:photo'] };
-  }).filter(Boolean));
+    return { id: 'p' + p.pageid, topic: t, format: 'photo', title: t.ru, sub, text: cut(meta(i.extmetadata, 'ImageDescription'), 200), full: cut(meta(i.extmetadata, 'ImageDescription'), 1100), img, url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:photo'],
+      late: again || (i.width || 0) < 700 || r < 0.55 || r > 2.4 ? 1 : 0 };
+  }).filter(Boolean).sort(lateLast);
 }
 /* A clip goes to the player as a short list of copies, the first one the browser can play wins. Commons transcodes every upload
    to WebM (VP9) in several sizes and, for Safari, to QuickTime. The copy whose short side is nearest to 600 px is sharp on a phone
@@ -70,20 +83,23 @@ export function sourcesOf(i) {
 /* the marks of the Commons community: featured, picture / media of the day or of the year weigh more than «quality» and «valued» */
 const marks = v => plain(v).toLowerCase().split('|').map(x => x.trim()).filter(Boolean);
 const grade = m => (m.some(x => /featured|potd|motd|poty/.test(x)) ? 2 : m.length ? 1 : 0);
-/* Everything found is kept, except what cannot be played and clips shorter than 4 seconds. The order: marked as the best → portrait →
-   short (up to a minute) → the order of the search; one more shot of a series already in the list («… 034», «… 038») waits behind its peers. */
+/* Everything found is kept, except what cannot be played. The order: marked as the best → portrait → short (up to a minute) → the order
+   of the search; one more shot of a series already in the list («… 034», «… 038») waits behind its peers, and a clip of under four seconds
+   (or of unknown length) — behind everything else of its topic. The same order holds across the pages and the two searches of a topic. */
+const brief = x => (x.duration <= 60 ? 1 : 0);
+export const clipOrder = (x, y) => (x.late > 1) - (y.late > 1) || y.best - x.best || y.tall - x.tall || brief(y) - brief(x) || x.late - y.late;
 export function parseVideos(j, t) {
   const seen = new Set();
-  return pages(j).map((p, n) => {
+  return pages(j).map(p => {
     const i = (p.videoinfo || [])[0]; if (!i) return null;
-    const dur = Number(i.duration) || 0, sources = sourcesOf(i); if (dur < 4 || !sources.length) return null;
+    const dur = Number(i.duration) || 0, sources = sourcesOf(i); if (!sources.length) return null;
     const by = meta(i.extmetadata, 'Artist'), lic = meta(i.extmetadata, 'LicenseShortName'), sub = fileTitle(p.title), k = stem(sub), again = seen.has(k); seen.add(k);
     return { id: 'v' + p.pageid, topic: t, format: 'video', title: t.ru, sub, text: cut(meta(i.extmetadata, 'ImageDescription'), 200), full: cut(meta(i.extmetadata, 'ImageDescription'), 1100), video: sources[0].src, sources, img: https(i.thumburl), duration: dur,
       tall: (i.height || 0) > (i.width || 1) * 1.15, best: grade(marks(i.extmetadata && i.extmetadata.Assessments && i.extmetadata.Assessments.value)), url: https(i.descriptionurl), credit: ['Wikimedia Commons', cut(by, 40), lic].filter(Boolean).join(' · '), keys: [...catalog.topicKeys(t), 'format:video'],
-      rank: [again ? 1 : 0, n] };
-  }).filter(Boolean).sort((x, y) => y.best - x.best || y.tall - x.tall || (y.duration <= 60) - (x.duration <= 60) || x.rank[0] - y.rank[0] || x.rank[1] - y.rank[1]).map(({ rank, ...it }) => it);
+      late: dur < 4 ? 2 : again ? 1 : 0 };
+  }).filter(Boolean).sort(clipOrder);
 }
-const PARSE = { article: parseArticles, photo: parsePhotos, video: parseVideos, tall: parseVideos };
+const PARSE = { article: parseArticles, photo: parsePhotos, video: parseVideos, tall: parseVideos }, ORDER = { article: lateLast, photo: lateLast, video: clipOrder, tall: clipOrder };
 
 /* ───────── colour of a picture → keys ─────────
    px: RGBA bytes of a small copy of the picture. Hue is averaged with the weight of saturation: grey areas do not vote. */
@@ -133,6 +149,30 @@ export function styleCard(rand, profile) {
   };
 }
 
+/* ───────── an article without a picture: a page of text ─────────
+   Drawn here, as a style card is: a quiet dark sheet in a colour of its own, the name of the article in large type, its opening words
+   under it. k: canvas pixels per CSS pixel — the type keeps its size whatever the shape of the clip. */
+const hashOf = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+function wrap(x, text, w, max) {
+  const out = []; let line = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)) { const t = line ? line + ' ' + word : word; if (line && x.measureText(t).width > w) { out.push(line); line = word; } else line = t; }
+  if (line) out.push(line);
+  if (out.length > max) { out.length = Math.max(0, max); if (max > 0) out[max - 1] = out[max - 1].replace(/[\s,;:.—–-]+$/, '') + '…'; }
+  return out;
+}
+export function textPage(it) {
+  const H = hashOf(it.id) % 360; it.img = null;
+  it.draw = (canvas, k = canvas.width / 360) => {
+    const x = canvas.getContext('2d'), w = canvas.width, h = canvas.height, font = (px, wt) => `${wt} ${Math.round(px * k)}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`, left = 20 * k, wide = w - 44 * k;
+    const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, hsl(H, 34, 21)); g.addColorStop(1, hsl(H + 40, 38, 8)); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    let y = 84 * k; x.fillStyle = hsl(H, 62, 62); x.fillRect(left, y, 40 * k, 3 * k); y += 18 * k; // (the top of the clip belongs to the line of interest)
+    x.textBaseline = 'top'; x.fillStyle = '#f3f6f9'; x.font = font(27, 700); for (const l of wrap(x, it.title, wide, 3)) { x.fillText(l, left, y); y += 34 * k; }
+    y += 10 * k; x.fillStyle = hsl(H, 24, 82, 0.92); x.font = font(16.5, 400);
+    for (const l of wrap(x, it.text || '', wide, Math.floor((h * 0.54 - y) / (25 * k)))) { x.fillText(l, left, y); y += 25 * k; } // (the lower part belongs to the caption)
+  };
+  return it;
+}
+
 /* ───────── the pool: fetches pages of results per topic and format, hands out one unseen item at a time ───────── */
 export class Pool {
   constructor({ rand, fetchJson } = {}) { this.rand = rand; this.cache = new Map(); this.seen = new Set(); this.coolUntil = 0; this.errors = 0; this.requests = 0; this.fetchJson = fetchJson || defaultFetch; this.line = Promise.resolve(); }
@@ -141,16 +181,19 @@ export class Pool {
   get(url) { const run = () => (this.online() ? this.fetchJson(url) : Promise.reject(new Error('cooling'))), p = this.line.then(run, run), rest = () => new Promise(r => setTimeout(r, 120)); this.line = p.then(rest, rest); return p; }
   /* kind: article | photo | video | tall (portrait clips). The search is read page by page. For photos and articles a random start gives
      two viewers of one topic different materials, and a start that turned out to be past the end goes round to the beginning once. */
-  async page(t, kind) {
+  lineOf(t, kind) {
     const key = t.id + ':' + kind; let c = this.cache.get(key);
     if (!c) { const from = kind === 'tall' || kind === 'video' ? 0 : this.rand.pick([0, 0, STEP, 2 * STEP]); c = { items: [], off: from, from, round: false, done: false, loading: null }; this.cache.set(key, c); } // clips are read from the first page on: a random start would put the best clip of a topic behind ten plain ones
+    return c;
+  }
+  async page(t, kind) {
+    const c = this.lineOf(t, kind);
     if (c.items.length || c.done || !this.online()) return c;
     if (!c.loading) c.loading = (async () => {
       try {
         this.requests++;
         const j = await this.get(urls[kind](t, c.off)), got = PARSE[kind](j, t).filter(i => !this.seen.has(i.id));
-        c.items.push(...got); c.off += STEP;
-        if (kind === 'tall' || kind === 'video') c.items.sort((x, y) => (y.best || 0) - (x.best || 0)); // a clip marked as the best on a later page still goes ahead of the plain ones not shown yet
+        c.items.push(...got); c.off += STEP; c.items.sort(ORDER[kind]); // (the sort keeps the order of arrival among equals)
         if (!(j && j.continue && j.continue.gsroffset != null)) { if (c.from > 0 && !c.round) { c.round = true; c.off = 0; } else c.done = true; } // the search has no further pages
         else if (c.round && c.off >= c.from) c.done = true;
         this.errors = 0;
@@ -161,20 +204,37 @@ export class Pool {
   }
   /* The next unseen material of the topic in the wanted form; when the topic has none — in another one: a clip, else a photo, else an
      article. strict: this form or nothing. quick: no separate request for portrait clips (the first 5 seconds and the personal page
-     want their answer at once). A clip is looked for among the portrait ones first, then among all. */
+     want their answer at once). */
   async take(t, format, { strict = false, quick = false } = {}) {
     for (const f of strict ? [format] : [format, ...['video', 'photo', 'article'].filter(x => x !== format)]) {
-      for (const kind of f === 'video' ? ['tall', 'video'] : [f]) {
-        if (kind === 'tall' && quick && !((this.cache.get(t.id + ':tall') || {}).items || []).length) continue;
-        let c = await this.page(t, kind); if (!c.items.length && !c.done && this.online()) c = await this.page(t, kind); // an empty page with more behind it, or a start past the end: once more
-        for (let it; (it = c.items.shift());) if (!this.seen.has(it.id)) { this.seen.add(it.id); return it; } // (a portrait clip comes back in the plain search too)
-        if (!this.online()) return null;
-      }
+      const it = f === 'video' ? await this.clip(t, quick) : await this.one(t, f);
+      if (it) { this.seen.add(it.id); return it; }
+      if (!this.online()) return null;
     }
     return null;
   }
+  fresh(c) { if (c.items.some(i => this.seen.has(i.id))) c.items = c.items.filter(i => !this.seen.has(i.id)); return c; } // (a portrait clip comes back in the plain search too)
+  async one(t, kind) {
+    let c = await this.page(t, kind); if (!c.items.length && !c.done && this.online()) c = await this.page(t, kind); // an empty page with more behind it, or a start past the end: once more
+    return this.fresh(c).items.shift() || null;
+  }
+  /* A clip: the first of everything the two searches of the topic — the portrait clips and all clips — have brought so far, in the
+     order best → portrait → short → the order of the search, whichever search and whichever page a clip came with. Nothing is asked of
+     Commons that the choice can do without: the portrait search is read first and read on while it has pages (portrait clips go first),
+     the plain one — only when there is nothing left to choose from. So a marked clip that only the plain search knows comes when that
+     search is read, not before the portrait ones (reading both searches before the first choice would cost one more request for every
+     topic that has portrait clips — and the source answers 429 to frequent requests). */
+  async clip(t, quick) {
+    const T = this.fresh(this.lineOf(t, 'tall')), V = this.fresh(this.lineOf(t, 'video'));
+    if (!quick) await this.page(t, 'tall');
+    for (let n = 0; n < 3 && this.online() && !V.done && !this.fresh(T).items.length && !this.fresh(V).items.length; n++) await this.page(t, 'video'); // (a page whose clips were all seen already: the next one, a few at a time)
+    const a = this.fresh(T).items[0], b = this.fresh(V).items[0];
+    return !a && !b ? null : (!b || (a && clipOrder(a, b) <= 0) ? T : V).items.shift();
+  }
+  /* the topic has no clip left to show and its searches have no further pages */
+  dry(t) { const T = this.cache.get(t.id + ':tall'), V = this.cache.get(t.id + ':video'); return !!(T && V && T.done && V.done && !this.fresh(T).items.length && !this.fresh(V).items.length); }
   /* a material that was taken but not shown (a frame of the first 5 seconds nobody chose) goes back to the head of its topic's line */
-  put(it) { if (!it || !it.topic) return; const c = this.cache.get(it.topic.id + ':' + it.format); this.seen.delete(it.id); if (c && !c.items.includes(it)) c.items.unshift(it); }
+  put(it) { if (!it || !it.topic) return; const c = this.cache.get(it.topic.id + ':' + it.format); this.seen.delete(it.id); if (c && !c.items.includes(it)) { c.items.unshift(it); c.items.sort(ORDER[it.format]); } }
 }
 async function defaultFetch(url) {
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 9000);
@@ -187,13 +247,15 @@ async function defaultFetch(url) {
 export function prepare(item, faces) {
   if (item.ready != null) return Promise.resolve(item.ready);
   if (item.format === 'style') { const c = document.createElement('canvas'); c.width = 96; c.height = 60; item.draw(c); item.keys.push(...paletteOf(c)); item.ready = true; return Promise.resolve(true); } // its colours are read the same way as a photo's
-  if (!item.img) { item.ready = !!item.video; return Promise.resolve(item.ready); }
+  if (!item.img) { item.ready = !!(item.video || item.draw); return Promise.resolve(item.ready); } // (a clip without an opening frame plays; an article without a picture is a page of text)
   return new Promise(res => {
     const done = ok => { item.ready = ok; res(ok); };
+    /* the picture did not come: a clip plays without its opening frame, an article is shown as a page of text; only a photo is nothing without its picture */
+    const lost = () => { if (item.ready != null) return; if (item.format === 'article') textPage(item); done(!!(item.video || item.draw)); };
     const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
-    im.onload = () => { item.el = im; item.keys.push(...paletteOf(im)); const n = faces ? faces(im) : null; if (n != null) { item.faces = n; item.keys.push(n > 0 ? 'people:yes' : 'people:no'); } done(true); };
-    im.onerror = () => { const p = new Image(); p.referrerPolicy = 'no-referrer'; p.onload = () => { item.el = p; done(true); }; p.onerror = () => done(!!item.video); p.src = item.img; }; // no cross-site permission: show it, skip the colours
+    im.onload = () => { if (item.ready != null) return; item.el = im; item.keys.push(...paletteOf(im)); const n = faces ? faces(im) : null; if (n != null) { item.faces = n; item.keys.push(n > 0 ? 'people:yes' : 'people:no'); } done(true); };
+    im.onerror = () => { const p = new Image(); p.referrerPolicy = 'no-referrer'; p.onload = () => { if (item.ready != null) return; item.el = p; done(true); }; p.onerror = lost; p.src = item.img; }; // no cross-site permission: show it, skip the colours
     im.src = item.img;
-    setTimeout(() => { if (item.ready == null) done(false); }, 12000);
+    setTimeout(lost, 12000);
   });
 }

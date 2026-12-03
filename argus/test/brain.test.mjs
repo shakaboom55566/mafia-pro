@@ -432,13 +432,15 @@ test('расчёт: два слоя, охват через удешевлени�
 
 test('материалы: настоящие ответы Википедии и Commons разбираются в карточки с ключами', () => {
   const t = catalog.topic('coffee'), a = parseArticles(fx('articles.json'), t);
-  assert.ok(a.length >= 5); assert.equal(a[0].title, 'Кофе'); assert.equal(a[0].text, 'Кофе — напиток из жареных и перемолотых зёрен кофейного дерева или кофейного куста.');
-  for (const x of a) { assert.ok(x.img.startsWith('https://') && x.url.startsWith('https://ru.wikipedia.org/') && x.text.length >= 60 && x.text.length <= 301 && x.full.length <= 1101 && x.full.startsWith(x.text.replace(/…$/, '').slice(0, 50))); assert.ok(!/[()[\]́]|араб\.|лат\./.test(x.text), x.text); }
+  assert.equal(a.length, 10, 'все десять найденных статей остались'); assert.equal(a[0].title, 'Кофе'); assert.equal(a[0].text, 'Кофе — напиток из жареных и перемолотых зёрен кофейного дерева или кофейного куста.');
+  for (const x of a) { assert.ok((x.img === null ? typeof x.draw === 'function' : x.img.startsWith('https://')) && x.url.startsWith('https://ru.wikipedia.org/') && x.text.length >= 60 && x.text.length <= 301 && x.full.length <= 1101 && x.full.startsWith(x.text.replace(/…$/, '').slice(0, 50))); assert.ok(!/[()[\]́]|араб\.|лат\./.test(x.text), x.text); }
+  assert.deepEqual(a.map(x => x.late), [0, 0, 0, 0, 0, 0, 0, 0, 1, 1]); assert.deepEqual(a.slice(-2).map(x => [x.title, x.img === null]), [['Кофезаменители', false], ['Напиток', true]], 'статья с маленькой картинкой и статья без картинки не выброшены: они идут последними, вторая — страницей текста');
   assert.ok(a.some(x => x.full.length > x.text.length + 100), '«Подробнее» есть что раскрыть'); assert.deepEqual(a[0].keys, ['topic:coffee', 'domain:food', 'mood:cozy', 'who:masters', 'format:article']);
   const sf = catalog.topic('surfing'), v = parseVideos(fx('videos.json'), sf); assert.ok(v.length >= 2); for (const x of v) { assert.match(x.video, /^https:\/\/upload\.wikimedia\.org\/.*\.webm/); assert.equal(x.title, sf.ru); assert.ok(x.sub && x.duration >= 4 && x.keys.includes('format:video') && x.credit.startsWith('Wikimedia Commons')); assert.ok(!/[<>]/.test(x.credit + x.sub + x.text)); }
   assert.equal(v.length, 4, 'ничего из найденного не выброшено'); assert.deepEqual(v.map(x => /^Surfing-10126/.test(x.sub)), [true, false, false, true], 'второй ролик той же серии не выброшен, а ждёт за остальными');
-  const cr = catalog.topic('craftsman'), ph = parsePhotos(fx('photos.json'), cr); assert.ok(ph.length >= 3); for (const x of ph) { assert.match(x.img, /^https:\/\/(thumb|upload)\.wikimedia\.org\//); assert.equal(x.title, cr.ru); assert.ok(!/[<>]/.test(x.credit + x.sub + x.text)); }
-  assert.equal(parseArticles({ query: { pages: [{ pageid: 1, title: 'x', extract: 'y'.repeat(90), thumbnail: { source: 'http://evil.example/a.jpg', width: 900 } }, { pageid: 2, title: 'z', extract: 'q'.repeat(90), thumbnail: { source: 'https://evil.example/upload.wikimedia.org/a.jpg', width: 900 } }] } }, t).length, 0);
+  const cr = catalog.topic('craftsman'), ph = parsePhotos(fx('photos.json'), cr); assert.equal(ph.length, 5, 'все пять найденных фотографий остались'); assert.deepEqual(ph.map(x => x.late), [0, 0, 0, 0, 1]); assert.match(ph[4].sub, /unmask'd .* 1\)$/, 'второй снимок той же серии — последним'); for (const x of ph) { assert.match(x.img, /^https:\/\/(thumb|upload)\.wikimedia\.org\//); assert.equal(x.title, cr.ru); assert.ok(!/[<>]/.test(x.credit + x.sub + x.text)); }
+  const evil = parseArticles({ query: { pages: [{ pageid: 1, title: 'x', extract: 'y'.repeat(90), thumbnail: { source: 'http://evil.example/a.jpg', width: 900 } }, { pageid: 2, title: 'z', extract: 'q'.repeat(90), thumbnail: { source: 'https://evil.example/upload.wikimedia.org/a.jpg', width: 900 } }] } }, t);
+  assert.equal(evil.length, 2); assert.ok(evil.every(x => x.img === null && x.late === 1 && typeof x.draw === 'function' && !/evil/.test(JSON.stringify(x))), 'картинка с чужого адреса или по http не загружается никогда: статья показывается страницей текста');
   assert.equal(plain('<a href="x">Имя</a> &amp; <b>Ко</b>'), 'Имя & Ко'); assert.deepEqual(parseArticles(null, t), []);
   assert.equal(tidy('Лесно́й кот (лат. Felis silvestris), или ди́кий кот [fɛlis] — хищное млекопитающее.'), 'Лесной кот, или дикий кот — хищное млекопитающее.'); assert.equal(tidy('Ко́фе (от араб. قهوة‎ [qahwa], через нид. koffie, англ.'), 'Кофе');
   for (const f of ['article', 'photo', 'video', 'tall']) { const u = new URL(urls[f](t, 10)); assert.ok(['ru.wikipedia.org', 'commons.wikimedia.org'].includes(u.hostname)); assert.equal(u.searchParams.get('origin'), '*'); assert.equal(u.searchParams.get('gsroffset'), '10'); assert.ok(![...u.searchParams.values()].some(x => /viewer|profile|interest/i.test(x))); }
@@ -472,9 +474,9 @@ test('ролики Commons: запрос вертикальных; из наст
   assert.ok(tall.some(x => /av01/.test(x.sources[0].type)), 'ролик в AV1 оставлен: решает браузер');
   /* a topic with one long clip and no portrait ones */
   const cf = catalog.topic('coffee'); assert.deepEqual(parseVideos(clips['coffee:tall'], cf), []); const long = parseVideos(clips['coffee:video'], cf); assert.equal(long.length, 1); assert.ok(long[0].duration > 600 && !long[0].tall, 'длинный ролик не выброшен');
-  /* what is dropped — only what cannot be played and clips under 4 seconds (made from a real record) */
+  /* what is dropped — only what cannot be played (made from a real record); a clip of under 4 seconds is kept and waits behind the rest */
   const rec = clips['surfing:tall'].query.pages[0], vi = rec.videoinfo[0], one = o => parseVideos({ query: { pages: [{ ...rec, videoinfo: [{ ...vi, ...o }] }] } }, sf);
-  assert.equal(one({}).length, 1); assert.equal(one({ duration: 3.9 }).length, 0); assert.equal(one({ duration: 4 }).length, 1); assert.equal(one({ duration: 5400 }).length, 1);
+  assert.equal(one({})[0].late, 0); assert.equal(one({ duration: 3.9 })[0].late, 2); assert.equal(one({ duration: undefined })[0].late, 2, 'длина неизвестна — тоже в конец'); assert.equal(one({ duration: 4 })[0].late, 0); assert.equal(one({ duration: 5400 })[0].late, 0);
   assert.equal(one({ derivatives: [], mime: 'application/ogg' }).length, 0, 'Theora без перекодированной копии браузеры не играют');
   assert.equal(one({ derivatives: [{ src: vi.url, type: 'application/dash+xml', width: 1080, height: 1920 }], mime: 'video/mpeg' }).length, 0);
   assert.deepEqual(one({ derivatives: [] })[0].sources, [{ src: vi.url, type: 'video/webm' }], 'копий ещё нет — играет сам файл');
@@ -482,65 +484,146 @@ test('ролики Commons: запрос вертикальных; из наст
   assert.deepEqual(sourcesOf({ derivatives: [{ src: vi.url, type: 'video/webm; codecs="vp9"><script>', width: 608, height: 1080 }] }), [{ src: vi.url, type: 'video/webm' }], 'тип с посторонними знаками обрезан до вида файла');
 });
 
-test('ролики Commons: порядок выдачи — отмеченные как лучшие → вертикальные → короткие → порядок поиска', () => {
+import { clipOrder, textPage } from '../content.js';
+import { exportData } from '../views.js';
+test('ролики Commons: разбор одного ответа — отмеченные как лучшие → вертикальные → короткие → порядок поиска', () => {
   const g = catalog.topic('guitar'), wide = parseVideos(clips['guitar:video'], g), order = ids(clips['guitar:video']);
   assert.equal(wide.length, 10); assert.ok(wide.every(x => !x.tall));
-  assert.equal(wide[0].best, 2); assert.equal(order.indexOf(wide[0].id), 8, 'избранный ролик Commons стоял в поиске девятым — в ленте он первый'); assert.ok(wide[0].duration > 300, 'и он первый, хотя длинный');
+  assert.equal(wide[0].best, 2); assert.equal(order.indexOf(wide[0].id), 8, 'избранный ролик Commons стоял в поиске девятым — в разобранном ответе он первый'); assert.ok(wide[0].duration > 300, 'и он первый, хотя длинный');
   const short = wide.slice(1).filter(x => x.duration <= 60); assert.deepEqual(wide.slice(1, 1 + short.length), short, 'за ним — короткие'); assert.equal(short.length, 2);
   for (const part of [short, wide.slice(1 + short.length)]) assert.deepEqual(part.map(x => order.indexOf(x.id)), part.map(x => order.indexOf(x.id)).sort((a, b) => a - b), 'внутри группы — порядок поиска');
   /* the two real answers for one topic in one list: the portrait clip goes between the featured one and the short ones */
   const both = { query: { pages: [...clips['guitar:video'].query.pages, ...clips['guitar:tall'].query.pages.map(p => ({ ...p, index: 99 }))] } }, mix = parseVideos(both, g);
   assert.equal(mix.length, 11); assert.deepEqual(mix.slice(0, 4).map(x => [x.best, x.tall, x.duration <= 60]), [[2, false, false], [0, true, true], [0, false, true], [0, false, true]]);
   const cats = parseVideos(clips['cats:video'], catalog.topic('cats')); assert.equal(cats[0].best, 1, '«quality» — тоже отметка, но ниже избранного'); assert.equal(cats.length, 4);
+  /* the rule itself: a mark outweighs the shape, the shape — the length, the length — a further shot of a series; a clip of under four seconds is behind everything */
+  const c = o => ({ best: 0, tall: false, duration: 30, late: 0, ...o }), before = (x, y) => assert.ok(clipOrder(c(x), c(y)) < 0 && clipOrder(c(y), c(x)) > 0, JSON.stringify([x, y]));
+  before({ best: 1, duration: 900 }, { tall: true }); before({ best: 2 }, { best: 1, tall: true }); before({ tall: true, duration: 900 }, { duration: 10 }); before({ duration: 10 }, { duration: 61 }); before({}, { late: 1 }); before({ duration: 900, late: 1 }, { best: 2, tall: true, duration: 3, late: 2 });
+  assert.equal(clipOrder(c({}), c({})), 0, 'равные остаются в порядке поиска');
+});
+
+test('материалы: выбрасывается только то, что нельзя показать; слабое идёт последним в своей теме', () => {
+  const t = catalog.topic('coffee'), long = 'Кофе — напиток из жареных зёрен. '.repeat(4), pic = (w, src = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/A.jpg/960px-A.jpg') => ({ source: src, width: w });
+  const a = parseArticles({ query: { pages: [
+    { index: 1, pageid: 1, title: 'Кофе (значения)', extract: 'Кофе может означать: напиток; род растений; цвет.', thumbnail: pic(960) },
+    { index: 2, pageid: 2, title: 'Без картинки', extract: long },
+    { index: 3, pageid: 3, title: 'С маленькой картинкой', extract: long, thumbnail: pic(120) },
+    { index: 4, pageid: 4, title: 'Одна строка', extract: 'Сорт кофе.', thumbnail: pic(960) },
+    { index: 5, pageid: 5, title: 'Обычная', extract: long, thumbnail: pic(960) },
+    { index: 6, pageid: 6, title: 'Пустая' }] } }, t);
+  assert.deepEqual(a.map(x => x.title), ['Обычная', 'Без картинки', 'С маленькой картинкой', 'Одна строка', 'Пустая'], 'выброшена только страница значений: это список ссылок, а не материал');
+  assert.deepEqual(a.map(x => [x.late, x.img === null, typeof x.draw]), [[0, false, 'undefined'], [1, true, 'function'], [1, false, 'undefined'], [1, false, 'undefined'], [1, true, 'function']]);
+  /* photos: made from a real record */
+  const rec = fx('photos.json').query.pages[2], ii = rec.imageinfo[0], cr = catalog.topic('craftsman'), one = (o, title = rec.title) => parsePhotos({ query: { pages: [{ ...rec, title, imageinfo: [{ ...ii, ...o }] }] } }, cr);
+  const tiffThumb = ii.thumburl.replace(/\/[^/?]+(\?|$)/, '/lossy-page1-960px-Scan.tif.jpg$1'), rawThumb = ii.thumburl.replace(/\/[^/?]+(\?|$)/, '/960px-Scan.tif$1');
+  assert.equal(one({})[0].late, 0); assert.equal(one({ mime: 'image/tiff', thumburl: tiffThumb })[0].img, tiffThumb, 'TIFF не выброшен: Commons отдаёт его копию в JPEG');
+  assert.equal(one({ mime: 'image/tiff', thumburl: rawThumb }).length, 0, 'TIFF без копии для показа браузер не нарисует'); assert.equal(one({ mime: 'image/x-xcf', thumburl: undefined }).length, 0);
+  assert.equal(one({ mime: 'image/png', thumburl: undefined })[0].img, ii.url, 'копии нет, но сам файл браузер рисует — показывается он');
+  assert.equal(one({ thumburl: 'https://evil.example/a.jpg', url: 'http://upload.wikimedia.org/a.jpg' }).length, 0, 'чужой адрес и http — не картинка');
+  for (const o of [{ width: 400, height: 300 }, { width: 6000, height: 900 }, { width: 800, height: 3000 }]) { const p = one(o); assert.equal(p.length, 1, 'узкая, панорама, высокая полоса — не выброшены'); assert.equal(p[0].late, 1); }
+  assert.equal(parsePhotos({ query: { pages: [{ ...rec, imageinfo: [] }] } }, cr).length, 0);
+  const series = parsePhotos({ query: { pages: [1, 2, 3].map(n => ({ ...rec, index: n, pageid: n, title: n === 3 ? 'File:Other shot.jpg' : `File:Workshop series 0${n}.jpg` })) } }, cr); assert.deepEqual(series.map(x => x.id), ['p1', 'p3', 'p2'], 'ещё один кадр той же серии ждёт за остальными');
+  /* clips: one of under four seconds is kept and comes after everything else of its topic */
+  const sf = catalog.topic('surfing'), pages = clips['surfing:tall'].query.pages, quick = { query: { pages: pages.map((p, i) => (i === 0 ? { ...p, videoinfo: [{ ...p.videoinfo[0], duration: 2.4 }] } : p)) } }, v = parseVideos(quick, sf);
+  assert.equal(v.length, 9); assert.equal(v[8].id, 'v' + pages.slice().sort((x, y) => x.index - y.index)[0].pageid); assert.equal(v[8].late, 2); assert.ok(v.slice(0, 8).every(x => x.late < 2));
+});
+
+test('статья без картинки: страница текста — заголовок и начало статьи в верхней половине ролика, строки не шире листа', () => {
+  const it = textPage({ id: 'a77', format: 'article', title: 'Очень длинное название статьи про кофейные традиции разных стран и народов мира, которое не помещается', text: 'Кофе — напиток из жареных и перемолотых зёрен кофейного дерева. '.repeat(12), img: 'https://upload.wikimedia.org/x.jpg' });
+  assert.equal(it.img, null); const drawn = [], fills = []; let font = '';
+  const x = { set font(v) { font = v; }, get font() { return font; }, measureText: s => ({ width: s.length * parseFloat(/(\d+)px/.exec(font)[1]) * 0.55 }), fillText: (s, px, py) => drawn.push({ s, px, py, size: parseFloat(/(\d+)px/.exec(font)[1]), w: s.length * parseFloat(/(\d+)px/.exec(font)[1]) * 0.55 }), fillRect: (...r) => fills.push(r), createLinearGradient: () => ({ addColorStop() {} }) };
+  for (const [w, h] of [[360, 531], [390, 735], [414, 736]]) {
+    drawn.length = fills.length = 0; it.draw({ width: w, height: h, getContext: () => x });
+    assert.deepEqual(fills[0], [0, 0, w, h], 'лист закрашен целиком'); const head = drawn.filter(d => d.size >= 26), body = drawn.filter(d => d.size < 26);
+    assert.ok(head.length >= 2 && head.length <= 3 && /…$/.test(head[head.length - 1].s), 'заголовок — не больше трёх строк, обрезан многоточием'); assert.ok(body.length >= 2 && /…$/.test(body[body.length - 1].s), 'текст обрезан многоточием: ' + body.length);
+    for (const d of drawn) { assert.ok(d.px + d.w <= w - 20, `строка шире листа: «${d.s}»`); assert.ok(d.py >= 84 && d.py + d.size * 1.5 <= h * 0.58, 'строка вне своей части листа: ' + d.py); }
+    assert.ok(head[0].s.startsWith('Очень длинное') && body[0].s.startsWith('Кофе — напиток'));
+  }
+  const short = textPage({ id: 'a78', format: 'article', title: 'Кофе', text: '' }); drawn.length = 0; short.draw({ width: 360, height: 531, getContext: () => x }); assert.deepEqual(drawn.map(d => d.s), ['Кофе'], 'статья без текста — лист с одним заголовком');
+});
+
+test('данные: всё, что хранится о зрителе в браузере, входит в выгрузку — и то, что добавят в хранилище позже', () => {
+  const ctx = { catalog, profile: new B.Profile(), habits: new B.Habits(), scorer: new B.Scorer(), journal: [{ id: 'v1', how: 'explore', interest: 0.4, format: 'video' }], shown: ['v1', 'p2'], triggers: [{ topic: 'coffee', held: true }], best: { coffee: [{ id: 'v1', title: 'Кофе', interest: 0.4 }] }, settings: { auto: false, showCam: true, showGaze: false } };
+  ctx.profile.record(['topic:coffee', 'domain:food'], watch(10).f, 0.6);
+  /* the very shape the page writes to the browser's memory (app.js, ctx.stored), with one field nobody has thought of yet */
+  ctx.stored = () => ({ v: 1, profile: ctx.profile, habits: ctx.habits, scorer: ctx.scorer, journal: ctx.journal.slice(0, 300), shown: ctx.shown, triggers: ctx.triggers.slice(0, 100), best: ctx.best, settings: ctx.settings, savedAt: 5, somethingNew: { x: 1 } });
+  const kept = JSON.parse(JSON.stringify(ctx.stored())), out = JSON.parse(JSON.stringify(exportData(ctx)));
+  for (const k of Object.keys(kept)) assert.deepEqual(k in out.raw ? out.raw[k] : out[k], kept[k], 'в выгрузке нет того, что хранится под «' + k + '»');
+  assert.deepEqual(out.best, kept.best); assert.deepEqual(out.settings, kept.settings); assert.deepEqual(out.raw.somethingNew, { x: 1 }); assert.deepEqual(out.raw.profile, kept.profile);
+  const bare = exportData({ ...ctx, stored: undefined }); assert.deepEqual(bare.best, {}); assert.deepEqual(bare.settings, {});
 });
 
 const atest = async (name, fn) => { await fn(); n++; console.log('ok  ' + name); };
+/* a pool over the real answers of Commons; extra: answers by «topic:kind:offset» that stand in for (or add to) the real ones */
+const lines = []; let busy = 0, peak = 0;
+const netOf = (log, extra = {}) => { const starts = []; lines.push(starts); return async url => {
+  busy++; peak = Math.max(peak, busy); starts.push(Date.now()); await new Promise(r => setTimeout(r, 5)); busy--;
+  const u = new URL(url), q = u.searchParams.get('gsrsearch'), off = u.searchParams.get('gsroffset'), t = catalog.topics.find(x => q.endsWith(' ' + x.en) || q === x.q), kind = /fileh:/.test(q) ? 'tall' : /^filetype:video/.test(q) ? 'video' : /^filetype:bitmap/.test(q) ? 'photo' : 'article';
+  log.push(`${t.id}:${kind}:${off}`);
+  if (extra[`${t.id}:${kind}:${off}`]) return extra[`${t.id}:${kind}:${off}`];
+  if (off !== '0') return { batchcomplete: true };
+  return clips[`${t.id}:${kind}`] || (kind === 'photo' ? fx('photos.json') : kind === 'article' ? fx('articles.json') : { batchcomplete: true });
+}; };
 await atest('пул: ролик ищется сначала среди вертикальных, потом среди всех; strict, quick, запасной порядок, без повторов, запросы по одному', async () => {
   const rand = B.rng(1); rand.pick = a => a[0];
-  const log = [], lines = []; let busy = 0, peak = 0;
-  const net = extra => { const starts = []; lines.push(starts); return async url => {
-    busy++; peak = Math.max(peak, busy); starts.push(Date.now()); await new Promise(r => setTimeout(r, 5)); busy--;
-    const u = new URL(url), q = u.searchParams.get('gsrsearch'), off = u.searchParams.get('gsroffset'), t = catalog.topics.find(x => q.endsWith(' ' + x.en) || q === x.q), kind = /fileh:/.test(q) ? 'tall' : /^filetype:video/.test(q) ? 'video' : /^filetype:bitmap/.test(q) ? 'photo' : 'article';
-    log.push(`${t.id}:${kind}:${off}`);
-    if (off !== '0') return { batchcomplete: true };
-    return (extra && extra[`${t.id}:${kind}`]) || clips[`${t.id}:${kind}`] || (kind === 'photo' ? fx('photos.json') : kind === 'article' ? fx('articles.json') : { batchcomplete: true });
-  }; };
-  const g = catalog.topic('guitar'), pool = new Pool({ rand, fetchJson: net() }), got = [];
+  const log = [], g = catalog.topic('guitar'), pool = new Pool({ rand, fetchJson: netOf(log) }), got = [];
+  assert.equal(pool.dry(g), false, 'о теме ещё ничего не известно — она не считается пустой');
   got.push(await pool.take(g, 'video')); assert.deepEqual(log, ['guitar:tall:0'], 'первый запрос — вертикальные'); assert.ok(got[0].tall && /Barockgitarre/.test(got[0].sub));
   got.push(await pool.take(g, 'video')); assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0'], 'вертикальные кончились — обычный поиск'); assert.equal(got[1].best, 2, 'из обычных первым идёт избранный');
   for (let i = 0; i < 9; i++) got.push(await pool.take(g, 'video', { strict: true }));
-  assert.equal(new Set(got.map(x => x.id)).size, 11, 'одиннадцать разных роликов, ни одного повтора'); assert.ok(got.every(x => x.format === 'video')); assert.equal(log.length, 2, 'пока страница не кончилась, новых запросов нет');
-  assert.equal(await pool.take(g, 'video', { strict: true }), null, 'ролики темы кончились: strict не подменяет формат'); assert.deepEqual(log.slice(2), ['guitar:video:10']);
+  assert.equal(new Set(got.map(x => x.id)).size, 11, 'одиннадцать разных роликов, ни одного повтора'); assert.ok(got.every(x => x.format === 'video')); assert.equal(log.length, 2, 'пока есть из чего выбирать, новых запросов нет'); assert.equal(pool.dry(g), false, 'у обычного поиска есть следующая страница');
+  assert.equal(await pool.take(g, 'video', { strict: true }), null, 'ролики темы кончились: strict не подменяет формат'); assert.deepEqual(log.slice(2), ['guitar:video:10']); assert.equal(pool.dry(g), true, 'роликов у темы больше нет, и искать их негде');
   const other = await pool.take(g, 'video'); assert.equal(other.format, 'photo', 'запасной порядок: ролик → фото → статья'); assert.equal((await pool.take(g, 'article', { strict: true })).format, 'article');
   pool.put(other); assert.equal((await pool.take(g, 'photo')).id, other.id, 'взятое, но не показанное возвращается в очередь своей темы');
   /* quick: no separate request for portrait clips */
-  const fast = new Pool({ rand, fetchJson: net() }); log.length = 0; const q = await fast.take(g, 'video', { quick: true }); assert.deepEqual(log, ['guitar:video:0']); assert.equal(q.best, 2);
+  const fast = new Pool({ rand, fetchJson: netOf(log) }); log.length = 0; const q = await fast.take(g, 'video', { quick: true }); assert.deepEqual(log, ['guitar:video:0']); assert.equal(q.best, 2);
+  /* …and the portrait search, read by the next unhurried choice, takes its place in the same order */
+  const q2 = await fast.take(g, 'video', { strict: true }); assert.deepEqual(log, ['guitar:video:0', 'guitar:tall:0']); assert.ok(q2.tall, 'вертикальный — раньше обычных роликов, полученных до него');
   /* a topic with no portrait clips and a single plain one; then nothing */
   const cf = catalog.topic('coffee'); log.length = 0; const c1 = await fast.take(cf, 'video', { strict: true }); assert.deepEqual(log, ['coffee:tall:0', 'coffee:video:0']); assert.ok(c1 && c1.duration > 600);
-  assert.equal(await fast.take(cf, 'video', { strict: true }), null); assert.equal((await fast.take(cf, 'video')).format, 'photo', 'у темы нет роликов — показывается то, что есть');
+  assert.equal(fast.dry(cf), true); assert.equal(await fast.take(cf, 'video', { strict: true }), null); assert.equal(log.length, 2, 'у пустой темы поиск не повторяется'); assert.equal((await fast.take(cf, 'video')).format, 'photo', 'у темы нет роликов — показывается то, что есть');
+  fast.put(c1); assert.equal(fast.dry(cf), false, 'взятый, но не показанный ролик вернулся — тема снова с роликом'); assert.equal((await fast.take(cf, 'video', { strict: true })).id, c1.id);
   /* a portrait clip that the plain search returns too is handed out once */
-  const twice = new Pool({ rand, fetchJson: net({ 'guitar:video': { batchcomplete: true, query: { pages: [...clips['guitar:tall'].query.pages, ...clips['guitar:video'].query.pages.slice(0, 2)] } } }) }), seen = [];
+  const twice = new Pool({ rand, fetchJson: netOf(log, { 'guitar:video:0': { batchcomplete: true, query: { pages: [...clips['guitar:tall'].query.pages, ...clips['guitar:video'].query.pages.slice(0, 2)] } } }) }), seen = [];
   for (let i = 0; i < 4; i++) { const it = await twice.take(g, 'video', { strict: true }); if (it) seen.push(it.id); } assert.equal(seen.length, 3); assert.equal(new Set(seen).size, 3);
   assert.equal(peak, 1, 'запросы идут по одному'); const gaps = lines.flatMap(st => st.slice(1).map((t, i) => t - st[i])); assert.ok(gaps.length >= 6 && Math.min(...gaps) >= 100, 'с паузой между ними: ' + Math.min(...gaps) + ' мс');
 });
 
-await atest('пул: отмеченный как лучший ролик темы выходит раньше её обычных роликов при любом начале поиска; лучший с дальней страницы обгоняет ещё не показанные обычные', async () => {
-  const g = catalog.topic('guitar'), first = clips['guitar:video'], plain = (p, n) => ({ ...p, pageid: p.pageid + n * 1e9, title: p.title.replace('File:', `File:Zz page ${n} `), videoinfo: [{ ...p.videoinfo[0], extmetadata: { ...p.videoinfo[0].extmetadata, Assessments: { value: '' } } }] });
-  /* the second page: the same real records without their marks, and one of them marked as featured */
-  const second = { batchcomplete: true, query: { pages: first.query.pages.map((p, i) => { const q = plain(p, 1); if (i === 4) q.videoinfo[0].extmetadata.Assessments = { value: 'featured' }; return q; }) } };
-  for (const pick of [0, 1, 2, 3]) { // whatever the pool's dice say, the search for clips starts at its first page
-    const rand = B.rng(pick + 1); rand.pick = a => a[Math.min(pick, a.length - 1)]; const log = [];
-    const pool = new Pool({ rand, fetchJson: async url => { const u = new URL(url), q = u.searchParams.get('gsrsearch'), off = Number(u.searchParams.get('gsroffset')); log.push((/fileh:/.test(q) ? 'tall' : 'video') + ':' + off); if (/fileh:/.test(q)) return { batchcomplete: true }; return off === 0 ? first : off === 10 ? second : { batchcomplete: true }; } });
-    const out = []; for (let i = 0; i < 30; i++) { const it = await pool.take(g, 'video', { strict: true }); if (!it) break; out.push(it); }
-    assert.deepEqual(log.slice(0, 2), ['tall:0', 'video:0'], 'поиск роликов начинается с первой страницы'); assert.equal(pool.cache.get('guitar:video').from, 0);
-    assert.equal(out.length, 20); assert.equal(out[0].best, 2, 'избранный ролик темы — первый'); assert.ok(/Little tombstone/.test(out[0].sub));
-    assert.equal(out.findIndex((x, i) => i > 0 && x.best === 2), 10, 'избранный со второй страницы идёт первым из неё');
+await atest('пул: порядок выдачи среди всего, что уже получено по теме, — отмеченные как лучшие → вертикальные → короткие → порядок поиска, из какого бы поиска и с какой бы страницы ролик ни пришёл; лишних запросов нет', async () => {
+  const g = catalog.topic('guitar'), first = clips['guitar:video'], tallFirst = clips['guitar:tall'], take = pool => pool.take(g, 'video', { strict: true }), all = async pool => { const out = []; for (let i = 0; i < 60; i++) { const it = await take(pool); if (!it) break; out.push(it); } return out; };
+  const copy = (p, n, o = {}) => ({ ...p, pageid: p.pageid + n * 1e9, title: p.title.replace('File:', `File:Zz page ${n} `), videoinfo: [{ ...p.videoinfo[0], extmetadata: { ...p.videoinfo[0].extmetadata, Assessments: { value: o.mark || '' } } }] });
+  const searchOrder = ids(first), pos = x => searchOrder.indexOf(x.id), kind = x => [x.best, x.tall, x.duration <= 60];
+  /* 1. the real answers: one unmarked portrait clip in the portrait search, a featured landscape one — ninth in the plain search.
+        The plain search is not asked while a portrait clip waits, so the portrait one is first; of the plain search the featured is first. */
+  for (const pick of [0, 1, 2, 3]) { // whatever the pool's dice say, both searches for clips start at their first page
+    const rand = B.rng(pick + 1); rand.pick = a => a[Math.min(pick, a.length - 1)]; const log = [], pool = new Pool({ rand, fetchJson: netOf(log) }), out = await all(pool);
+    assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0', 'guitar:video:10'], 'три запроса на одиннадцать роликов: следующая страница — только когда выбирать стало не из чего'); assert.equal(pool.cache.get('guitar:video').from, 0); assert.equal(pool.cache.get('guitar:tall').from, 0);
+    assert.equal(out.length, 11, 'выдано всё найденное'); assert.deepEqual(out.slice(0, 4).map(kind), [[0, true, true], [2, false, false], [0, false, true], [0, false, true]], 'вертикальный (обычный поиск ещё не спрошен) → избранный → короткие');
+    const rest = out.slice(4); assert.ok(rest.every(x => !x.best && !x.tall && x.duration > 60)); assert.deepEqual(rest.map(pos), rest.map(pos).sort((a, b) => a - b), 'остальные — в порядке поиска'); assert.deepEqual(out.slice(2, 4).map(pos), out.slice(2, 4).map(pos).sort((a, b) => a - b));
   }
-  /* a featured clip of a later page that arrives while plain ones of the first page are still waiting goes ahead of them */
-  const rand = B.rng(9); rand.pick = a => a[0]; const pool = new Pool({ rand, fetchJson: async url => { const u = new URL(url), q = u.searchParams.get('gsrsearch'), off = Number(u.searchParams.get('gsroffset')); if (/fileh:/.test(q)) return { batchcomplete: true }; return off === 0 ? first : off === 10 ? second : { batchcomplete: true }; } });
-  const head = []; for (let i = 0; i < 3; i++) head.push(await pool.take(g, 'video', { strict: true })); const c = pool.cache.get('guitar:video'); assert.equal(c.items.length, 7);
-  c.items.push(...parseVideos(second, g)); c.items.sort((x, y) => (y.best || 0) - (x.best || 0)); // what the pool does when the next page arrives
-  assert.equal((await pool.take(g, 'video', { strict: true })).best, 2); assert.equal((await pool.take(g, 'video', { strict: true })).best, 0);
+  /* 2. the plain search is already read (the first 5 seconds ask it in a hurry) and a marked clip waits in it: the portrait clips that
+        the portrait search brings afterwards do not get ahead of it */
+  { const rand = B.rng(5); rand.pick = a => a[0]; const log = [], many = { batchcomplete: true, query: { pages: [0, 1, 2, 3, 4, 5].map(n => ({ ...copy(tallFirst.query.pages[0], n + 1), index: n + 1 })) } };
+    const marked = { ...first, query: { pages: first.query.pages.map((p, i) => (i === 0 ? copy(p, 9, { mark: 'quality' }) : p)) } }, pool = new Pool({ rand, fetchJson: netOf(log, { 'guitar:tall:0': many, 'guitar:video:0': marked }) });
+    const head = await pool.take(g, 'video', { quick: true }); assert.deepEqual(log, ['guitar:video:0']); assert.equal(head.best, 2);
+    const out = await all(pool); assert.deepEqual(log.slice(1, 2), ['guitar:tall:0']); assert.equal(out.length, 15); assert.deepEqual(kind(out[0]).slice(0, 2), [1, false], 'отмеченный «quality» горизонтальный, полученный раньше, — впереди шести вертикальных без отметок');
+    assert.ok(out.slice(1, 7).every(x => x.tall && !x.best)); assert.ok(out.slice(7).every(x => !x.tall && !x.best)); }
+  /* 3. a marked clip on a further page of the plain search: the page is asked for only when the first one is used up, and the marked
+        clip is the first of everything it brings */
+  { const rand = B.rng(6); rand.pick = a => a[0]; const log = [], second = { batchcomplete: true, query: { pages: first.query.pages.map((p, i) => copy(p, 1, i === 4 ? { mark: 'featured' } : {})) } };
+    const pool = new Pool({ rand, fetchJson: netOf(log, { 'guitar:video:10': second }) }), out = []; for (let i = 0; i < 11; i++) out.push(await take(pool));
+    assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0'], 'одиннадцать роликов — два запроса'); out.push(...await all(pool)); assert.deepEqual(log, ['guitar:tall:0', 'guitar:video:0', 'guitar:video:10']);
+    assert.equal(out.length, 21); assert.equal(out[1].best, 2); assert.equal(out.findIndex((x, i) => i > 1 && x.best === 2), 11, 'избранный со второй страницы идёт первым из неё'); assert.ok(/Zz page 1/.test(out[11].sub)); }
+  /* 4. two searches and two pages at once: a «quality» landscape clip waits in the plain search, the portrait search brings an unmarked
+        clip with its first page and a featured one with its second */
+  { const rand = B.rng(7); rand.pick = a => a[0]; const log = [], tp = tallFirst.query.pages[0], marked = { ...first, query: { pages: first.query.pages.map((p, i) => (i === 0 ? copy(p, 9, { mark: 'quality' }) : p)) } };
+    const pool = new Pool({ rand, fetchJson: netOf(log, { 'guitar:video:0': marked, 'guitar:tall:0': { ...tallFirst, continue: { gsroffset: 10 } }, 'guitar:tall:10': { batchcomplete: true, query: { pages: [{ ...copy(tp, 2, { mark: 'featured' }), index: 1 }, { ...copy(tp, 3), index: 2 }] } } }) });
+    const out = [await pool.take(g, 'video', { quick: true })]; for (let i = 0; i < 6; i++) out.push(await take(pool));
+    assert.deepEqual(out.map(kind), [[2, false, false], [1, false, false], [0, true, true], [2, true, true], [0, true, true], [0, false, true], [0, false, true]], 'избранный → «quality» → вертикальный; со второй страницы вертикальных — избранный вертикальный, за ним обычный вертикальный; потом короткие');
+    assert.deepEqual(log, ['guitar:video:0', 'guitar:tall:0', 'guitar:tall:10'], 'следующая страница вертикальных — когда вертикальные кончились'); assert.ok(/Zz page 2/.test(out[3].sub)); assert.equal(pool.cache.get('guitar:video').items.length, 6, 'шесть обычных роликов первой страницы ждали — и пропустили вперёд пришедшие позже'); }
+  /* 5. a clip that was taken and not shown returns to its place in the order, not to the end */
+  { const rand = B.rng(8); rand.pick = a => a[0]; const pool = new Pool({ rand, fetchJson: netOf([]) }), a = await take(pool), b = await take(pool), c = await take(pool);
+    assert.deepEqual([a, b, c].map(kind), [[0, true, true], [2, false, false], [0, false, true]]); pool.put(c); pool.put(b); pool.put(a); assert.deepEqual([await take(pool), await take(pool), await take(pool)].map(x => x.id), [b.id, a.id, c.id], 'вернувшиеся встали по порядку: избранный, вертикальный, короткий'); }
 });
 
 test('цвет картинки → ключи', () => {

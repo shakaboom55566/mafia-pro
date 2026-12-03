@@ -41,7 +41,9 @@ const S = ctx.S = {
   noAtt: 0, backAtt: 0, closedFor: 0, live: 0, att: 0, lastTick: performance.now(), views: 0, trig: null, hypo: null, offerAt: -1e9, gazeLock: 0, badPicks: 0, lastAct: performance.now(), busy: false, wait: 0,
 };
 let sense = null, saveTimer = 0, erased = false;
-function save() { if (erased) return; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, profile, habits, scorer, journal: ctx.journal.slice(0, 300), shown: ctx.shown, triggers: ctx.triggers.slice(0, 100), best: ctx.best, settings: ctx.settings, savedAt: Date.now() })); } catch (e) {} }
+/* everything that is kept about the viewer, in one place: what save() writes is what the export of «Данные» hands out (views.js) */
+ctx.stored = () => ({ v: 1, profile, habits, scorer, journal: ctx.journal.slice(0, 300), shown: ctx.shown, triggers: ctx.triggers.slice(0, 100), best: ctx.best, settings: ctx.settings, savedAt: Date.now() });
+function save() { if (erased) return; try { localStorage.setItem(KEY, JSON.stringify(ctx.stored())); } catch (e) {} }
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 1200); };
 ctx.save = save;
 ctx.erase = () => { erased = true; clearTimeout(saveTimer); try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
@@ -57,37 +59,78 @@ function drawAgents() {
 const METERS = [['att', 'Внимание', ''], ['int', 'Интерес', 'gold']];
 $('meters').innerHTML = METERS.map(([k, n, c]) => `<div class="meter ${c}" data-m="${k}"><span>${n}</span><div class="track"><i></i></div><b>—</b></div>`).join('');
 function meter(k, v) { const m = $('meters').querySelector(`[data-m="${k}"]`); m.querySelector('i').style.width = (v == null ? 0 : Math.round(B.clamp(v) * 100)) + '%'; m.querySelector('b').textContent = pct(v); }
-function toast(text, ms = 4200) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); stack(); }
-/* The top of the clip holds, from the top down: the line of interest (or the hint), the opened product, a message. None may lie on
-   another: the product is put under the line when it opens, a message — under whatever is there, and it steps down when a product opens */
+function toast(text, ms = 4200) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; stack(); }, ms); stack(); }
+/* One rule for everything that lies on the clip. From the top down: the line of interest (or the hint), the opened product, a message —
+   each under the one before it. From the bottom up: the caption. Whatever is left between them is all the room there is, so the caption
+   gives way: its description shows fewer lines (opened — a shorter window that scrolls), and a message that would still reach the caption
+   is set in smaller type. On the right stand the round buttons: a message or a product that has come down to them is made narrower and
+   stands beside them. Nothing lies on anything else, however small the screen and whatever is open at once. */
 function stack() {
-  const t = $('toast'); if (t.hidden || (drag && drag.moved)) return; // (not while the clip is travelling with the finger)
-  const st = $('stage').getBoundingClientRect(), top = $('card').offsetTop, fx = $('fix'), of = $('offer'), onClip = S.mode === 'feed' && !$('card').hidden && $('over-pause').hidden;
-  const y = !onClip ? 18 : !of.hidden ? top + of.offsetTop + of.offsetHeight + 8 : !fx.hidden ? top + fx.offsetTop + fx.offsetHeight + 8 : 18; // (the places they are laid out at, not where their opening movement has got to)
-  t.style.top = Math.max(18, Math.round(y)) + 'px'; t.style.right = '';
-  /* a short screen, a product open, a clip with sound: the message has come down to the round buttons — it is made narrower and stands beside them */
-  const rl = $('rail'); if (onClip && t.offsetTop + t.offsetHeight > top + rl.offsetTop - 8) t.style.right = Math.round(st.right - rl.getBoundingClientRect().left + 8) + 'px';
+  if (drag && drag.moved) return; // (not while the clip is travelling with the finger)
+  const card = $('card'), t = $('toast'), fx = $('fix'), of = $('offer'), rl = $('rail'), tx = $('c-text'), cap = tx.closest('.cap'), top = card.offsetTop, H = card.clientHeight;
+  const onClip = S.mode === 'feed' && !card.hidden && $('over-pause').hidden && !S.wait, beside = () => Math.round(card.clientWidth - rl.offsetLeft + 8);
+  /* the product: under the line of interest or the hint, however many lines that takes (the places they are laid out at, not where their opening movement has got to) */
+  let y = fx.hidden ? 6 : fx.offsetTop + fx.offsetHeight;
+  if (!of.hidden) { of.style.right = ''; if (of.offsetTop < y + 8) of.style.top = y + 8 + 'px'; if (of.offsetTop + of.offsetHeight > rl.offsetTop - 8) of.style.right = beside() + 'px'; y = of.offsetTop + of.offsetHeight; }
+  /* the caption as it would stand with the whole of its description: two lines, or the opened window */
+  const at = tx.scrollTop; tx.hidden = false; tx.style.maxHeight = tx.style.webkitLineClamp = '';
+  const open = card.classList.contains('open'), line = parseFloat(getComputedStyle(tx).lineHeight) || 20, full = tx.offsetHeight, rest = cap.offsetHeight - parseFloat(getComputedStyle(cap).paddingTop) - full;
+  /* the message: under whatever is there; beside the round buttons when it has come down to them; in smaller type when it would reach the caption */
+  t.classList.remove('tight'); t.style.right = '';
+  if (!t.hidden) {
+    const st = $('stage').getBoundingClientRect(), place = () => { t.style.right = ''; t.style.top = Math.max(18, onClip ? top + y + 8 : 18) + 'px'; if (onClip && t.offsetTop + t.offsetHeight > top + rl.offsetTop - 8) t.style.right = Math.round(st.right - rl.getBoundingClientRect().left + 8) + 'px'; return t.offsetTop + t.offsetHeight - top; };
+    let b = place(); if (onClip && b + 8 > H - rest - Math.min(full, 2 * line)) { t.classList.add('tight'); b = place(); }
+    if (onClip) y = b;
+  }
+  if (!onClip) return;
+  /* the description takes the room that is left */
+  const room = H - y - 8 - rest;
+  if (open) { if (room < line) tx.hidden = true; else if (room < full) tx.style.maxHeight = Math.floor(room) + 'px'; tx.scrollTop = at; } // (an opened description that was scrolled stays where it was read)
+  else if (room < full - 1) { const n = Math.floor((room + 1) / line); if (n < 1) tx.hidden = true; else tx.style.webkitLineClamp = n; }
 }
 const HOW = { exploit: 'по вашему профилю', explore: 'разведка: новое для вас', probe: 'проверяю гипотезу', random: 'контрольный показ: случайная тема', gaze: 'вы посмотрели — показываю', tap: 'вы выбрали', back: 'вы вернулись к ролику', again: 'вы это уже видели' };
 const label = it => (it.sub ? `${it.title} — ${it.sub}` : it.title);
 const PHONE = matchMedia('(max-width: 900px)');
 
-/* ───────── Куратор: what comes next ───────── */
-function style() { const item = styleCard(rand, profile); prepare(item); return { item, how: 'explore' }; } // a style card with its colours already read
-async function plan(forceTopic) {
-  const queued = S.queue.map(e => e.item.topic && e.item.topic.id).filter(Boolean);
-  for (let tries = 0; tries < 4; tries++) {
-    const fmt = forceTopic ? 'video' : B.chooseFormat(profile, { rand, sinceStyle: S.sinceStyle });
-    if (!forceTopic && (fmt === 'style' || !pool.online())) { S.sinceStyle = 0; return style(); }
-    /* a clip is wanted, but a topic that has none is not passed over: it is shown with what it has — a photo, else an article */
-    const pick = forceTopic ? { topic: forceTopic, how: 'probe' } : B.chooseTopic(catalog.topics, profile, { recent: [...S.recent, ...queued], rand });
-    const item = await pool.take(pick.topic, fmt);
-    if (!item) { if (forceTopic) break; continue; }
-    if (fmt === 'video' && item.format !== 'video') S.noVideo.add(pick.topic.id); // (a note for the diagnostics: topics found to have no clips)
-    if (await prepare(item, ctx.faces)) { S.sinceStyle++; return { item, how: pick.how }; }
-    if (forceTopic) break;
+/* ───────── Куратор: what comes next ─────────
+   The feed is a feed of clips. Whatever is not a clip — a style card, a photo, an article — comes at most once in six showings; every
+   other place is a clip's. A topic that turns out to have no clip (it never had one, or they have all been shown) is not passed over:
+   it is owed a turn among those «other» showings and comes there with what it has — a photo or an article — while the clip is taken
+   from another topic that suits the viewer and still has clips. */
+const GAP = 5; // clips between two materials that are not clips
+Object.assign(S, { owed: [], dryRun: 0 });
+function style() { const item = styleCard(rand, profile); prepare(item); S.sinceStyle = 0; return { item, how: 'explore' }; } // a style card with its colours already read
+const mayOther = () => { const tail = [...S.hist, ...S.queue].slice(-GAP); return tail.length >= GAP && tail.every(e => e.item.format === 'video'); };
+/* «по вашему профилю» is said only when there is a profile: with fewer than three counted showings a choice «by the profile» is looking around */
+const howOf = pick => (pick.how === 'exploit' && profile.total < 3 ? 'explore' : pick.how);
+/* what a topic has besides clips: a photo or an article — the form the viewer has answered better so far first */
+async function other(pick) {
+  const f = B.chooseFormat(profile, { rand, available: ['article', 'photo'], mostly: null });
+  for (const k of [f, f === 'photo' ? 'article' : 'photo']) { const item = await pool.take(pick.topic, k, { strict: true }); if (item && await prepare(item, ctx.faces)) { S.sinceStyle++; return { item, how: howOf(pick) }; } if (!pool.online()) break; }
+  return null;
+}
+async function plan() {
+  if (!pool.online()) return style();
+  const recent = [...S.recent, ...S.queue.map(e => e.item.topic && e.item.topic.id).filter(Boolean)], choose = topics => B.chooseTopic(topics, profile, { recent, rand });
+  const fmt = B.chooseFormat(profile, { rand, sinceStyle: S.sinceStyle });
+  if (mayOther() && (fmt !== 'video' || S.owed.length)) {
+    if (fmt === 'style') return style();
+    /* first the topics that are owed their turn, in the order the curator wanted them; then any topic, in the form chosen */
+    while (S.owed.length && pool.online()) { const e = await other(S.owed.shift()); if (e) return e; }
+    if (fmt !== 'video' && pool.online()) { const pick = choose(catalog.topics), item = await pool.take(pick.topic, fmt); if (item && await prepare(item, ctx.faces)) { S.sinceStyle++; return { item, how: howOf(pick) }; } }
   }
-  S.sinceStyle = 0; return style(); // the sources are silent: the feed does not stop
+  /* a clip: of a topic chosen for the viewer among those that may still have one */
+  const open = catalog.topics.filter(t => !pool.dry(t));
+  for (let tries = S.dryRun >= 6 ? 1 : 4; tries > 0 && open.length && pool.online(); tries--) { // (when topic after topic has no clips, they are not asked four at a time)
+    const pick = choose(open), item = await pool.take(pick.topic, 'video', { strict: true });
+    if (item) { S.dryRun = 0; S.sinceStyle++; await prepare(item, ctx.faces); return { item, how: howOf(pick) }; }
+    open.splice(open.indexOf(pick.topic), 1);
+    if (pool.dry(pick.topic)) { S.dryRun++; S.noVideo.add(pick.topic.id); if (!S.owed.some(o => o.topic === pick.topic)) S.owed.push(pick); }
+  }
+  /* no clip this time (or none is left anywhere): the feed does not stop and does not go empty — a topic is shown with what it has */
+  while (S.owed.length && pool.online()) { const e = await other(S.owed.shift()); if (e) return e; }
+  if (pool.online()) { const e = await other(choose(catalog.topics)); if (e) return e; }
+  return style(); // the sources are silent: the feed does not stop
 }
 async function fill() {
   if (S.filling) return; S.filling = true;
@@ -122,9 +165,12 @@ async function prepareCold() {
 
 /* ───────── the clip on the stage ───────── */
 const tall = el => !!el && el.naturalHeight > el.naturalWidth * 1.15;
+/* an article without a picture is a page of text drawn to the very size of the clip, so that its type is the size it was set in */
+function sheet(item, box) { const c = document.createElement('canvas'), k = Math.min(3, devicePixelRatio || 1), w = box.clientWidth || 360, h = box.clientHeight || 640; c.width = Math.round(w * k); c.height = Math.round(h * k); item.draw(c, k); return c; }
 function drawMedia(item) {
   const m = $('media'); m.textContent = '';
   if (item.format === 'style') { const c = document.createElement('canvas'); c.width = 720; c.height = 1280; item.draw(c); m.append(c); return; }
+  if (!item.img && item.draw) { m.append(sheet(item, m)); return; }
   const pic = cls => { const i = new Image(); if (item.el && item.el.crossOrigin) i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer'; i.alt = ''; i.className = cls; i.src = item.img; return i; };
   const still = () => pic('fit' + (tall(item.el) ? ' fill' : '')); // a tall picture fills the screen; a wide one is shown whole over its own blurred copy
   if (item.img) m.append(pic('back'));
@@ -146,18 +192,20 @@ function soundButton() { const b = $('btn-sound'), v = document.querySelector('#
 /* dir: 'up' — the clip comes from below (the next one), 'down' — from above (the previous one) */
 function show(entry, how, dir = 'up') {
   const item = entry.item; how = how || entry.how;
-  const caps = S.camera ? B.CAP : B.CAP_MANUAL, cap = item.format === 'video' ? Math.min((item.duration || 20) + 0.5, caps.video) : caps[item.format];
+  const caps = S.camera ? B.CAP : B.CAP_MANUAL, cap = item.format === 'video' ? Math.min(Math.max(item.duration || 20, 4) + 0.5, caps.video) : caps[item.format]; // (a clip of a second or two goes round until four have passed)
   S.cur = { entry, item, how, exp: new B.Exposure({ camera: S.camera, cap }), started: !S.camera, offer: false, labeled: false, idle: false, cap, product: item.topic ? rand.pick(item.topic.offers) : null, gz: 0, judged: false };
-  drawMedia(item);
   S.wait = 0; card.hidden = false; card.style.transform = ''; card.classList.remove('open', 'settle', 'wait', 'from-below', 'from-above'); void card.offsetWidth; card.classList.add(dir === 'down' ? 'from-above' : 'from-below'); card.dataset.how = how; card.dataset.id = item.id;
+  drawMedia(item);
   kicker(item);
-  $('c-how').textContent = HOW[how] || ''; $('c-title').textContent = item.title; $('c-text').textContent = item.text || item.sub || '';
+  $('c-how').textContent = HOW[how] || ''; $('c-title').textContent = item.title;
+  const tx = $('c-text'); tx.hidden = false; tx.style.maxHeight = tx.style.webkitLineClamp = ''; tx.textContent = item.text || item.sub || '';
   const a = $('c-src'); a.textContent = [item.sub && item.text ? item.sub : null, item.credit].filter(Boolean).join(' · ') + (item.url ? ' ↗' : ''); if (item.url) a.href = item.url; else a.removeAttribute('href');
   $('offer').hidden = true; $('pin').hidden = true; $('pin').style.setProperty('--gz', 0); $('heat').style.width = '0%'; $('fix-score').textContent = '—';
-  card.scrollTop = 0; $('media').scrollTop = 0; peek.hidden = true; stack();
+  card.scrollTop = 0; $('media').scrollTop = 0; peek.hidden = true;
   /* the caption shows two lines; whatever does not fit can be read in full — by the button or by a tap on the text, as «ещё» in any feed of clips */
-  const tx = $('c-text'), long = (item.full || '').length > (item.text || '').length + 40 || tx.scrollHeight > tx.clientHeight + 1; card.classList.toggle('more', long);
-  $('btn-more').hidden = !long; $('btn-sound').hidden = !(item.format === 'video' && item.video); soundButton();
+  const long = (item.full || '').length > (item.text || '').length + 40 || tx.scrollHeight > tx.clientHeight + 1; card.classList.toggle('more', long);
+  $('btn-more').hidden = !long; $('btn-sound').hidden = !(item.format === 'video' && item.video); soundButton(); $('wait-more').hidden = true;
+  stack();
   $('btn-prev').disabled = S.pos <= 0;
   if (item.topic) { S.recent.push(item.topic.id); if (S.recent.length > 14) S.recent.shift(); }
   S.live = 0;
@@ -206,11 +254,13 @@ function advance() {
 }
 function next(reason) {
   if (S.mode !== 'feed') return;
-  if (S.wait) return settle();
+  /* the clip is already being fetched and will open by itself: one more press cannot bring it sooner, and it is not taken for «skip the
+     one I have not seen yet» — nothing found is used up unseen. The press is answered: the waiting clip says so */
+  if (S.wait) { $('wait-more').hidden = false; return settle(); }
   finish(reason);
   if (reason === 'skip' && S.pos < S.hist.length - 1) { S.pos++; show(S.hist[S.pos], 'again', 'up'); return; }
   /* the viewer turns the pages faster than the sources answer: the feed waits a moment for the clip rather than fill the gap with a style card */
-  if (!S.queue.length && pool.online()) { S.wait = performance.now(); S.pos = S.hist.length; $('media').textContent = ''; card.classList.add('wait'); card.style.transform = ''; $('offer').hidden = true; $('btn-prev').disabled = S.pos <= 0; fill(); return; }
+  if (!S.queue.length && pool.online()) { S.wait = performance.now(); S.pos = S.hist.length; $('media').textContent = ''; card.classList.add('wait'); card.style.transform = ''; $('offer').hidden = true; $('wait-more').hidden = true; $('btn-prev').disabled = S.pos <= 0; stack(); fill(); return; }
   advance();
 }
 function prev() {
@@ -220,6 +270,13 @@ function prev() {
   /* coming back to a clip is the viewer's own choice — without a camera it is one of the few signs there are; with one the face speaks for itself */
   if (!S.camera) profile.hint(e.item.keys.filter(k => /^(topic|domain|mood|who):/.test(k)), 0.8, 0.5);
   show(e, 'back', 'down');
+}
+/* the viewer's own hand — a swipe, the wheel, a key: the next clip or the previous one. On a pause the page is turned all the same and
+   the feed goes on, as in any feed of clips (only «there is nothing before the first clip» leaves the pause as it is) */
+function turn(back) {
+  if (S.mode !== 'feed') return;
+  if (S.paused && !(back && S.pos <= 0)) { const awaited = S.wait; resume(); if (awaited && !S.wait) return; } // (the clip that was being waited for came with the resume: that is the page turned)
+  if (back) prev(); else next('skip');
 }
 function think() {
   const el = $('think'), sg = B.signal(profile);
@@ -468,9 +525,9 @@ async function toggleCamera() {
 /* ───────── controls ───────── */
 $('btn-cam').addEventListener('click', () => begin(true));
 $('btn-nocam').addEventListener('click', () => begin(false));
-$('btn-next').addEventListener('click', () => next('skip'));
-$('btn-prev').addEventListener('click', prev);
-const more = on => { const c = S.cur; if (!c) return; if (on) c.exp.expanded = true; $('c-text').textContent = (on && c.item.full) || c.item.text || c.item.sub || ''; card.classList.toggle('open', on); $('c-text').scrollTop = 0; $('btn-more').hidden = on; };
+$('btn-next').addEventListener('click', () => turn(false));
+$('btn-prev').addEventListener('click', () => turn(true));
+const more = on => { const c = S.cur; if (!c) return; if (on) c.exp.expanded = true; $('c-text').textContent = (on && c.item.full) || c.item.text || c.item.sub || ''; card.classList.toggle('open', on); $('c-text').scrollTop = 0; $('btn-more').hidden = on; stack(); };
 $('btn-more').addEventListener('click', () => more(true));
 /* sound is the viewer's choice and stays for the following clips, as in any feed of clips */
 $('btn-sound').addEventListener('click', () => { const v = document.querySelector('#media video'); S.sound = !(S.sound && !(v && v.muted)); if (v) { v.muted = !S.sound; if (S.sound) v.play().catch(() => {}); } soundButton(); });
@@ -483,6 +540,8 @@ $('over-pause').addEventListener('click', e => { if (e.target.closest('button'))
 $('btn-cam-toggle').addEventListener('click', toggleCamera);
 $('offer-x').addEventListener('click', () => { const c = S.cur; if (c) judge(c, performance.now() - S.offerAt < 1500); $('offer').hidden = true; stack(); });
 $('offer-yes').addEventListener('click', () => { const c = S.cur; if (c && c.tr) { c.tr.tapped = true; saveSoon(); } $('offer-yes').hidden = true; toast('Записал: это вам интересно как покупка.', 2600); });
+/* whatever changes its size on the clip — the hint that goes, the product pin that comes, a caption that wraps, a turned screen — the rule of the layout is run again */
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => stack()); for (const el of [$('card'), $('fix'), $('rail'), $('pin'), $('c-title'), $('c-src'), document.querySelector('.kicker')]) ro.observe(el); }
 /* «верно» / «мимо»: the viewer corrects Argus, Argus adjusts how much each sign weighs — for this person */
 const fix = right => { const c = S.cur; if (!c || c.labeled || c.exp.dur < 1 || !S.camera) return toast(S.camera ? 'Чуть позже: по этому ролику ещё мало данных.' : 'Поправки учат чтение лица — включите камеру.', 2600); c.labeled = true; const f = c.exp.features(baseline), p = scorer.live(f) >= 0.5; scorer.learn(f, right ? p : !p); toast(right ? 'Учёл: чтение было верным.' : 'Учёл: подстраиваю веса под вас.', 2200); saveSoon(); };
 $('fix-yes').addEventListener('click', () => fix(true)); $('fix-no').addEventListener('click', () => fix(false));
@@ -490,8 +549,7 @@ const feedOn = () => S.mode === 'feed' && S.tab === 'feed' && !S.busy;
 document.addEventListener('keydown', e => {
   S.lastAct = performance.now(); if (!feedOn() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === ' ') { if (e.target.closest('button, a')) return; e.preventDefault(); S.paused ? resume() : pause('user'); return; } // (on a focused button the space bar presses that button)
-  if (S.paused) return;
-  if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); next('skip'); } else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+  if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); turn(false); } else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); turn(true); } // (on a pause too)
 });
 /* the viewer came back to a clip that was left open: its clock starts again */
 const active = () => { const c = S.cur; if (c && c.idle) { c.idle = false; c.exp = new B.Exposure({ camera: S.camera, cap: c.cap }); } S.lastAct = performance.now(); };
@@ -499,12 +557,17 @@ const stage = $('stage'), card = $('card'), peek = $('peek');
 stage.addEventListener('pointermove', e => { S.pointer = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }; S.hover = !!e.target.closest('#card'); if (S.coldRun) S.coldRun.moves++; active(); });
 stage.addEventListener('pointerleave', () => { S.hover = false; S.pointer = null; });
 stage.addEventListener('pointerdown', active);
-/* The swipe. The clip follows the finger; let go past a fifth of a hand's travel (or with a quick flick) — and it is the next clip
-   (upwards) or the previous one (downwards). A touch that did not travel is a tap: it pauses, as in any feed of clips. */
+/* The swipe. It starts anywhere on the clip — the picture, the caption, the line of the source, a round button, the product — and on the
+   pause screen too. The clip follows the finger; let go past a fifth of a hand's travel (or with a quick flick) — and it is the next
+   clip (upwards) or the previous one (downwards). A touch that did not travel is a tap: on a button or a link it presses it, on the
+   picture it pauses, as in any feed of clips. */
 let drag = null, swipedAt = -1e9;
-const free = t => !t.closest('button, a, .offer, .fix') && !(card.classList.contains('open') && t.closest('.cap'));
-function settle() { card.classList.add('settle'); card.style.transform = ''; if (!peek.hidden) { peek.classList.add('settle'); peek.style.transform = `translateY(${peek.dataset.dir === 'next' ? '100%' : '-100%'})`; } }
-card.addEventListener('pointerdown', e => { swipedAt = -1e9; if (!feedOn() || S.paused || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !free(e.target)) return; drag = { id: e.pointerId, y: e.clientY, t: performance.now(), dy: 0, moved: false }; card.classList.remove('settle', 'from-below', 'from-above'); });
+const free = t => !t.closest('button, a, .offer, .fix') && !(card.classList.contains('open') && t.closest('.cap')); // where a tap means «pause»
+const pauseScreen = $('over-pause');
+/* the opened description is read by moving it: while there is more of it that way, the finger (or the wheel) moves the text, not the clip */
+const reads = (t, down) => { const p = card.classList.contains('open') && t.closest && t.closest('#c-text'); return p && (down ? p.scrollTop + p.clientHeight < p.scrollHeight - 1 : p.scrollTop > 0) ? p : null; };
+function settle() { card.classList.add('settle'); card.style.transform = ''; pauseScreen.hidden = !S.paused; if (!peek.hidden) { peek.classList.add('settle'); peek.style.transform = `translateY(${peek.dataset.dir === 'next' ? '100%' : '-100%'})`; } }
+stage.addEventListener('pointerdown', e => { swipedAt = -1e9; if (!feedOn() || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !e.target.closest('#card, #over-pause')) return; drag = { id: e.pointerId, y: e.clientY, t: performance.now(), dy: 0, moved: false, from: e.target, text: null, at: 0 }; card.classList.remove('settle', 'from-below', 'from-above'); });
 /* Under the finger, beyond the edge of the clip, the one the swipe would bring is seen coming: its opening frame and its name — a picture
    that is already loaded, no clip is fetched for it, and looking at it is not a showing. */
 function peekAt(dy) {
@@ -513,26 +576,39 @@ function peekAt(dy) {
     const e = dir === 'next' ? upNext() : S.pos > 0 ? S.hist[S.pos - 1] : null; peek.dataset.dir = dir; peek.textContent = ''; peek.classList.remove('settle'); peek.hidden = !e; if (!e) return;
     const it = e.item, m = document.createElement('div'), cap = document.createElement('div'), k = document.createElement('span'), h = document.createElement('b'); m.className = 'media'; cap.className = 'peek-cap';
     if (it.format === 'style') { const c = document.createElement('canvas'); c.width = 360; c.height = 640; it.draw(c); m.append(c); }
+    else if (!it.img && it.draw) m.append(sheet(it, card));
     else if (it.img) for (const cls of ['back', 'fit' + (it.tall || tall(it.el) ? ' fill' : '')]) { const i = new Image(); if (it.el && it.el.crossOrigin) i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer'; i.alt = ''; i.className = cls; i.src = it.img; m.append(i); }
     k.textContent = [it.topic ? catalog.domain(it.topic.domain).ru : 'Цвет и стиль', FORMAT[it.format]].join(' · '); h.textContent = it.title; cap.append(k, h); peek.append(m, cap);
   }
   peek.style.transform = `translateY(calc(${dir === 'next' ? '100% + 8px' : '-100% - 8px'} + ${off}px))`;
 }
-card.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; drag.dy = e.clientY - drag.y; if (!drag.moved && Math.abs(drag.dy) > 8) { drag.moved = true; try { card.setPointerCapture(e.pointerId); } catch (x) {} } if (drag.moved) { card.style.transform = `translateY(${Math.round(drag.dy * 0.85)}px)`; peekAt(drag.dy); } });
+stage.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return; drag.dy = e.clientY - drag.y;
+  if (!drag.moved && Math.abs(drag.dy) > 8) {
+    drag.moved = true; try { card.setPointerCapture(e.pointerId); } catch (x) {}
+    drag.text = reads(drag.from, drag.dy < 0); if (drag.text) drag.at = drag.text.scrollTop; else if (S.paused) pauseScreen.hidden = true; // (on a pause the clip is seen moving from under its screen)
+  }
+  if (drag.text) drag.text.scrollTop = drag.at - drag.dy;
+  else if (drag.moved) { card.style.transform = `translateY(${Math.round(drag.dy * 0.85)}px)`; peekAt(drag.dy); }
+});
 const drop = e => {
   if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null;
   if (e.type === 'pointerup') d.dy = e.clientY - d.y;
   if (d.moved || Math.abs(d.dy) > 8) swipedAt = performance.now();
+  if (d.text) return; // the description was moved: neither a swipe nor a tap
   const quick = performance.now() - d.t < 350, far = Math.abs(d.dy) >= (quick ? 28 : 70);
   if (e.type !== 'pointerup' || !far || !feedOn()) return settle();
-  if (d.dy < 0) next('skip'); else prev();
+  turn(d.dy > 0); pauseScreen.hidden = !S.paused;
 };
-card.addEventListener('pointerup', drop); card.addEventListener('pointercancel', drop);
-card.addEventListener('dragstart', e => e.preventDefault()); // a picture is not to be dragged out of the clip with the mouse
+stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
+card.addEventListener('dragstart', e => e.preventDefault()); // neither a picture nor a link is to be dragged out of the clip with the mouse
+/* The click that the browser sends when a swipe ends is not a tap: it presses nothing — not a button, not a link, not the pause.
+   A new touch is a new gesture, and its click is never taken for the end of the swipe before it. */
+stage.addEventListener('click', e => { if (performance.now() - swipedAt < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
 /* the tap is taken from the click, which the browser sends after the finger is lifted: the pause screen that it opens is then not hit
-   by that same click. The click that ends a swipe is not a tap; a new touch is a new gesture, and its click is never taken for the end of the swipe before it. */
+   by that same click */
 card.addEventListener('click', e => {
-  if (performance.now() - swipedAt < 400 || !feedOn() || S.paused || S.wait) return;
+  if (!feedOn() || S.paused || S.wait) return;
   if (e.target.closest('#c-text') && card.classList.contains('more')) return more(!card.classList.contains('open')); // «ещё»: the whole description, and back
   if (free(e.target)) pause('user');
 });
@@ -540,10 +616,12 @@ card.addEventListener('click', e => {
    sending them for a second after the fingers have left) */
 const wheel = { at: -1e9, sum: 0, done: false };
 stage.addEventListener('wheel', e => {
-  if (!feedOn() || S.paused || e.target.closest('.over') || (card.classList.contains('open') && e.target.closest('.cap'))) return; e.preventDefault();
-  const now = performance.now(); if (now - wheel.at > 220) { wheel.sum = 0; wheel.done = false; } wheel.at = now; if (wheel.done) return;
+  if (!feedOn() || (e.target.closest('.over') && !e.target.closest('#over-pause'))) return;
+  const now = performance.now(); if (now - wheel.at > 220) { wheel.sum = 0; wheel.done = false; } wheel.at = now;
+  if (reads(e.target, e.deltaY > 0)) { wheel.done = true; return; } // the opened description scrolls first; the gesture that scrolled it does not go on to turn the page
+  e.preventDefault(); if (wheel.done) return;
   wheel.sum += e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1); if (Math.abs(wheel.sum) < 40) return; // (some browsers count in lines or pages)
-  wheel.done = true; active(); if (wheel.sum > 0) next('skip'); else prev();
+  wheel.done = true; active(); turn(wheel.sum < 0);
 }, { passive: false });
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => tab(b.dataset.tab));
 function tab(name) {

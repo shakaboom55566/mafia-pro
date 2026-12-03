@@ -188,15 +188,18 @@ export function exportData(ctx) {
     habits: habits.summary(), reading: { weights: scorer.w, startingWeights: B.PRIOR_W, tuned: B.tuned(scorer), corrections: scorer.labels, accuracy: scorer.accuracy(), lessonsFromBehaviour: scorer.lessons },
     /* the face: the names of the signs, and what they did on the showings watched to the end and on the ones left early (per showing — journal[].face, per key — keys[].face) */
     face: { signs: Object.fromEntries(SIGNS.map(k => [k, B.FACE_RU[k]])), portrait: B.facePortrait(ctx.journal) }, buying: B.buying(ctx.triggers, cat), selfTest: B.selfTest(ctx.journal), journal: ctx.journal, triggers: ctx.triggers,
-    /* the numbers of the materials already shown (kept so that none comes twice) — everything else the browser holds is above */
-    shown: ctx.shown || [] };
+    /* The rest of what the browser keeps, as it is kept (ctx.stored() is the very object that is written to its memory, so a field
+       added there cannot be left out here): the numbers of the materials already shown (so that none comes twice), the best materials
+       of each topic (the personal page is built of them), the settings — and, under «raw», the stored numbers the figures above are
+       computed from: the profile, the habits, the weights of the face. */
+    shown: ctx.shown || [], ...(({ journal, triggers, shown, best, settings, ...raw }) => ({ best: best || {}, settings: settings || {}, raw }))(ctx.stored ? ctx.stored() : {}) };
 }
 export function renderData(el, ctx) {
   const { profile: p, habits, journal: j, triggers: tr, settings: st, catalog: cat } = ctx, h = habits.summary(), held = tr.filter(t => t.held === true).length, judged = tr.filter(t => t.held != null).length;
   const time = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   el.innerHTML = `<div class="wrap">
   <h1>Данные</h1>
-  <p class="lead">Всё, что Аргус знает о вас, лежит в памяти браузера на этом устройстве: числа по ключам, привычки, журнал показов с названиями материалов и номера уже показанных материалов — чтобы не показывать их снова. Видео и снимки лица не сохраняются вообще. Никуда не отправляется — в сеть уходят только запросы материалов по теме следующей карточки (их видят Википедия и Wikimedia Commons).</p>
+  <p class="lead">Всё, что Аргус знает о вас, лежит в памяти браузера на этом устройстве: числа по ключам, привычки, веса признаков лица, журнал показов с названиями материалов, сработавшие триггеры, лучшие материалы каждой темы (из них собирается личная страница), номера уже показанных материалов — чтобы не показывать их снова — и настройки этого раздела. Всё это целиком входит в выгрузку и стирается кнопкой «Стереть всё». Видео и снимки лица не сохраняются вообще. Никуда не отправляется — в сеть уходят только запросы материалов по теме следующей карточки (их видят Википедия и Wikimedia Commons).</p>
   <div class="grid">
     <div class="block"><h2>Накоплено</h2><dl class="kv"><dt>Показов засчитано</dt><dd>${p.total}</dd><dt>Ключей со статистикой</dt><dd>${p.shown().length}</dd><dt>Сессий</dt><dd>${h.sessions}</dd><dt>Минут просмотра</dt><dd>${Math.round(h.minutes)}</dd><dt>Триггеров сработало</dt><dd>${tr.length}</dd><dt>Удержали внимание после показа</dt><dd>${judged ? held + ' из ' + judged : '—'}</dd><dt>Показанных материалов в памяти</dt><dd>${(ctx.shown || []).length}</dd><dt>Тем в каталоге · областей</dt><dd>${cat.topics.length} · ${cat.domains.length}</dd></dl></div>
     <div class="block"><h2>Настройки</h2>

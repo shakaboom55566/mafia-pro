@@ -65,7 +65,7 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .card.from-below .media, .card.from-below .cap { animation: up .26s ease-out; }
 .card.from-above .media, .card.from-above .cap { animation: down .26s ease-out; }
 /* the next clip is still on its way */
-.card .wait { display: none; position: absolute; inset: 0; place-content: center; justify-items: center; gap: 12px; color: var(--mute); font-size: 14px; }
+.card .wait { display: none; position: absolute; inset: 0; place-content: center; justify-items: center; gap: 12px; padding: 0 64px; text-align: center; color: var(--mute); font-size: 14px; }
 .card.wait .wait { display: grid; }
 .card.wait .cap, .card.wait .fix, .card.wait .heat, .card.wait #btn-sound, .card.wait #btn-more { visibility: hidden; }
 @keyframes up { from { transform: translateY(18%); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -76,7 +76,7 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .cap h2 { font-size: clamp(19px, 2.2vw, 24px); line-height: 1.15; text-wrap: balance; }
 .cap p { color: #d6dee6; font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .card.more .cap p { cursor: pointer; } /* does not fit in two lines: a tap opens the whole of it («ещё») */
-.card.open .cap p { display: block; max-height: 40vh; overflow: auto; touch-action: pan-y; }
+.card.open .cap p { display: block; max-height: 40vh; overflow: auto; } /* (the finger moves it through the page's own swipe code: at the end of the text the same movement turns the clip) */
 /* the clip a swipe would bring, seen coming from under the finger: its opening frame and its name, in the place and the shape of the clip */
 .peek { grid-area: 1 / 1; position: relative; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; border-radius: var(--r); overflow: hidden; overflow: clip; background: #000; pointer-events: none; will-change: transform; }
 .peek.settle { transition: transform .22s ease-out; }
@@ -115,6 +115,7 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 
 .over { position: absolute; inset: 0; z-index: 5; border-radius: var(--r); background: var(--bg); display: grid; place-items: center; overflow: auto; }
 .over.soft { background: rgba(9, 13, 18, .78); backdrop-filter: blur(6px); }
+#over-pause { touch-action: none; user-select: none; -webkit-user-select: none; } /* a swipe on the pause screen turns the clip under it */
 .hello { max-width: 640px; padding: 22px 4px; display: grid; gap: 14px; }
 .hello h1 { font-size: clamp(26px, 4.4vw, 40px); line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; }
 .hello p { color: #cfd8e1; }
@@ -140,6 +141,7 @@ main { flex: 1 1 auto; min-height: 0; display: flex; }
 .tile span { position: absolute; left: 10px; bottom: 8px; font-size: 13px; padding: 2px 8px; border-radius: 99px; background: rgba(4, 7, 10, .7); }
 .tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 calc(var(--gz, 0) * 6px) var(--gold); pointer-events: none; }
 .toast { position: absolute; z-index: 6; left: 14px; right: 14px; top: 18px; margin-inline: auto; width: fit-content; max-width: min(560px, calc(100% - 28px)); padding: 10px 16px; border-radius: 12px; background: rgba(12, 18, 24, .95); border: 1px solid var(--line); font-size: 14px; box-shadow: 0 10px 34px rgba(0, 0, 0, .5); animation: drop .3s ease-out; pointer-events: none; } /* a message never takes a touch meant for what is under it; where it stands is set by the page (stack): below the line of interest and the opened product — at once, without sliding over them */
+.toast.tight { font-size: 12.5px; line-height: 1.3; padding: 8px 12px; } /* no room down to the caption: the same words in smaller type */
 .gaze { position: fixed; z-index: 9; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid var(--accent); opacity: .55; pointer-events: none; transition: left .12s linear, top .12s linear; }
 
 /* ── live panel: what Argus reads right now ──
