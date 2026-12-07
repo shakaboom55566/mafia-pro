@@ -19,9 +19,17 @@
     ]
   },
   "uk/roles/": {
-    "desc": "Усі ролі в мафії з описом: Дон, Шериф, Лікар, Маніяк, Перевертень та інші. Що робить кожна роль, коли прокидається і як за неї грати — оберіть карту."
+    "desc": "Усі ролі в мафії з описом: Дон, Шериф, Лікар, Маніяк, Перевертень та інші. Що робить кожна роль, коли прокидається і як за неї грати — оберіть карту.",
+    "intro": "Ролі в мафії діляться на команди: Мафія, Мирне місто, нейтрали з власною метою і Перевертень. У Mafia Pro 58 карт, 34 з них безкоштовні. Нижче — усі ролі з описом за командами, а під списком — відповіді на часті питання.",
+    "faq": [
+      ["Які є ролі в мафії?", "Мафія — 18 карт (Дон мафії, Мафія, Зброяр, Кат, Шпигун та інші), Мирне місто — 29 карт (Шериф, Лікар, Мирний житель, Мер, Суддя та інші), нейтрали з власною метою — 10 карт (Маніяк, Блазень та інші) і окремо Перевертень."],
+      ["Які ролі потрібні для класичної мафії?", "Класична гра — на 10 гравців: Дон мафії, двоє Мафії, Шериф і шість Мирних жителів."],
+      ["Скільки гравців потрібно для гри?", "У Mafia Pro за столом може бути від 7 до 24 гравців."]
+    ]
   },
   "ru/roles/don/": {
+    "title": "Дон мафии: кто такой и что делает ночью | Mafia Pro",
+    "desc": "Дон мафии решает, в кого стреляет семья, и каждую ночь ищет Шерифа. Кто такой Дон, кто показывает цель после него и как за него играть — разбор роли.",
     "intro": "Дон мафии — главная карта чёрной команды: он показывает ведущему, в кого стреляет семья, а потом отдельно ищет Шерифа. Ниже — что делает Дон ночью, кто стреляет, если он выбыл, и как за него играть.",
     "faq": [
       ["Что делает Дон мафии ночью?", "Просыпается вместе с семьёй и при всей семье показывает ведущему цель выстрела. Затем просыпается отдельно и ищет Шерифа: показывает одного игрока, ведущий отвечает «да» или «нет»."],
@@ -97,6 +105,26 @@
       ["What does the Tracker do in the Mafia game?", "At night he points to a player. In the morning the host quietly tells him whom that player aimed their night action at, or that they went nowhere."],
       ["What does the Tracker learn about passive roles?", "Passive roles always “went nowhere”."],
       ["What color does the Tracker read as?", "Red: the Tracker plays for the town."]
+    ]
+  },
+  "en/roles/doctor/": {
+    "title": "Doctor role in Mafia: description and rules | Mafia Pro",
+    "desc": "The Doctor in the Mafia game heals one player a night: no shot can take him. Himself once per game, never the same player twice in a row. Rules and a tip.",
+    "intro": "The Doctor is a town role in the Mafia game that wakes up at night to save players from shots. Below — who he can heal, the limits of the role, and whom to protect.",
+    "faq": [
+      ["What does the Doctor do in the Mafia game?", "At night he points to a player: no shot can take that player tonight."],
+      ["Can the Doctor heal himself?", "Yes, once per game. He also cannot heal the same player two nights in a row."],
+      ["Does the Doctor know whether he saved someone?", "No. The Doctor never learns whether he saved anyone."]
+    ]
+  },
+  "en/roles/witch/": {
+    "title": "Mafia Witch role: rules and how to win | Mafia Pro",
+    "desc": "The Witch in the Mafia game redirects one player's night action onto another and wins with the mafia. How the redirect works, her check colour and a tip.",
+    "intro": "The Witch is a neutral night role in the Mafia game that wins with the mafia, although the family doesn't know who she is. Below — how her redirect works, how she reads on checks, and when she wins.",
+    "faq": [
+      ["What does the Witch do in the Mafia game?", "At night she points to player A and player B: whatever A does tonight, A does it to B. She cannot point to herself."],
+      ["What colour is the Witch on a check?", "Red. The family doesn't know who she is either."],
+      ["When does the Witch win?", "With the mafia, if she survives to their victory."]
     ]
   }
 }

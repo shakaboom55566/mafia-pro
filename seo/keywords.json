@@ -52,7 +52,8 @@
       { "q": "дон мафія", "page": "uk/roles/don/", "tier": "long" },
       { "q": "мафія ролі", "page": "uk/roles/", "tier": "mid" },
       { "q": "перевертень в мафії", "page": "uk/roles/werewolf/", "tier": "long" },
-      { "q": "всі ролі в мафії", "page": "uk/roles/", "tier": "mid" }
+      { "q": "всі ролі в мафії", "page": "uk/roles/", "tier": "mid" },
+      { "q": "дон в мафії це", "page": "uk/roles/don/", "tier": "long" }
     ]
   },
   "en": {
@@ -86,7 +87,11 @@
       { "q": "judge role description mafia", "page": "en/roles/judge/", "tier": "long" },
       { "q": "puppeteer mafia roblox", "page": "en/roles/puppeteer/", "tier": "long" },
       { "q": "sheriff in mafia game", "page": "en/roles/sheriff/", "tier": "long" },
-      { "q": "jester mafia", "page": "en/roles/jester/", "tier": "long" }
+      { "q": "jester mafia", "page": "en/roles/jester/", "tier": "long" },
+      { "q": "doctor role description mafia", "page": "en/roles/doctor/", "tier": "long" },
+      { "q": "mafia witch", "page": "en/roles/witch/", "tier": "long" },
+      { "q": "what does jester do in mafia", "page": "en/roles/jester/", "tier": "long" },
+      { "q": "judge mafia", "page": "en/roles/judge/", "tier": "long" }
     ]
   },
   "pl": {
