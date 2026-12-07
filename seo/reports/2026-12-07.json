@@ -317,17 +317,17 @@
    {
     "date": "2026-12-06",
     "clicks": 1,
-    "impressions": 233,
-    "ctr": 0.004291845493562232,
-    "position": 13.369098712446352
+    "impressions": 276,
+    "ctr": 0.0036231884057971015,
+    "position": 13.25
    }
   ]
  },
  "summary": {
   "ru": {
    "clicks": 2,
-   "impressions": 255,
-   "position": 12.156862745098039,
+   "impressions": 257,
+   "position": 12.093385214007782,
    "top": [
     {
      "query": "дон мафии",
@@ -348,6 +348,15 @@
      "prevPosition": 4.166666666666666
     },
     {
+     "query": "что делает оборотень в мафии",
+     "page": "ru/roles/werewolf/",
+     "clicks": 0,
+     "impressions": 22,
+     "ctr": 0,
+     "position": 5.090909090909091,
+     "prevPosition": 6.275
+    },
+    {
      "query": "что делает мститель в мафии",
      "page": "ru/roles/avenger/",
      "clicks": 0,
@@ -355,15 +364,6 @@
      "ctr": 0,
      "position": 2.3999999999999995,
      "prevPosition": 6.681818181818182
-    },
-    {
-     "query": "что делает оборотень в мафии",
-     "page": "ru/roles/werewolf/",
-     "clicks": 0,
-     "impressions": 20,
-     "ctr": 0,
-     "position": 5.2,
-     "prevPosition": 6.275
     },
     {
      "query": "кто такой дон в мафии",
@@ -566,7 +566,7 @@
     ],
     [
      "kaz",
-     13
+     15
     ],
     [
      "blr",
@@ -620,6 +620,15 @@
    ],
    "lowCtr": [
     {
+     "query": "что делает оборотень в мафии",
+     "page": "ru/roles/werewolf/",
+     "clicks": 0,
+     "impressions": 22,
+     "ctr": 0,
+     "position": 5.090909090909091,
+     "prevPosition": 6.275
+    },
+    {
      "query": "что делает мститель в мафии",
      "page": "ru/roles/avenger/",
      "clicks": 0,
@@ -627,15 +636,6 @@
      "ctr": 0,
      "position": 2.3999999999999995,
      "prevPosition": 6.681818181818182
-    },
-    {
-     "query": "что делает оборотень в мафии",
-     "page": "ru/roles/werewolf/",
-     "clicks": 0,
-     "impressions": 20,
-     "ctr": 0,
-     "position": 5.2,
-     "prevPosition": 6.275
     }
    ],
    "targets": [
@@ -745,8 +745,8 @@
      "q": "что делает оборотень в мафии",
      "page": "ru/roles/werewolf/",
      "tier": "long",
-     "position": 5.2,
-     "impressions": 20,
+     "position": 5.090909090909091,
+     "impressions": 22,
      "clicks": 0,
      "rankingPage": "ru/roles/werewolf/"
     },
@@ -1257,21 +1257,30 @@
      "impressions": 10,
      "clicks": 3,
      "rankingPage": "uk/roles/"
+    },
+    {
+     "q": "дон в мафії це",
+     "page": "uk/roles/don/",
+     "tier": "long",
+     "position": 4.2,
+     "impressions": 10,
+     "clicks": 0,
+     "rankingPage": "uk/roles/don/"
     }
    ]
   },
   "en": {
    "clicks": 10,
-   "impressions": 799,
-   "position": 16.08886107634543,
+   "impressions": 809,
+   "position": 16.11866501854141,
    "top": [
     {
      "query": "judge role description mafia",
      "page": "en/roles/judge/",
      "clicks": 0,
-     "impressions": 57,
+     "impressions": 58,
      "ctr": 0,
-     "position": 8.824561403508772,
+     "position": 8.844827586206897,
      "prevPosition": 8.142857142857142
     },
     {
@@ -1320,6 +1329,15 @@
      "prevPosition": 2.4
     },
     {
+     "query": "judge mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 18,
+     "ctr": 0,
+     "position": 5.666666666666667,
+     "prevPosition": 7
+    },
+    {
      "query": "jester role description mafia",
      "page": "en/roles/jester/",
      "clicks": 0,
@@ -1327,15 +1345,6 @@
      "ctr": 0,
      "position": 8.176470588235293,
      "prevPosition": 10.5
-    },
-    {
-     "query": "judge mafia",
-     "page": "en/roles/judge/",
-     "clicks": 0,
-     "impressions": 16,
-     "ctr": 0,
-     "position": 5.625,
-     "prevPosition": 7
     },
     {
      "query": "judge mafia description",
@@ -1377,9 +1386,9 @@
      "query": "mafia judge description",
      "page": "en/roles/judge/",
      "clicks": 0,
-     "impressions": 13,
+     "impressions": 14,
      "ctr": 0,
-     "position": 7.846153846153846,
+     "position": 7.714285714285714,
      "prevPosition": null
     },
     {
@@ -1390,6 +1399,24 @@
      "ctr": 0,
      "position": 6.583333333333333,
      "prevPosition": 6.928571428571429
+    },
+    {
+     "query": "judge role desc mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 11,
+     "ctr": 0,
+     "position": 8.272727272727273,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia judge role description",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 11,
+     "ctr": 0,
+     "position": 8.454545454545455,
+     "prevPosition": null
     },
     {
      "query": "mafia roles",
@@ -1419,22 +1446,13 @@
      "prevPosition": 8
     },
     {
-     "query": "judge role desc mafia",
-     "page": "en/roles/judge/",
+     "query": "mafia witch",
+     "page": "en/roles/witch/",
      "clicks": 0,
      "impressions": 10,
      "ctr": 0,
-     "position": 8.4,
-     "prevPosition": null
-    },
-    {
-     "query": "mafia judge role description",
-     "page": "en/roles/judge/",
-     "clicks": 0,
-     "impressions": 10,
-     "ctr": 0,
-     "position": 8.3,
-     "prevPosition": null
+     "position": 9.9,
+     "prevPosition": 6.666666666666667
     },
     {
      "query": "what does jester do in mafia",
@@ -1464,15 +1482,6 @@
      "prevPosition": 10
     },
     {
-     "query": "mafia witch",
-     "page": "en/roles/witch/",
-     "clicks": 0,
-     "impressions": 9,
-     "ctr": 0,
-     "position": 10.11111111111111,
-     "prevPosition": 6.666666666666667
-    },
-    {
      "query": "mafia doctor",
      "page": "en/roles/mafia_doctor/",
      "clicks": 0,
@@ -1494,15 +1503,15 @@
    "countries": [
     [
      "usa",
-     229
+     234
     ],
     [
      "gbr",
-     59
+     60
     ],
     [
      "phl",
-     54
+     55
     ],
     [
      "ind",
@@ -1530,9 +1539,9 @@
      "query": "judge role description mafia",
      "page": "en/roles/judge/",
      "clicks": 0,
-     "impressions": 57,
+     "impressions": 58,
      "ctr": 0,
-     "position": 8.824561403508772,
+     "position": 8.844827586206897,
      "prevPosition": 8.142857142857142
     },
     {
@@ -1581,6 +1590,24 @@
      "prevPosition": 8.85
     },
     {
+     "query": "judge role desc mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 11,
+     "ctr": 0,
+     "position": 8.272727272727273,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia judge role description",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 11,
+     "ctr": 0,
+     "position": 8.454545454545455,
+     "prevPosition": null
+    },
+    {
      "query": "doctor role description mafia",
      "page": "en/roles/doctor/",
      "clicks": 0,
@@ -1590,22 +1617,13 @@
      "prevPosition": 8
     },
     {
-     "query": "judge role desc mafia",
-     "page": "en/roles/judge/",
+     "query": "mafia witch",
+     "page": "en/roles/witch/",
      "clicks": 0,
      "impressions": 10,
      "ctr": 0,
-     "position": 8.4,
-     "prevPosition": null
-    },
-    {
-     "query": "mafia judge role description",
-     "page": "en/roles/judge/",
-     "clicks": 0,
-     "impressions": 10,
-     "ctr": 0,
-     "position": 8.3,
-     "prevPosition": null
+     "position": 9.9,
+     "prevPosition": 6.666666666666667
     },
     {
      "query": "what does jester do in mafia",
@@ -1624,15 +1642,6 @@
      "ctr": 0.1111111111111111,
      "position": 10.777777777777779,
      "prevPosition": 6.615384615384615
-    },
-    {
-     "query": "mafia witch",
-     "page": "en/roles/witch/",
-     "clicks": 0,
-     "impressions": 9,
-     "ctr": 0,
-     "position": 10.11111111111111,
-     "prevPosition": 6.666666666666667
     },
     {
      "query": "mafia doctor",
@@ -1879,8 +1888,8 @@
      "q": "judge role description mafia",
      "page": "en/roles/judge/",
      "tier": "long",
-     "position": 8.824561403508772,
-     "impressions": 57,
+     "position": 8.844827586206897,
+     "impressions": 58,
      "clicks": 0,
      "rankingPage": "en/roles/judge/"
     },
@@ -1910,6 +1919,42 @@
      "impressions": 20,
      "clicks": 0,
      "rankingPage": "en/roles/jester/"
+    },
+    {
+     "q": "doctor role description mafia",
+     "page": "en/roles/doctor/",
+     "tier": "long",
+     "position": 10.5,
+     "impressions": 10,
+     "clicks": 0,
+     "rankingPage": "en/roles/doctor/"
+    },
+    {
+     "q": "mafia witch",
+     "page": "en/roles/witch/",
+     "tier": "long",
+     "position": 9.9,
+     "impressions": 10,
+     "clicks": 0,
+     "rankingPage": "en/roles/witch/"
+    },
+    {
+     "q": "what does jester do in mafia",
+     "page": "en/roles/jester/",
+     "tier": "long",
+     "position": 8.4,
+     "impressions": 10,
+     "clicks": 0,
+     "rankingPage": "en/roles/jester/"
+    },
+    {
+     "q": "judge mafia",
+     "page": "en/roles/judge/",
+     "tier": "long",
+     "position": 5.666666666666667,
+     "impressions": 18,
+     "clicks": 0,
+     "rankingPage": "en/roles/judge/"
     }
    ]
   },
@@ -3449,24 +3494,25 @@
  "psi": [
   {
    "url": "https://mafiapro.app/ru/",
-   "performance": 98,
+   "performance": 92,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "1.9 s",
-   "cls": "0.041",
-   "tbt": "40 ms",
+   "lcp": "2.7 s",
+   "cls": "0",
+   "tbt": "0 ms",
    "fails": [
-    "First Contentful Paint"
+    "First Contentful Paint",
+    "Largest Contentful Paint"
    ],
    "field": null,
    "source": "lighthouse"
   },
   {
    "url": "https://mafiapro.app/en/",
-   "performance": 100,
+   "performance": 99,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "0.8 s",
+   "lcp": "1.6 s",
    "cls": "0.001",
    "tbt": "0 ms",
    "fails": [],
@@ -3475,12 +3521,12 @@
   },
   {
    "url": "https://mafiapro.app/ru/roles/don/",
-   "performance": 94,
+   "performance": 93,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "3.1 s",
+   "lcp": "3.2 s",
    "cls": "0.019",
-   "tbt": "10 ms",
+   "tbt": "0 ms",
    "fails": [
     "Largest Contentful Paint"
    ],
@@ -3609,9 +3655,9 @@
   {
    "url": "https://mafiapro.app/ru/roles/don/",
    "status": 200,
-   "title": "Дон мафии — роль в игре Мафия | Mafia Pro",
-   "titleLen": 41,
-   "descLen": 108,
+   "title": "Дон мафии: кто такой и что делает ночью | Mafia Pro",
+   "titleLen": 51,
+   "descLen": 149,
    "canonicalOk": true,
    "noindex": false
   },
@@ -3627,5 +3673,5 @@
    "status": 200
   }
  ],
- "rows": 711
+ "rows": 714
 }
