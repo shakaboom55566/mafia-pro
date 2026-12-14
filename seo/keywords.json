@@ -30,7 +30,8 @@
       { "q": "кто такой дон в мафии", "page": "ru/roles/don/", "tier": "long" },
       { "q": "что делает мэр в мафии", "page": "ru/roles/mayor/", "tier": "long" },
       { "q": "что делает журналист в мафии", "page": "ru/roles/journalist/", "tier": "long" },
-      { "q": "камикадзе в мафии это", "page": "ru/roles/kamikaze/", "tier": "long" }
+      { "q": "камикадзе в мафии это", "page": "ru/roles/kamikaze/", "tier": "long" },
+      { "q": "что делает камикадзе в мафии", "page": "ru/roles/kamikaze/", "tier": "long" }
     ]
   },
   "uk": {
@@ -53,7 +54,8 @@
       { "q": "мафія ролі", "page": "uk/roles/", "tier": "mid" },
       { "q": "перевертень в мафії", "page": "uk/roles/werewolf/", "tier": "long" },
       { "q": "всі ролі в мафії", "page": "uk/roles/", "tier": "mid" },
-      { "q": "дон в мафії це", "page": "uk/roles/don/", "tier": "long" }
+      { "q": "дон в мафії це", "page": "uk/roles/don/", "tier": "long" },
+      { "q": "мафія гра правила", "page": "uk/rules/", "tier": "mid" }
     ]
   },
   "en": {
@@ -91,7 +93,10 @@
       { "q": "doctor role description mafia", "page": "en/roles/doctor/", "tier": "long" },
       { "q": "mafia witch", "page": "en/roles/witch/", "tier": "long" },
       { "q": "what does jester do in mafia", "page": "en/roles/jester/", "tier": "long" },
-      { "q": "judge mafia", "page": "en/roles/judge/", "tier": "long" }
+      { "q": "judge mafia", "page": "en/roles/judge/", "tier": "long" },
+      { "q": "mafia doctor", "page": "en/roles/mafia_doctor/", "tier": "long" },
+      { "q": "saboteur mafia", "page": "en/roles/saboteur/", "tier": "long" },
+      { "q": "how to win as jester in mafia", "page": "en/roles/jester/", "tier": "long" }
     ]
   },
   "pl": {

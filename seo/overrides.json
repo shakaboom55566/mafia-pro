@@ -1,12 +1,24 @@
 {
   "_": "Per-page edits by the SEO agent (see seo/AGENT.md). Key = page path as in the sitemap (\"ru/roles/don/\"). Fields, all optional: title (≤ 60 chars), desc (≤ 155), h1, intro (one paragraph shown first), faq ([[question, answer], …] — shown on the page and as FAQPage). Facts must come from the app (rules, roles) — nothing invented.",
   "ru/roles/werewolf/": {
-    "title": "Что делает оборотень в мафии: правила роли | Mafia Pro",
-    "desc": "Оборотень просыпается с мафией и знает всех чёрных, но побеждает с городом и не может их назвать. Как играть за роль и что увидит Шериф — с советом."
+    "title": "Что делает оборотень в мафии: за кого он играет | Mafia Pro",
+    "desc": "Оборотень просыпается с мафией, но играет за город. Что ему можно говорить днём, каким его видит Шериф и почему мафия может в него стрелять — разбор роли.",
+    "intro": "Оборотень — особая роль в мафии: карта раздаётся как мафиозная, но побеждает он только с городом. Ниже — что Оборотень делает ночью и днём и как за него играть.",
+    "faq": [
+      ["Что делает оборотень в мафии ночью?", "Просыпается вместе с семьёй и видит всех чёрных игроков."],
+      ["За какую команду играет оборотень?", "За город: побеждает только с городом. Для проверки Шерифа и Журналиста он красный."],
+      ["Может ли оборотень назвать мафию?", "Нет: ни номерами, ни именами, ни намёками. Он должен довести город до ответа аргументами. Мафия знает, кто он, и может в него стрелять."]
+    ]
   },
   "ru/roles/avenger/": {
-    "title": "Что делает мститель в мафии: правила роли | Mafia Pro",
-    "desc": "Мститель забирает с собой того, кто ночью показал на него в семье. Когда ответный удар срабатывает, а когда нет, и как играть за роль — разбор и совет."
+    "title": "Что делает мститель в мафии и когда он бессилен | Mafia Pro",
+    "desc": "Мститель ночью не просыпается, но может забрать с собой стрелка семьи. На какие выстрелы удар не срабатывает и как подставиться мафии — правила и совет.",
+    "intro": "Мститель — пассивная роль города в мафии: ночью он ничего не делает, но опасен для семьи. Ниже — когда срабатывает его ответный удар, когда нет и как за него играть.",
+    "faq": [
+      ["Что делает мститель в мафии?", "Ночью не просыпается. Если его убивает выстрел семьи, игрок, который показывал цель, выбывает вместе с ним."],
+      ["Можно ли вылечить ответный удар Мстителя?", "Нет, ответный удар нельзя вылечить."],
+      ["Срабатывает ли Мститель на голосование или выстрел Шерифа?", "Нет. На выстрел Шерифа, Маньяка и на голосование ответный удар не срабатывает — только на выстрел семьи."]
+    ]
   },
   "uk/roles/don/": {
     "title": "Хто такий дон у мафії: роль і правила | Mafia Pro",
@@ -125,6 +137,26 @@
       ["What does the Witch do in the Mafia game?", "At night she points to player A and player B: whatever A does tonight, A does it to B. She cannot point to herself."],
       ["What colour is the Witch on a check?", "Red. The family doesn't know who she is either."],
       ["When does the Witch win?", "With the mafia, if she survives to their victory."]
+    ]
+  },
+  "ru/roles/kamikaze/": {
+    "title": "Кто такой камикадзе в мафии и что он делает | Mafia Pro",
+    "desc": "Камикадзе в мафии — чёрная карта: раз за игру днём раскрывается и забирает одного игрока, а сам остаётся за столом. Правила роли, ограничения и совет.",
+    "intro": "Камикадзе — активная дневная роль команды мафии: один раз за игру он может днём открыть карту и убрать любого игрока. Ниже — как это работает и когда лучше раскрываться.",
+    "faq": [
+      ["Что делает камикадзе в мафии?", "Один раз за игру, днём, до начала голосования, показывает свою карту и указывает на любого игрока — тот выбывает из игры."],
+      ["Выбывает ли сам Камикадзе?", "Нет, он остаётся за столом, но весь город знает, что он чёрный. Ночью он не стреляет и выстрел семьи не наследует."],
+      ["Когда Камикадзе лучше раскрыться?", "Когда его всё равно готовы выгнать: тогда стоит забрать Шерифа или Мэра."]
+    ]
+  },
+  "en/roles/mafia_doctor/": {
+    "title": "Mafia Doctor role: whom he heals and the limits | Mafia Pro",
+    "desc": "The Mafia Doctor wakes with the family and heals one black player a night from the Sheriff's shot and the Maniac. Himself once per game. Rules and a tip.",
+    "intro": "The Mafia Doctor is a black role in the Mafia game: a doctor who protects the family, not the town. Below — whom he can heal, the limits of the role, and when his save matters most.",
+    "faq": [
+      ["What does the Mafia Doctor do?", "At night he points to one black player: tonight neither the Sheriff's shot nor the Maniac can take him. He wakes with the family and knows all its members."],
+      ["Can the Mafia Doctor heal himself?", "Yes, once per game. He also cannot heal the same player two nights in a row."],
+      ["Whom should the Mafia Doctor heal?", "The most valuable patient is the Don on the night the Sheriff starts shooting."]
     ]
   }
 }
