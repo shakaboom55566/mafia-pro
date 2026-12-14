@@ -6,7 +6,7 @@
 Проиндексировано 14 из 14.
 
 ## RU
-Показы 244, клики 2, средняя позиция 13.2. Страны: ukr 102, rus 85, kaz 15, blr 13, uzb 9, esp 3, pol 3, deu 2
+Показы 246, клики 2, средняя позиция 13.1. Страны: ukr 103, rus 86, kaz 15, blr 13, uzb 9, esp 3, pol 3, deu 2
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -26,7 +26,7 @@
 | дон мафии роль | long | — | 0 |
 | роль камикадзе мафия | long | — | 0 |
 | что делает мститель в мафии | long | 2.5 | 25 |
-| что делает оборотень в мафии | long | 6.2 | 30 |
+| что делает оборотень в мафии | long | 6.3 | 31 |
 | что делает судья в мафии | long | 5.9 | 7 |
 | что делает вор в мафии | long | 3.9 | 17 |
 | кто такой камикадзе в мафии | long | 8.2 | 10 |
@@ -38,6 +38,7 @@
 | что делает мэр в мафии | long | 6.0 | 4 |
 | что делает журналист в мафии | long | 7.6 | 9 |
 | камикадзе в мафии это | long | 6.5 | 4 |
+| что делает камикадзе в мафии | long | 9.8 | 6 |
 
 **Вторая страница (8–20) — ближайшие цели:**
 - «кто такой дон в мафии» → /ru/roles/don/ — поз. 10.5 (было 7.0), 12 показов
@@ -45,11 +46,11 @@
 - «что делает камикадзе в мафии» → /ru/roles/kamikaze/ — поз. 9.8 (было 6.6), 6 показов
 
 **Первая страница, но мало кликов — переписать title/description:**
-- «что делает оборотень в мафии» → /ru/roles/werewolf/ — поз. 6.2, CTR 0.0 %, 30 показов
+- «что делает оборотень в мафии» → /ru/roles/werewolf/ — поз. 6.3, CTR 0.0 %, 31 показов
 - «что делает мститель в мафии» → /ru/roles/avenger/ — поз. 2.5, CTR 0.0 %, 25 показов
 
 **Топ запросов:**
-- «что делает оборотень в мафии» → /ru/roles/werewolf/ — поз. 6.2, 30 показов, 0 кликов
+- «что делает оборотень в мафии» → /ru/roles/werewolf/ — поз. 6.3, 31 показов, 0 кликов
 - «что делает мститель в мафии» → /ru/roles/avenger/ — поз. 2.5, 25 показов, 0 кликов
 - «что делает вор в мафии» → /ru/roles/thief/ — поз. 3.9, 17 показов, 1 кликов
 - «кто такой дон в мафии» → /ru/roles/don/ — поз. 10.5, 12 показов, 0 кликов
@@ -58,7 +59,7 @@
 - «что делает журналист в мафии» → /ru/roles/journalist/ — поз. 7.6, 9 показов, 0 кликов
 - «камикадзе в мафии» → /ru/roles/kamikaze/ — поз. 5.9, 8 показов, 0 кликов
 - «камикадзе мафия» → /ru/roles/kamikaze/ — поз. 6.1, 8 показов, 0 кликов
-- «что делает телохранитель в мафии» → /ru/roles/bodyguard/ — поз. 7.6, 8 показов, 0 кликов
+- «мститель в мафии» → /ru/roles/avenger/ — поз. 4.5, 8 показов, 0 кликов
 
 ## UK
 Показы 181, клики 1, средняя позиция 22.9. Страны: ukr 175, deu 2, che 1, fra 1, pol 1, mda 1
@@ -83,6 +84,7 @@
 | перевертень в мафії | long | 1.0 | 2 |
 | всі ролі в мафії | mid | 4.4 | 7 |
 | дон в мафії це | long | 4.2 | 10 |
+| мафія гра правила | mid | 33.0 | 2 |
 
 **Вторая страница (8–20) — ближайшие цели:**
 - «ролі в мафії» → /uk/roles/ — поз. 8.8 (было 6.0), 37 показов
@@ -104,7 +106,7 @@
 - «мафія персонажі» → /uk/roles/ — поз. 7.3, 4 показов, 0 кликов
 
 ## EN
-Показы 849, клики 13, средняя позиция 17.3. Страны: usa 246, gbr 69, phl 68, irn 60, can 46, aus 36, ind 31, bra 26
+Показы 858, клики 13, средняя позиция 17.4. Страны: usa 250, gbr 69, phl 69, irn 60, can 47, aus 37, ind 31, bra 26
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -125,58 +127,61 @@
 | lobbyist game | long | 9.0 | 1 |
 | what does saboteur do in mafia roblox | long | — | 0 |
 | citizen and mafia | long | 6.6 | 57 |
-| don mafia game | long | 6.3 | 19 |
+| don mafia game | long | 6.4 | 20 |
 | mafia executioner | long | 9.5 | 2 |
 | mafia saboteur | long | 7.2 | 6 |
 | doctor mafia game | long | 10.0 | 2 |
 | mafia roles | mid | 80.0 | 9 |
 | jester in mafia game | long | 8.7 | 10 |
-| mafia tracker | long | 10.8 | 9 |
+| mafia tracker | long | 10.2 | 10 |
 | bodyguard role description mafia | long | 10.6 | 5 |
-| judge role description mafia | long | 8.6 | 61 |
+| judge role description mafia | long | 8.5 | 62 |
 | puppeteer mafia roblox | long | — | 0 |
 | sheriff in mafia game | long | 8.1 | 14 |
 | jester mafia | long | 10.4 | 12 |
 | doctor role description mafia | long | 10.0 | 5 |
 | mafia witch | long | 8.4 | 15 |
-| what does jester do in mafia | long | 8.5 | 13 |
-| judge mafia | long | 5.9 | 18 |
+| what does jester do in mafia | long | 8.5 | 14 |
+| judge mafia | long | 5.7 | 19 |
+| mafia doctor | long | 12.2 | 10 |
+| saboteur mafia | long | 6.5 | 10 |
+| how to win as jester in mafia | long | 8.3 | 10 |
 
 **Вторая страница (8–20) — ближайшие цели:**
-- «judge role description mafia» → /en/roles/judge/ — поз. 8.6 (было 8.9), 61 показов
-- «judge mafia description» → /en/roles/judge/ — поз. 8.6 (было 9.0), 21 показов
+- «judge role description mafia» → /en/roles/judge/ — поз. 8.5 (было 8.9), 62 показов
+- «judge mafia description» → /en/roles/judge/ — поз. 8.5 (было 9.0), 22 показов
 - «mafia judge description» → /en/roles/judge/ — поз. 8.1, 19 показов
 - «jester role description mafia» → /en/roles/jester/ — поз. 8.6 (было 10.2), 18 показов
 - «mafia judge role description» → /en/roles/judge/ — поз. 8.1 (было 9.0), 17 показов
 - «mafia witch» → /en/roles/witch/ — поз. 8.4 (было 6.0), 15 показов
 - «sheriff in mafia game» → /en/roles/sheriff/ — поз. 8.1 (было 7.7), 14 показов
+- «what does jester do in mafia» → /en/roles/jester/ — поз. 8.5, 14 показов
 - «jester description mafia» → /en/roles/jester/ — поз. 8.2 (было 9.5), 13 показов
-- «what does jester do in mafia» → /en/roles/jester/ — поз. 8.5, 13 показов
 - «jester in mafia» → /en/roles/jester/ — поз. 9.5 (было 8.6), 12 показов
 - «jester mafia» → /en/roles/jester/ — поз. 10.4 (было 8.7), 12 показов
+- «mafia tracker» → /en/roles/tracker/ — поз. 10.2 (было 6.6), 10 показов
 - «how to win as jester in mafia» → /en/roles/jester/ — поз. 8.3, 10 показов
 - «jester in mafia game» → /en/roles/jester/ — поз. 8.7 (было 7.4), 10 показов
 - «mafia doctor» → /en/roles/mafia_doctor/ — поз. 12.2 (было 10.2), 10 показов
-- «mafia tracker» → /en/roles/tracker/ — поз. 10.8 (было 6.6), 9 показов
 
 **Первая страница, но мало кликов — переписать title/description:**
+- «judge description mafia» → /en/roles/judge/ — поз. 7.2, CTR 1.8 %, 57 показов
 - «citizen and mafia» → /en/roles/citizen/ — поз. 6.6, CTR 0.0 %, 57 показов
-- «judge description mafia» → /en/roles/judge/ — поз. 7.2, CTR 1.8 %, 56 показов
 
 **Топ запросов:**
-- «judge role description mafia» → /en/roles/judge/ — поз. 8.6, 61 показов, 0 кликов
+- «judge role description mafia» → /en/roles/judge/ — поз. 8.5, 62 показов, 0 кликов
+- «judge description mafia» → /en/roles/judge/ — поз. 7.2, 57 показов, 1 кликов
 - «citizen and mafia» → /en/roles/citizen/ — поз. 6.6, 57 показов, 0 кликов
-- «judge description mafia» → /en/roles/judge/ — поз. 7.2, 56 показов, 1 кликов
 - «mafia pro» → /en/ — поз. 3.3, 23 показов, 3 кликов
-- «judge mafia description» → /en/roles/judge/ — поз. 8.6, 21 показов, 0 кликов
-- «don mafia game» → /en/roles/don/ — поз. 6.3, 19 показов, 3 кликов
+- «judge mafia description» → /en/roles/judge/ — поз. 8.5, 22 показов, 0 кликов
+- «don mafia game» → /en/roles/don/ — поз. 6.4, 20 показов, 3 кликов
+- «judge mafia» → /en/roles/judge/ — поз. 5.7, 19 показов, 0 кликов
 - «mafia judge description» → /en/roles/judge/ — поз. 8.1, 19 показов, 0 кликов
 - «jester role description mafia» → /en/roles/jester/ — поз. 8.6, 18 показов, 0 кликов
-- «judge mafia» → /en/roles/judge/ — поз. 5.9, 18 показов, 0 кликов
 - «mafia judge role description» → /en/roles/judge/ — поз. 8.1, 17 показов, 0 кликов
 
 ## PL
-Показы 3964, клики 50, средняя позиция 6.5. Страны: pol 3949, deu 3, ukr 2, aut 2, swe 1, esp 1, ita 1, nld 1
+Показы 3965, клики 50, средняя позиция 6.5. Страны: pol 3950, deu 3, ukr 2, aut 2, swe 1, esp 1, ita 1, nld 1
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -251,9 +256,9 @@
 - «mafia pro» → / — поз. 7.3, 3 показов, 0 кликов
 
 ## Скорость (Lighthouse, мобильные)
-- /ru/ — скорость 97, SEO 100, доступность 100; LCP 2.1 s, CLS 0; проблемы: First Contentful Paint
-- /en/ — скорость 100, SEO 100, доступность 100; LCP 0.9 s, CLS 0.001
-- /ru/roles/don/ — скорость 93, SEO 100, доступность 100; LCP 3.2 s, CLS 0.019; проблемы: Largest Contentful Paint
+- /ru/ — скорость 99, SEO 100, доступность 100; LCP 1.7 s, CLS 0.041
+- /en/ — скорость 99, SEO 100, доступность 100; LCP 1.6 s, CLS 0.001
+- /ru/roles/don/ — скорость 94, SEO 100, доступность 100; LCP 3.1 s, CLS 0.019; проблемы: Largest Contentful Paint
 
 ## Живые страницы
 Все 16 проверок в порядке.
