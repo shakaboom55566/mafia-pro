@@ -6,7 +6,7 @@
 Проиндексировано 14 из 14.
 
 ## RU
-Показы 260, клики 1, средняя позиция 15.2. Страны: rus 106, ukr 97, blr 16, kaz 12, uzb 8, esp 3, pol 3, deu 2
+Показы 267, клики 1, средняя позиция 16.9. Страны: rus 113, ukr 97, blr 16, kaz 12, uzb 8, esp 3, pol 3, deu 2
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -39,6 +39,7 @@
 | что делает журналист в мафии | long | 7.7 | 10 |
 | камикадзе в мафии это | long | 5.7 | 6 |
 | что делает камикадзе в мафии | long | 8.2 | 10 |
+| что делает дон мафии | long | 10.4 | 5 |
 
 **Вторая страница (8–20) — ближайшие цели:**
 - «что делает камикадзе в мафии» → /ru/roles/kamikaze/ — поз. 8.2 (было 6.8), 10 показов
@@ -104,7 +105,7 @@
 - «мафія персонажі» → /uk/roles/ — поз. 6.7, 3 показов, 0 кликов
 
 ## EN
-Показы 956, клики 11, средняя позиция 17.2. Страны: usa 275, phl 90, irn 81, gbr 80, can 48, ind 39, aus 35, mys 24
+Показы 966, клики 11, средняя позиция 17.5. Страны: usa 278, phl 92, gbr 85, irn 81, can 48, ind 39, aus 35, mys 24
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -126,7 +127,7 @@
 | what does saboteur do in mafia roblox | long | — | 0 |
 | citizen and mafia | long | 7.2 | 77 |
 | don mafia game | long | 6.3 | 20 |
-| mafia executioner | long | 9.5 | 2 |
+| mafia executioner | long | 8.7 | 3 |
 | mafia saboteur | long | 7.2 | 6 |
 | doctor mafia game | long | 10.0 | 2 |
 | mafia roles | mid | 77.9 | 7 |
@@ -155,21 +156,21 @@
 - «judge desc mafia» → /en/roles/judge/ — поз. 8.1, 16 показов
 - «what does jester do in mafia» → /en/roles/jester/ — поз. 8.6, 16 показов
 - «jester description mafia» → /en/roles/jester/ — поз. 9.2 (было 9.0), 15 показов
+- «jester role description mafia» → /en/roles/jester/ — поз. 9.1 (было 8.9), 14 показов
 - «jester in mafia» → /en/roles/jester/ — поз. 9.3 (было 9.8), 13 показов
 - «jester in mafia game» → /en/roles/jester/ — поз. 8.5 (было 7.6), 13 показов
-- «jester role description mafia» → /en/roles/jester/ — поз. 8.8 (было 8.9), 12 показов
 - «how to win as jester in mafia» → /en/roles/jester/ — поз. 8.3, 10 показов
 - «jester mafia» → /en/roles/jester/ — поз. 9.8 (было 9.2), 9 показов
 - «mafia doctor» → /en/roles/mafia_doctor/ — поз. 12.6 (было 10.0), 9 показов
 
 **Первая страница, но мало кликов — переписать title/description:**
 - «citizen and mafia» → /en/roles/citizen/ — поз. 7.2, CTR 0.0 %, 77 показов
-- «judge description mafia» → /en/roles/judge/ — поз. 7.9, CTR 1.3 %, 75 показов
+- «judge description mafia» → /en/roles/judge/ — поз. 7.9, CTR 1.3 %, 76 показов
 - «judge mafia» → /en/roles/judge/ — поз. 6.8, CTR 0.0 %, 20 показов
 
 **Топ запросов:**
 - «citizen and mafia» → /en/roles/citizen/ — поз. 7.2, 77 показов, 0 кликов
-- «judge description mafia» → /en/roles/judge/ — поз. 7.9, 75 показов, 1 кликов
+- «judge description mafia» → /en/roles/judge/ — поз. 7.9, 76 показов, 1 кликов
 - «judge role description mafia» → /en/roles/judge/ — поз. 8.7, 70 показов, 0 кликов
 - «mafia pro» → /en/ — поз. 3.4, 29 показов, 3 кликов
 - «judge mafia description» → /en/roles/judge/ — поз. 8.9, 27 показов, 0 кликов
@@ -198,6 +199,8 @@
 | don mafia | long | 9.5 | 2 |
 | don w mafii | long | 9.0 | 1 |
 | mafia role | mid | 16.0 | 1 |
+| rusznikarz mafii | long | 4.4 | 11 |
+| gra mafia zasady | mid | 76.9 | 7 |
 
 **Топ запросов:**
 - «rusznikarz mafii» → /pl/roles/gunsmith/ — поз. 4.4, 11 показов, 0 кликов
@@ -238,9 +241,9 @@
 - «mafia pro» → / — поз. 5.3, 3 показов, 0 кликов
 
 ## Скорость (Lighthouse, мобильные)
-- /ru/ — скорость 99, SEO 100, доступность 100; LCP 1.7 s, CLS 0.041
-- /en/ — скорость 99, SEO 100, доступность 100; LCP 1.6 s, CLS 0.001
-- /ru/roles/don/ — скорость 93, SEO 100, доступность 100; LCP 3.1 s, CLS 0.019; проблемы: Largest Contentful Paint
+- /ru/ — скорость 98, SEO 100, доступность 100; LCP 1.9 s, CLS 0.023; проблемы: First Contentful Paint
+- /en/ — скорость 100, SEO 100, доступность 100; LCP 0.9 s, CLS 0.001
+- /ru/roles/don/ — скорость 100, SEO 100, доступность 100; LCP 1.8 s, CLS 0.019
 
 ## Живые страницы
 Все 16 проверок в порядке.

@@ -317,17 +317,17 @@
    {
     "date": "2026-12-20",
     "clicks": 1,
-    "impressions": 180,
-    "ctr": 0.005555555555555556,
-    "position": 11.044444444444444
+    "impressions": 219,
+    "ctr": 0.0045662100456621,
+    "position": 13.835616438356164
    }
   ]
  },
  "summary": {
   "ru": {
    "clicks": 1,
-   "impressions": 260,
-   "position": 15.242307692307692,
+   "impressions": 267,
+   "position": 16.93258426966292,
    "top": [
     {
      "query": "что делает оборотень в мафии",
@@ -483,6 +483,15 @@
      "prevPosition": 4.5
     },
     {
+     "query": "что делает босс в мафии",
+     "page": "ru/roles/mafia/",
+     "clicks": 0,
+     "impressions": 5,
+     "ctr": 0,
+     "position": 72.8,
+     "prevPosition": null
+    },
+    {
      "query": "что делает дон мафии",
      "page": "ru/roles/don/",
      "clicks": 0,
@@ -528,6 +537,15 @@
      "prevPosition": null
     },
     {
+     "query": "что делает босс в мафии",
+     "page": "ru/roles/jester/",
+     "clicks": 0,
+     "impressions": 4,
+     "ctr": 0,
+     "position": 92.75,
+     "prevPosition": null
+    },
+    {
      "query": "что делает шут в мафии",
      "page": "ru/roles/jester/",
      "clicks": 0,
@@ -535,30 +553,12 @@
      "ctr": 0,
      "position": 3.25,
      "prevPosition": 11.916666666666666
-    },
-    {
-     "query": "кто такой дон в мафии",
-     "page": "ru/roles/don/",
-     "clicks": 0,
-     "impressions": 3,
-     "ctr": 0,
-     "position": 19.333333333333332,
-     "prevPosition": 7.5
-    },
-    {
-     "query": "mafia pro",
-     "page": "ru/roles/mafia/",
-     "clicks": 0,
-     "impressions": 2,
-     "ctr": 0,
-     "position": 10,
-     "prevPosition": null
     }
    ],
    "countries": [
     [
      "rus",
-     106
+     113
     ],
     [
      "ukr",
@@ -854,6 +854,15 @@
      "impressions": 10,
      "clicks": 0,
      "rankingPage": "ru/roles/kamikaze/"
+    },
+    {
+     "q": "что делает дон мафии",
+     "page": "ru/roles/don/",
+     "tier": "long",
+     "position": 10.4,
+     "impressions": 5,
+     "clicks": 0,
+     "rankingPage": "ru/roles/don/"
     }
    ]
   },
@@ -1289,8 +1298,8 @@
   },
   "en": {
    "clicks": 11,
-   "impressions": 956,
-   "position": 17.236401673640167,
+   "impressions": 966,
+   "position": 17.53933747412008,
    "top": [
     {
      "query": "citizen and mafia",
@@ -1305,9 +1314,9 @@
      "query": "judge description mafia",
      "page": "en/roles/judge/",
      "clicks": 1,
-     "impressions": 75,
-     "ctr": 0.013333333333333334,
-     "position": 7.8933333333333335,
+     "impressions": 76,
+     "ctr": 0.013157894736842105,
+     "position": 7.921052631578948,
      "prevPosition": 9.642857142857142
     },
     {
@@ -1428,6 +1437,15 @@
      "prevPosition": 9
     },
     {
+     "query": "jester role description mafia",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 14,
+     "ctr": 0,
+     "position": 9.071428571428571,
+     "prevPosition": 8.90909090909091
+    },
+    {
      "query": "judge role desc mafia",
      "page": "en/roles/judge/",
      "clicks": 0,
@@ -1462,15 +1480,6 @@
      "ctr": 0.08333333333333333,
      "position": 3.9166666666666665,
      "prevPosition": 2.894736842105263
-    },
-    {
-     "query": "jester role description mafia",
-     "page": "en/roles/jester/",
-     "clicks": 0,
-     "impressions": 12,
-     "ctr": 0,
-     "position": 8.833333333333334,
-     "prevPosition": 8.90909090909091
     },
     {
      "query": "saboteur mafia",
@@ -1521,19 +1530,19 @@
    "countries": [
     [
      "usa",
-     275
+     278
     ],
     [
      "phl",
-     90
+     92
+    ],
+    [
+     "gbr",
+     85
     ],
     [
      "irn",
      81
-    ],
-    [
-     "gbr",
-     80
     ],
     [
      "can",
@@ -1635,6 +1644,15 @@
      "prevPosition": 9
     },
     {
+     "query": "jester role description mafia",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 14,
+     "ctr": 0,
+     "position": 9.071428571428571,
+     "prevPosition": 8.90909090909091
+    },
+    {
      "query": "jester in mafia",
      "page": "en/roles/jester/",
      "clicks": 0,
@@ -1651,15 +1669,6 @@
      "ctr": 0,
      "position": 8.461538461538462,
      "prevPosition": 7.611111111111111
-    },
-    {
-     "query": "jester role description mafia",
-     "page": "en/roles/jester/",
-     "clicks": 0,
-     "impressions": 12,
-     "ctr": 0,
-     "position": 8.833333333333334,
-     "prevPosition": 8.90909090909091
     },
     {
      "query": "how to win as jester in mafia",
@@ -1703,9 +1712,9 @@
      "query": "judge description mafia",
      "page": "en/roles/judge/",
      "clicks": 1,
-     "impressions": 75,
-     "ctr": 0.013333333333333334,
-     "position": 7.8933333333333335,
+     "impressions": 76,
+     "ctr": 0.013157894736842105,
+     "position": 7.921052631578948,
      "prevPosition": 9.642857142857142
     },
     {
@@ -1849,8 +1858,8 @@
      "q": "mafia executioner",
      "page": "en/roles/executioner/",
      "tier": "long",
-     "position": 9.5,
-     "impressions": 2,
+     "position": 8.666666666666666,
+     "impressions": 3,
      "clicks": 0,
      "rankingPage": "en/roles/executioner/"
     },
@@ -2310,6 +2319,24 @@
      "impressions": 1,
      "clicks": 0,
      "rankingPage": "pl/roles/mafia/"
+    },
+    {
+     "q": "rusznikarz mafii",
+     "page": "pl/roles/gunsmith/",
+     "tier": "long",
+     "position": 4.363636363636363,
+     "impressions": 11,
+     "clicks": 0,
+     "rankingPage": "pl/roles/gunsmith/"
+    },
+    {
+     "q": "gra mafia zasady",
+     "page": "pl/rules/",
+     "tier": "mid",
+     "position": 76.85714285714286,
+     "impressions": 7,
+     "clicks": 0,
+     "rankingPage": "pl/rules/"
     }
    ]
   },
@@ -3568,22 +3595,24 @@
  "psi": [
   {
    "url": "https://mafiapro.app/ru/",
-   "performance": 99,
+   "performance": 98,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "1.7 s",
-   "cls": "0.041",
+   "lcp": "1.9 s",
+   "cls": "0.023",
    "tbt": "0 ms",
-   "fails": [],
+   "fails": [
+    "First Contentful Paint"
+   ],
    "field": null,
    "source": "lighthouse"
   },
   {
    "url": "https://mafiapro.app/en/",
-   "performance": 99,
+   "performance": 100,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "1.6 s",
+   "lcp": "0.9 s",
    "cls": "0.001",
    "tbt": "0 ms",
    "fails": [],
@@ -3592,15 +3621,13 @@
   },
   {
    "url": "https://mafiapro.app/ru/roles/don/",
-   "performance": 93,
+   "performance": 100,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "3.1 s",
+   "lcp": "1.8 s",
    "cls": "0.019",
    "tbt": "0 ms",
-   "fails": [
-    "Largest Contentful Paint"
-   ],
+   "fails": [],
    "field": null,
    "source": "lighthouse"
   }
@@ -3744,5 +3771,5 @@
    "status": 200
   }
  ],
- "rows": 716
+ "rows": 717
 }
