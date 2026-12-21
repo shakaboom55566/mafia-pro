@@ -70,8 +70,8 @@
     ]
   },
   "en/roles/judge/": {
-    "title": "Judge role in Mafia: description and rules | Mafia Pro",
-    "desc": "The Judge in the Mafia game can cancel one vote per game: nobody leaves and the town goes to sleep. Role description, when to use the veto, and a tip.",
+    "title": "Mafia Judge role description: one veto per game | Mafia Pro",
+    "desc": "Judge role description for the Mafia game: once per game, after the count, he cancels the vote and nobody leaves. What the veto costs and when to use it.",
     "intro": "The Judge is a town role in the Mafia game with a one-time day ability: he can cancel the result of a vote. Below — how the veto works, what it costs the Judge, and when to use it.",
     "faq": [
       ["What does the Judge do in the Mafia game?", "Once per game, after the votes are counted, he declares: “The town expels nobody.” The vote is cancelled, nobody leaves, and the town goes to sleep."],
@@ -90,8 +90,8 @@
     ]
   },
   "en/roles/citizen/": {
-    "title": "Citizen and Mafia: how the Citizen wins | Mafia Pro",
-    "desc": "The Citizen in the Mafia game has no night ability: he does not wake, reads as red and wins with the town once the whole mafia is out. Rules and a tip.",
+    "title": "Citizen and Mafia game: Citizen role rules | Mafia Pro",
+    "desc": "Citizen vs Mafia: the Citizen never wakes at night and reads as red. His only weapons are his word and his vote. How he wins with the town and a tip.",
     "intro": "The Citizen is a town role in the Mafia game with no abilities: no night action, only his word and his vote by day. Below — the rules of the role and how a Citizen helps the town beat the mafia.",
     "faq": [
       ["What does the Citizen do in the Mafia game?", "Nothing at night: the Citizen does not wake. By day he speaks, listens and votes — listen, count the votes and remember who voted for whom."],
@@ -137,6 +137,26 @@
       ["What does the Witch do in the Mafia game?", "At night she points to player A and player B: whatever A does tonight, A does it to B. She cannot point to herself."],
       ["What colour is the Witch on a check?", "Red. The family doesn't know who she is either."],
       ["When does the Witch win?", "With the mafia, if she survives to their victory."]
+    ]
+  },
+  "ru/roles/journalist/": {
+    "title": "Что делает журналист в мафии: правила роли | Mafia Pro",
+    "desc": "Журналист в мафии ночью сравнивает двух игроков, а ведущий жестом показывает: один у них цвет или разные. Правила роли, кого он видит красным и совет.",
+    "intro": "Журналист — активная ночная роль города в мафии: он не узнаёт цвет одного игрока, а сравнивает двух. Ниже — как ведущий отвечает на проверку и как пользоваться ролью.",
+    "faq": [
+      ["Что делает журналист в мафии?", "Ночью показывает двух игроков, А и Б. Ведущий отвечает жестом: большой палец вверх — у них один цвет; один палец вверх, другой вниз — разные."],
+      ["Может ли Журналист сравнить себя?", "Нет, себя сравнивать нельзя."],
+      ["Каким цветом Журналист видит Оборотня и Маньяка?", "Красным: при сравнении Оборотень и Маньяк считаются красными."]
+    ]
+  },
+  "ru/roles/bodyguard/": {
+    "title": "Что делает телохранитель в мафии: правила роли | Mafia Pro",
+    "desc": "Телохранитель в мафии закрывает собой одного игрока: если ночью в него стреляют, удар получает Телохранитель. Может ли его спасти Доктор и совет.",
+    "intro": "Телохранитель — активная ночная роль города в мафии: он выбирает, кого охранять, и принимает выстрел на себя. Ниже — правила роли, когда его спасает Доктор и кого лучше охранять.",
+    "faq": [
+      ["Что делает телохранитель в мафии?", "Ночью показывает игрока, которого охраняет. Если этой ночью в охраняемого стреляют, удар получает Телохранитель."],
+      ["Может ли Телохранитель охранять себя?", "Нет, себя охранять нельзя."],
+      ["Можно ли вылечить Телохранителя?", "Да, Доктор может вылечить его, как от любого выстрела, — кроме удара Палача."]
     ]
   },
   "ru/roles/kamikaze/": {

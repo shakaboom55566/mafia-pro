@@ -31,7 +31,8 @@
       { "q": "что делает мэр в мафии", "page": "ru/roles/mayor/", "tier": "long" },
       { "q": "что делает журналист в мафии", "page": "ru/roles/journalist/", "tier": "long" },
       { "q": "камикадзе в мафии это", "page": "ru/roles/kamikaze/", "tier": "long" },
-      { "q": "что делает камикадзе в мафии", "page": "ru/roles/kamikaze/", "tier": "long" }
+      { "q": "что делает камикадзе в мафии", "page": "ru/roles/kamikaze/", "tier": "long" },
+      { "q": "что делает дон мафии", "page": "ru/roles/don/", "tier": "long" }
     ]
   },
   "uk": {
@@ -115,7 +116,9 @@
       { "q": "rola lekarz mafia", "page": "pl/roles/doctor/", "tier": "long" },
       { "q": "don mafia", "page": "pl/roles/don/", "tier": "long" },
       { "q": "don w mafii", "page": "pl/roles/don/", "tier": "long" },
-      { "q": "mafia role", "page": "pl/roles/", "tier": "mid" }
+      { "q": "mafia role", "page": "pl/roles/", "tier": "mid" },
+      { "q": "rusznikarz mafii", "page": "pl/roles/gunsmith/", "tier": "long" },
+      { "q": "gra mafia zasady", "page": "pl/rules/", "tier": "mid" }
     ]
   },
   "hy": {
