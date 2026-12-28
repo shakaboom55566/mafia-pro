@@ -54,7 +54,7 @@
 })();
 </script>
 <meta name="mafia-api" content="__MAFIA_API__">
-<meta name="mafia-build" content="1.63.0-809331a">
+<meta name="mafia-build" content="1.65.0-7230e3f">
 <meta name="description" content="Игра «Мафия» в Telegram: приложение раздаёт карты, ведёт ночь, день и голосование. 55 ролей, классика на 10, онлайн-столы с голосом. Бесплатно.">
 <link rel="canonical" href="https://mafiapro.app/">
 <meta property="og:type" content="website">
@@ -71,7 +71,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b0a0e">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Armenian:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Armenian:wght@400;500;700;900&display=swap">
 <style>
 /* Mobile WebKit polish: no tap flash, no double-tap zoom on controls, no text callout on cards */
 html, body, .sheet, .face, .card, .cardback { -webkit-text-size-adjust: none; text-size-adjust: none; }
@@ -661,8 +661,8 @@ p { margin: 0; }
 .name-ico { display: inline-flex; align-items: center; gap: 6px; }
 .name-ico svg { width: 16px; height: 16px; opacity: .85; }
 
-/* ---------- Tabs: six ---------- */
-.tabbar .inner { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* ---------- Tabs: three (v89) ---------- */
+.tabbar .inner { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tab { font-size: 10px; }
 .tab span { max-width: 100%; white-space: nowrap; overflow: hidden; padding: 0 2px; }
 .fr-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); width: 100%; text-align: left; min-width: 0; }
@@ -1350,6 +1350,232 @@ html.lite .gd-img { box-shadow: none; }
 .oh-row > .grow { flex: 1; min-width: 0; }
 .oh-big .oh-badge.big { vertical-align: 3px; }
 .oh-prof { display: flex; align-items: center; gap: 8px; border-color: rgba(80, 200, 140, .5); color: #8ff0b6; }
+
+/* ============================================================
+   v89 LIQUID GLASS — the whole shell in one block, after everything else on purpose.
+   Three layers: the ambient night city (.amb, src/27-glass.js) → content on tinted glass (no live blur, cheap) →
+   floating chrome with a real backdrop blur: tab bar, top edge, sheet, toast, the round buttons.
+   Lite graphics and «reduce transparency» get the same shapes on solid colours (the end of the block).
+   ============================================================ */
+:root {
+  --bg: #0a090d;
+  --bg-2: rgba(255, 244, 232, .058);
+  --bg-3: rgba(255, 244, 232, .088);
+  --line: rgba(255, 240, 224, .085);
+  --line-2: rgba(255, 240, 224, .15);
+  --muted: #a69c92;
+  --solid-2: #1a161f;
+  --solid-3: #262029;
+  --glass: rgba(36, 30, 41, .44);
+  --glass-hi: inset 0 1px 0 rgba(255,255,255,.10), inset 0 0 0 .5px rgba(255,255,255,.04);
+  --blur: blur(22px) saturate(1.8);
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Roboto, 'Segoe UI', system-ui, 'Noto Sans Armenian', sans-serif;
+  --radius: 24px;
+  --radius-s: 16px;
+  --tab-h: 62px;
+  --tab-gap: 10px;
+  --spring: cubic-bezier(.3, 1.35, .5, 1);
+  --ease: cubic-bezier(.32, .72, 0, 1);
+}
+body { font-size: 16px; }
+h1, h2, h3 { font-family: var(--font-body); letter-spacing: -.02em; font-weight: 800; }
+h1 { font-weight: 800; } h2 { font-size: 20px; }
+.brand, .card .name, .winner h1 { font-family: var(--font-display); letter-spacing: 0; }
+select option { background: var(--solid-2); color: var(--fg); }
+
+/* the city light behind the glass */
+body::before { background: none; }
+.amb { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.amb i { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease; }
+.amb i.on { opacity: 1; }
+.amb .a-club { background:
+  radial-gradient(70% 34% at 88% 24%, rgba(216,150,64,.30), transparent 70%),
+  radial-gradient(80% 40% at 4% 46%, rgba(146,38,44,.34), transparent 70%),
+  radial-gradient(90% 40% at 96% 76%, rgba(46,62,120,.36), transparent 70%),
+  radial-gradient(80% 30% at 20% 102%, rgba(190,120,50,.26), transparent 70%); }
+.amb .a-night { background:
+  radial-gradient(80% 38% at 84% 22%, rgba(74,98,200,.36), transparent 70%),
+  radial-gradient(90% 44% at 0% 54%, rgba(40,48,120,.42), transparent 70%),
+  radial-gradient(80% 36% at 90% 88%, rgba(108,64,150,.30), transparent 70%); }
+.amb .a-day { background:
+  radial-gradient(90% 40% at 80% 20%, rgba(238,170,78,.36), transparent 70%),
+  radial-gradient(90% 42% at 2% 56%, rgba(168,84,44,.34), transparent 70%),
+  radial-gradient(80% 34% at 86% 92%, rgba(196,140,64,.26), transparent 70%); }
+
+/* the light rim of a glass edge */
+.tabbar .inner::before, .sheet::before, .topbar .back::before, .menu-item.primary::before, .toast::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+  background: linear-gradient(150deg, rgba(255,255,255,.50), rgba(255,255,255,.10) 28%, rgba(255,255,255,.03) 62%, rgba(255,255,255,.26));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+
+/* ---------- top: no strip, the content melts under the title ---------- */
+.topbar { background: none; padding: 10px 0 10px; margin-bottom: 4px; min-height: 58px; }
+.topbar::before { content: ""; position: absolute; z-index: -1; left: -16px; right: -16px; top: calc(-12px - env(safe-area-inset-top, 0px)); bottom: -14px; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: linear-gradient(rgba(10,9,13,.88), rgba(10,9,13,.66) 60%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+html.scrolled .topbar::before { opacity: 1; }
+.topbar .back { position: relative; width: 44px; height: 44px; border: 0; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: 0 6px 18px -8px rgba(0,0,0,.6); transition: transform .35s var(--spring); }
+.topbar .back:active { transform: scale(1.14); }
+.topbar .title h1 { font-size: 19px; font-weight: 700; }
+.topbar .title .sub { font-size: 13px; }
+/* large title on the root screens; shrinks as soon as the page scrolls */
+.topbar.root .title h1 { font-size: 32px; font-weight: 800; letter-spacing: -.03em; line-height: 1.12; transform-origin: 0 50%; transition: transform .3s var(--ease); }
+.topbar.root .title .sub { transition: opacity .2s, transform .3s var(--ease); }
+html.scrolled .topbar.root .title h1 { transform: translateY(9px) scale(.6); }
+html.scrolled .topbar.root .title .sub { opacity: 0; transform: translateY(-8px); }
+
+/* ---------- tab bar: a floating glass capsule with a sliding lens ---------- */
+.tabbar { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 12px calc(var(--tab-gap) + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.tabbar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: -22px; background: linear-gradient(transparent, rgba(10,9,13,.5) 80%); }
+.tabbar .inner { position: relative; max-width: 348px; padding: 4px; border-radius: 999px; pointer-events: auto; touch-action: none;
+  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: 0 14px 34px -12px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.08); }
+.tab { position: relative; z-index: 1; gap: 3px; border-radius: 999px; color: rgba(241,233,218,.72); font-weight: 600; transition: color .25s, transform .35s var(--spring); }
+.tab svg { width: 23px; height: 23px; }
+.tab:active { transform: scale(1.08); }
+.tab.active { color: var(--gold-2); }
+.tabbar .lens { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 999px; transform: translateX(calc(var(--i) * 100%)); pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.17), rgba(255,255,255,.07));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.12), 0 3px 12px -4px rgba(0,0,0,.5); }
+.tabbar .inner.drag .lens { background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.08)); }
+.screen { padding-bottom: calc(var(--tab-h) + var(--tab-gap) + env(safe-area-inset-bottom, 0px) + 26px); }
+.sticky-bottom { bottom: calc(var(--tab-h) + var(--tab-gap) + env(safe-area-inset-bottom, 0px) + 10px); background: none; z-index: 12; }
+.toast { bottom: calc(var(--tab-h) + var(--tab-gap) + env(safe-area-inset-bottom, 0px) + 14px); background: rgba(38,32,43,.66); border: 0; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); padding: 12px 18px; width: max-content; max-width: min(88vw, 420px); }
+
+/* ---------- controls: capsules ---------- */
+.btn { min-height: 50px; padding-top: 7px; padding-bottom: 7px; line-height: 1.2; border-radius: 25px; font-size: 16px; font-weight: 700; border-color: transparent; background: rgba(255,244,232,.115); box-shadow: var(--glass-hi); transition: transform .35s var(--spring), background .2s, opacity .2s; }
+.btn:active { transform: scale(.965); background: rgba(255,244,232,.2); }
+.btn.sm { min-height: 40px; border-radius: 20px; font-size: 14px; }
+.btn.xs { min-height: 32px; border-radius: 16px; font-size: 13px; padding: 4px 12px; }
+.btn.ghost { background: rgba(255,244,232,.06); border-color: transparent; color: var(--fg); }
+.btn.primary { background: linear-gradient(180deg, #f6d98f, #dfb158); box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -1px 0 rgba(120,76,10,.25), 0 10px 26px -12px rgba(224,170,76,.75); }
+.btn.primary:active { background: linear-gradient(180deg, #ffe7ac, #e8bd68); }
+.btn.danger { background: linear-gradient(180deg, #ee6a63, #c9443c); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 26px -14px rgba(217,83,74,.8); }
+.chip { padding: 9px 15px; font-size: 14px; font-weight: 600; border-color: transparent; background: rgba(255,244,232,.085); box-shadow: var(--glass-hi); transition: transform .35s var(--spring), background .2s; }
+.chip:active { transform: scale(.94); }
+.chip.active { background: linear-gradient(180deg, #f6d98f, #dfb158); }
+.segment { border-radius: 999px; border-color: transparent; padding: 3px; gap: 0; background: rgba(0,0,0,.28); box-shadow: inset 0 1px 3px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,255,255,.06); }
+.segment button, .setting .ctl .segment button { position: relative; isolation: isolate; border-radius: 999px; border: 1px solid transparent; background: none; font-weight: 600; transition: color .2s; }
+.segment button.active, .setting .ctl .segment button.active { background: none; border-color: transparent; color: var(--fg); }
+.segment button.active::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.1)); box-shadow: inset 0 1px 1px rgba(255,255,255,.32), 0 3px 10px -4px rgba(0,0,0,.6); }
+.setting .ctl .segment { min-width: 168px !important; gap: 0; }
+.setting .ctl .segment button { width: auto; height: 34px; padding: 0 6px; }
+.stepper .ctl button, .comp-row .ctl button, .setting .ctl button { border-radius: 50%; border-color: transparent; background: rgba(255,244,232,.115); box-shadow: var(--glass-hi); transition: transform .35s var(--spring), background .2s; }
+.stepper .ctl button:active, .comp-row .ctl button:active, .setting .ctl button:active { transform: scale(1.12); background: rgba(255,244,232,.24); }
+.comp-row .ctl button, .setting .ctl button { width: 34px; height: 34px; }
+.stepper .ctl button { width: 48px; height: 48px; }
+.switch, .setting .ctl button.switch { border-radius: 999px; background: rgba(255,244,232,.15); border: 0; width: 56px; min-width: 56px; }
+.switch::after { width: 32px; height: 26px; border-radius: 13px; background: #fff; transition: transform .4s var(--spring); }
+.switch.on::after { transform: translateX(18px); background: #fff; }
+.setting .ctl button.switch:active { transform: none; }
+.switch.on, .setting .ctl button.switch.on { background: linear-gradient(180deg, #e6b85e, #cf9c3e); }
+.input { border-radius: 16px; min-height: 46px; font-size: 16px; } /* 16px: iOS does not zoom into the field */
+
+/* ---------- surfaces ---------- */
+.panel, .menu-item, .stepper, .meter .m, .comp-row, .phase-head, .timer, .scen-row, .fr-row, .pl, .cand, .rv { box-shadow: var(--glass-hi); }
+.panel, .stepper, .timer { padding: 16px; }
+.comp-row, .fr-row, .pl, .scen-row, .cand, .rv, .warnbox, .okbox, .death, .pk { border-radius: 18px; }
+.eyebrow, .panel .eyebrow { font-size: 12px; letter-spacing: .06em; font-weight: 600; }
+/* the menu reads as one grouped list: the main action floats, the rest are rows */
+.menu { gap: 0; }
+.menu-item { position: relative; border-width: 0; padding: 13px 16px; min-height: 68px; transition: background .2s; }
+.menu > .menu-item { border-radius: 0; box-shadow: none; }
+.menu-item:active { transform: none; background: rgba(255,244,232,.13); }
+.menu > .menu-item::after { content: ""; position: absolute; left: 74px; right: 0; bottom: 0; height: 1px; background: var(--line); }
+.menu > .menu-item:first-child, .menu > .primary + .menu-item, .menu > :not(.menu-item) + .menu-item { border-top-left-radius: var(--radius); border-top-right-radius: var(--radius); }
+.menu > .menu-item:last-child { border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius); }
+.menu > .menu-item:last-child::after, .menu > .menu-item.primary::after { display: none; }
+.menu-item .t { font-size: 16.5px; font-weight: 600; letter-spacing: -.01em; }
+.menu-item .d { font-size: 13.5px; }
+.menu-item .ico { border-radius: 13px; border: 0; background: rgba(240,205,122,.13); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.menu-item.primary, .menu > .menu-item.primary { border-radius: var(--radius); padding: 16px;
+  background: linear-gradient(135deg, rgba(236,186,92,.30), rgba(150,60,40,.20) 60%, rgba(60,40,60,.28)); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); box-shadow: 0 18px 40px -22px rgba(0,0,0,.9); transition: transform .4s var(--spring); }
+.menu > .menu-item.primary { margin-bottom: 14px; }
+.menu-item.primary:active { transform: scale(.975); }
+.menu-item.primary .ico { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(180deg, #f6d98f, #dfb158); }
+.menu-item.primary .t { font-size: 19px; font-weight: 700; }
+.menu-item.primary .d { color: var(--fg-2); }
+
+/* v89 three tabs (28-nav.js) */
+.tab svg { width: 25px; height: 25px; } .tab span { font-size: 11.5px; }
+.tab-dot { position: absolute; top: 7px; left: 50%; margin-left: 9px; width: 9px; height: 9px; border-radius: 50%; background: #ee6a63; box-shadow: 0 0 0 2px rgba(28,23,32,.9); }
+.nav-group { margin-top: 0; } .nav-group + .nav-group { margin-top: 16px; }
+.nav-group > .menu-item > .grow { min-width: 0; }
+.nav-me .menu-item { min-height: 60px; padding: 10px 16px; } .nav-me .menu-item .ico { width: 40px; height: 40px; font-size: 18px; } .nav-me .menu-item .t { font-size: 16.5px; } .nav-me .menu > .menu-item::after { left: 70px; }
+.nav-me .menu-item { display: flex; align-items: center; } .nav-me .menu-item > div:not(.ico) { flex: 1 1 auto; min-width: 0; } .nav-me .menu-item > .chev { margin-left: auto; }
+.nav-v { color: var(--muted); font-size: 15px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-n { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #ee6a63; color: #fff; font-size: 13px; font-weight: 700; line-height: 24px; text-align: center; }
+.nav-me { display: flex; flex-direction: column; } .nav-me > .nav-group { margin-top: 16px; }
+.me-card { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; text-align: left; border-radius: var(--radius); background: linear-gradient(135deg, rgba(236,186,92,.22), rgba(150,60,40,.14) 60%, rgba(60,40,60,.22)); box-shadow: var(--glass-hi); transition: transform .4s var(--spring); }
+.me-card:active { transform: scale(.975); }
+.me-card .grow { min-width: 0; } .me-card .nm { display: flex; align-items: center; gap: 6px; font-size: 21px; font-weight: 800; letter-spacing: -.02em; } .me-card .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-card .un { color: var(--gold-2); font-size: 14px; } .me-card .d { margin-top: 3px; color: var(--fg-2); font-size: 13.5px; } .me-card .d b { color: var(--gold-2); }
+.me-card .chev { color: var(--muted); }
+
+/* home: the city stands behind the title, the first card of the menu lies over it */
+.hero { position: relative; padding: 22px 0 96px; margin-bottom: -58px; }
+.hero { pointer-events: none; } .hero > * { position: relative; z-index: 1; pointer-events: auto; }
+.hero > .skyline { pointer-events: none; }
+.hero ~ * { position: relative; z-index: 1; } /* a banner of an open table or the Discord panel may stand between the city and the menu */
+.hero + .panel, .hero + .stack > .panel:first-child { -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); }
+.hero h1 { font-size: 40px; margin-top: 4px; text-shadow: 0 2px 24px rgba(10,9,13,.7); }
+.hero .tag { font-size: 15.5px; color: var(--fg-2); text-shadow: 0 1px 12px rgba(10,9,13,.9); }
+.hero .skyline { position: absolute; z-index: 0; left: -16px; right: -16px; top: -12px; bottom: 0; height: auto; margin: 0; border: 0; background: none; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.hero .skyline::before, .hero .skyline::after { display: none; }
+.hero .skyline svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 330px; display: block; }
+.hero-links .btn { box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+
+/* ---------- sheet: a floating glass card; it is the only thing blurred, the scrim stays clear ---------- */
+.sheet-bg { background: rgba(5,4,8,.42); -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.sheet { position: relative; border: 0; border-radius: 34px; max-height: calc(100% - 28px - env(safe-area-inset-top, 0px)); padding: 0 18px 18px; background: rgba(27,22,32,.64); -webkit-backdrop-filter: blur(34px) saturate(1.8); backdrop-filter: blur(34px) saturate(1.8); box-shadow: 0 24px 60px -16px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.2); overscroll-behavior: contain; scrollbar-width: none; }
+.sheet::-webkit-scrollbar { display: none; }
+.sheet::before { display: none; }
+.sheet .grab { position: sticky; top: 0; z-index: 6; width: 100%; height: 26px; margin: 0; background: none; border-radius: 0; touch-action: none; cursor: grab; }
+.sheet .grab::after { content: ""; position: absolute; left: 50%; top: 9px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.34); }
+/* the scrim fades by colour, not by opacity: an opacity animation on the parent cuts the sheet off from the page and its blur has nothing to blur */
+.sheet-bg.enter { animation: scrimIn .3s ease; }
+@keyframes scrimIn { from { background-color: rgba(5,4,8,0); } }
+.sheet-bg.enter .sheet { animation: sheetUp .46s var(--ease); }
+@keyframes sheetUp { from { transform: translateY(102%); } to { transform: none; } }
+.sheet-ghost { position: fixed; inset: 0; z-index: 49; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; padding: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+
+.sheet .btn-row { flex-wrap: wrap; } .sheet .btn-row .btn.sm { flex: 1 1 40%; padding: 6px 10px; }
+
+/* ---------- moving between screens ---------- */
+.screen.enter { animation: navTab .3s var(--ease) backwards; }
+html[data-nav="push"] .screen.enter { animation-name: navPush; animation-duration: .4s; }
+html[data-nav="pop"] .screen.enter { animation-name: navPop; animation-duration: .4s; }
+@keyframes navTab { from { opacity: 0; transform: scale(.985); } }
+@keyframes navPush { from { opacity: 0; transform: translateX(44px); } }
+@keyframes navPop { from { opacity: 0; transform: translateX(-44px); } }
+
+/* the stage line in the middle of the table shares its class name with the room (.rt-stage) and was stretched to the room's height, which pushed the phase title over the players */
+.rt-center .rt-stage { width: auto; max-width: none; height: auto; aspect-ratio: auto; padding: 0; margin: 4px 0 0; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+
+/* things that lie over other things stay solid */
+.rt-seat .rt-av, .avatar, .dcw-av, .club-logo { background: var(--av-bg, var(--solid-3)); }
+.avatar { --bg-3: var(--solid-3); }
+.phase-head { border-color: transparent; }
+.phase-head.night { background: radial-gradient(120% 120% at 100% 0%, rgba(66,88,190,.55), rgba(20,26,62,.55) 60%); }
+.phase-head.day { background: radial-gradient(120% 120% at 100% 0%, rgba(226,156,66,.5), rgba(84,56,26,.5) 60%); }
+.phase-head .moon { box-shadow: inset -9px -4px 0 0 #232c5e, 0 0 24px 4px rgba(200,210,255,.2); }
+
+/* ---------- lite graphics and reduced transparency: the same shapes, no blur ---------- */
+html.lite { --bg-2: #18141c; --bg-3: #231e28; --line: #2a2530; --line-2: #3a343f; --glass: #211c27; }
+html.lite .topbar::before { background: linear-gradient(#0a090d 70%, transparent); -webkit-mask-image: none; mask-image: none; }
+html.lite .tabbar { background: none; }
+html.lite .sheet { background: #1a161f; }
+html.lite .toast { background: #2a242f; }
+html.lite .menu-item.primary { background: linear-gradient(135deg, #4a3619, #2c1a18); }
+html.lite .hero + .panel, html.lite .hero + .stack > .panel:first-child, html.lite .topbar::before, html.lite .topbar .back, html.lite .tabbar .inner, html.lite .sheet, html.lite .toast, html.lite .menu-item.primary { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.lite .screen.enter, html.lite .sheet-bg.enter, html.lite .sheet-bg.enter .sheet { animation: none !important; }
+html.lite .amb i, html.lite .topbar.root .title h1 { transition: none; }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --bg-2: #18141c; --bg-3: #231e28; --glass: #211c27; }
+  .topbar::before, .topbar .back, .tabbar .inner, .sheet, .toast, .menu-item.primary { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .sheet { background: #1a161f; } .toast { background: #2a242f; } .menu-item.primary { background: linear-gradient(135deg, #4a3619, #2c1a18); }
+}
 </style>
 </head><body>
 <div id="app"></div>
@@ -5416,7 +5642,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['Игра идёт «ночь — день», пока одна из сторон не победит. Экран итогов показывает победителя, карты всех игроков и {reviewTitle}: каждый ваш ход оценён — что было верно, что ошибкой и как было бы лучше. За результат и за полезные ходы начисляются очки.',
           '**Онлайн** итоги приходят каждому в приложение: ваша карта, очки за партию, рейтинг и ранг. Выбывший игрок во время партии видит только стол, а итоги получает в конце вместе со всеми.'],
         i: [['end', 'Итоги у ведущего: победитель и пьедестал'], ['end-review', 'Разбор партии: каждый ход с оценкой и очками'], ['p-end', 'Итоги в приложении игрока: очки и рейтинг']],
-        r: ['Прочитайте разбор своей партии — это самый быстрый способ научиться играть лучше.', 'Очки идут в общий рейтинг (вкладка {tabRatings}): там же ранги и сезоны.'] },
+        r: ['Прочитайте разбор своей партии — это самый быстрый способ научиться играть лучше.', 'Очки идут в общий рейтинг (Профиль → {tabRatings}): там же ранги и сезоны.'] },
       { t: 'Рекомендации игроку',
         r: ['Карта — только вам. Не показывайте экран и не комментируйте роль даже шёпотом.',
           'Слово ведущего во время партии — окончательное. Спорные моменты разбирайте после игры.',
@@ -5511,7 +5737,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['**{hvTable}** — вверху экрана игры, под строкой онлайна: тот же круглый стол, что видят игроки. Зелёная рамка — кто говорит (ночью — кто проснулся), красная — выставлен, стрелка →3 — голос за третьего, «…» — игрок ещё не ответил в приложении; выбывшие гаснут, фолы — жёлтым у номера. Нажмите на заголовок — стол свернётся и не будет мешать; приложение запомнит выбор. В онлайн-игре внизу экрана — **{tbChat}**: вы читаете всё, что пишут игроки, и можете написать им в любой момент, даже ночью; ваша строка помечена «ведущий».',
           'Внизу экрана игры три кнопки. {btnPlayers} — список игроков с ролями (видно только вам); нажмите игрока → {removePlayer} или {returnPlayer}, если кто-то ушёл или нарушил правила. {btnLog} — журнал всех событий партии, записи «только для ведущего» помечены. {btnEnd} — прервать партию.',
           '**Назад.** После каждого большого перехода (итоги ночи, утро, конец голосования) на экране есть кнопка ↩: {undoToNight}, {undoToDay}, {undoToVote} — она возвращает игру ровно на шаг назад.',
-          '**Настройки** (вкладка {tabSettings}): длина минутки, знакомства, балагана и оправдательной речи; {sReveal}; звук таймера; облегчённая графика для старых телефонов.',
+          '**Настройки** (Профиль → {tabSettings}): длина минутки, знакомства, балагана и оправдательной речи; {sReveal}; звук таймера; облегчённая графика для старых телефонов.',
           'Партия сохраняется на телефоне: если приложение закрылось, на главном экране будет {continueGame}.'],
         i: [['host-table', 'Стол на экране ведущего: кто говорит, кто выставлен, чьи голоса'], ['host-chat', 'Чат стола: ведущий читает всё и пишет в любой момент'], ['sheet-players', '«Игроки»: роли и ручное удаление или возврат игрока'], ['sheet-log', '«Журнал»: все события партии'], ['settings', 'Настройки: таймеры, открытие карт, звук']],
         r: ['Таймеры для новичков: минутка 60 с, балаган 2–3 минуты; опытному столу — 45 с.', 'Выбывшего игрока убирайте через {btnPlayers}, а не «на словах» — иначе приложение будет ждать его хода.'] },
@@ -5749,7 +5975,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['Гра йде «ніч — день», поки одна зі сторін не переможе. Екран підсумків показує переможця, карти всіх гравців і {reviewTitle}: кожен ваш хід оцінено — що було правильно, що помилкою і як було б краще. За результат і за корисні ходи нараховуються бали.',
           '**Онлайн** підсумки приходять кожному в застосунок: ваша карта, бали за партію, рейтинг і ранг. Гравець, що вибув, під час партії бачить лише стіл, а підсумки отримує наприкінці разом з усіма.'],
         i: [['end', 'Підсумки у ведучого: переможець і п’єдестал'], ['end-review', 'Розбір партії: кожен хід з оцінкою та балами'], ['p-end', 'Підсумки в застосунку гравця: бали й рейтинг']],
-        r: ['Прочитайте розбір своєї партії — це найшвидший спосіб навчитися грати краще.', 'Бали йдуть у загальний рейтинг (вкладка {tabRatings}): там же ранги й сезони.'] },
+        r: ['Прочитайте розбір своєї партії — це найшвидший спосіб навчитися грати краще.', 'Бали йдуть у загальний рейтинг (Профіль → {tabRatings}): там же ранги й сезони.'] },
       { t: 'Рекомендації гравцеві',
         r: ['Карта — лише вам. Не показуйте екран і не коментуйте роль навіть пошепки.',
           'Слово ведучого під час партії — остаточне. Спірні моменти розбирайте після гри.',
@@ -5844,7 +6070,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['**{hvTable}** — угорі екрана гри, під рядком онлайну: той самий круглий стіл, який бачать гравці. Зелена рамка — хто говорить (уночі — хто прокинувся), червона — виставлений, стрілка →3 — голос за третього, «…» — гравець ще не відповів у застосунку; вибулі гаснуть, фоли — жовтим біля номера. Натисніть на заголовок — стіл згорнеться й не заважатиме; застосунок запам’ятає вибір. В онлайн-грі внизу екрана — **{tbChat}**: ви читаєте все, що пишуть гравці, і можете написати їм будь-якої миті, навіть уночі; ваш рядок позначено «ведучий».',
           'Унизу екрана гри три кнопки. {btnPlayers} — список гравців з ролями (бачите лише ви); натисніть гравця → {removePlayer} або {returnPlayer}, якщо хтось пішов чи порушив правила. {btnLog} — журнал усіх подій партії, записи «лише для ведучого» позначено. {btnEnd} — перервати партію.',
           '**Назад.** Після кожного великого переходу (підсумки ночі, ранок, кінець голосування) на екрані є кнопка ↩: {undoToNight}, {undoToDay}, {undoToVote} — вона повертає гру рівно на крок назад.',
-          '**Налаштування** (вкладка {tabSettings}): довжина хвилинки, знайомства, балагану та виправдальної промови; {sReveal}; звук таймера; полегшена графіка для старих телефонів.',
+          '**Налаштування** (Профіль → {tabSettings}): довжина хвилинки, знайомства, балагану та виправдальної промови; {sReveal}; звук таймера; полегшена графіка для старих телефонів.',
           'Партія зберігається на телефоні: якщо застосунок закрився, на головному екрані буде {continueGame}.'],
         i: [['host-table', 'Стіл на екрані ведучого: хто говорить, хто виставлений, чиї голоси'], ['host-chat', 'Чат столу: ведучий читає все й пише будь-якої миті'], ['sheet-players', '«Гравці»: ролі та ручне вилучення чи повернення гравця'], ['sheet-log', '«Журнал»: усі події партії'], ['settings', 'Налаштування: таймери, відкриття карт, звук']],
         r: ['Таймери для новачків: хвилинка 60 с, балаган 2–3 хвилини; досвідченому столу — 45 с.', 'Гравця, що вибув, прибирайте через {btnPlayers}, а не «на словах» — інакше застосунок чекатиме на його хід.'] },
@@ -6081,7 +6307,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['The game runs night — day until one side wins. The results screen shows the winner, everyone’s cards and the {reviewTitle}: every move of yours is judged — what was right, what was a mistake and what would have been better. Points are given for the result and for useful moves.',
           '**Online** the results reach everyone in the app: your card, the points for the game, your rating and rank. A player who is out sees only the table during the game and gets the results at the end with everyone.'],
         i: [['end', 'The host’s results: the winner and the podium'], ['end-review', 'The game review: every move with a verdict and points'], ['p-end', 'The results in a player’s app: points and rating']],
-        r: ['Read the review of your game — the fastest way to play better.', 'Points go to the overall rating (the {tabRatings} tab), with ranks and seasons.'] },
+        r: ['Read the review of your game — the fastest way to play better.', 'Points go to the overall rating (Profile → {tabRatings}), with ranks and seasons.'] },
       { t: 'Recommendations for players',
         r: ['Your card is yours only. Don’t show the screen and don’t comment on your role even in a whisper.',
           'The host’s word during the game is final. Discuss disputes after the game.',
@@ -6176,7 +6402,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['**{hvTable}** — at the top of the game screen, under the online line: the same round table the players see. A green ring — who speaks (at night — who is awake), red — nominated, an arrow →3 — a vote for seat 3, “…” — the player has not answered in the app yet; the dead fade out, fouls show in yellow by the number. Tap the header to fold the table out of the way; the app remembers the choice. In an online game the bottom of the screen holds the **{tbChat}**: you read everything the players write and may write to them at any moment, even at night; your lines are marked “host”.',
           'Three buttons at the bottom of the game screen. {btnPlayers} — the players with their roles (visible to you only); tap a player → {removePlayer} or {returnPlayer} if somebody left or broke the rules. {btnLog} — the log of every event, “host only” entries marked. {btnEnd} — abort the game.',
           '**Back.** After every big transition (night results, morning, the end of a vote) the screen has an ↩ button: {undoToNight}, {undoToDay}, {undoToVote} — it returns the game exactly one step.',
-          '**Settings** (the {tabSettings} tab): the length of a minute, of introductions, of free talk and of a defence speech; {sReveal}; the timer sound; lighter graphics for old phones.',
+          '**Settings** (Profile → {tabSettings}): the length of a minute, of introductions, of free talk and of a defence speech; {sReveal}; the timer sound; lighter graphics for old phones.',
           'The game is saved on the phone: if the app closed, the home screen offers {continueGame}.'],
         i: [['host-table', 'The table on the host’s screen: who speaks, who is nominated, whose votes'], ['host-chat', 'The table chat: the host reads everything and writes at any moment'], ['sheet-players', '“Players”: roles and removing or returning a player by hand'], ['sheet-log', '“Log”: every event of the game'], ['settings', 'Settings: timers, open cards, sound']],
         r: ['Timers for beginners: a 60-second minute, 2–3 minutes of free talk; an experienced table — 45 seconds.', 'Remove a player who left through {btnPlayers}, not “by word” — otherwise the app waits for their move.'] },
@@ -6413,7 +6639,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['Gra toczy się „noc — dzień”, aż jedna ze stron wygra. Ekran wyników pokazuje zwycięzcę, karty wszystkich graczy i {reviewTitle}: każdy twój ruch jest oceniony — co było słuszne, co błędem i jak byłoby lepiej. Za wynik i za pożyteczne ruchy naliczane są punkty.',
           '**Online** wyniki przychodzą każdemu do aplikacji: twoja karta, punkty za partię, ranking i ranga. Gracz, który odpadł, w trakcie partii widzi tylko stół, a wyniki dostaje na końcu razem ze wszystkimi.'],
         i: [['end', 'Wyniki u prowadzącego: zwycięzca i podium'], ['end-review', 'Analiza partii: każdy ruch z oceną i punktami'], ['p-end', 'Wyniki w aplikacji gracza: punkty i ranking']],
-        r: ['Przeczytaj analizę swojej partii — to najszybszy sposób, by grać lepiej.', 'Punkty idą do ogólnego rankingu (zakładka {tabRatings}): tam też rangi i sezony.'] },
+        r: ['Przeczytaj analizę swojej partii — to najszybszy sposób, by grać lepiej.', 'Punkty idą do ogólnego rankingu (Profil → {tabRatings}): tam też rangi i sezony.'] },
       { t: 'Zalecenia dla gracza',
         r: ['Karta jest tylko twoja. Nie pokazuj ekranu i nie komentuj roli nawet szeptem.',
           'Słowo prowadzącego w czasie partii jest ostateczne. Sporne sytuacje omawiajcie po grze.',
@@ -6508,7 +6734,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['**{hvTable}** — u góry ekranu gry, pod wierszem online: ten sam okrągły stół, który widzą gracze. Zielona ramka — kto mówi (w nocy — kto się obudził), czerwona — wystawiony, strzałka →3 — głos na trzeciego, „…” — gracz jeszcze nie odpowiedział w aplikacji; wyeliminowani gasną, faule — na żółto przy numerze. Dotknij nagłówka — stół się zwinie i nie będzie przeszkadzał; aplikacja zapamięta wybór. W grze online na dole ekranu jest **{tbChat}**: czytasz wszystko, co piszą gracze, i możesz napisać do nich w każdej chwili, nawet w nocy; Twoje wiersze są oznaczone „prowadzący”.',
           'Na dole ekranu gry są trzy przyciski. {btnPlayers} — lista graczy z rolami (widzisz tylko ty); dotknij gracza → {removePlayer} albo {returnPlayer}, jeśli ktoś wyszedł lub złamał zasady. {btnLog} — dziennik wszystkich zdarzeń partii, wpisy „tylko dla prowadzącego” są oznaczone. {btnEnd} — przerwać partię.',
           '**Wstecz.** Po każdym dużym przejściu (wyniki nocy, ranek, koniec głosowania) na ekranie jest przycisk ↩: {undoToNight}, {undoToDay}, {undoToVote} — cofa grę dokładnie o krok.',
-          '**Ustawienia** (zakładka {tabSettings}): długość minutki, przedstawiania, swobodnej dyskusji i mowy obronnej; {sReveal}; dźwięk timera; lżejsza grafika dla starych telefonów.',
+          '**Ustawienia** (Profil → {tabSettings}): długość minutki, przedstawiania, swobodnej dyskusji i mowy obronnej; {sReveal}; dźwięk timera; lżejsza grafika dla starych telefonów.',
           'Partia zapisuje się na telefonie: jeśli aplikacja się zamknęła, na ekranie głównym będzie {continueGame}.'],
         i: [['host-table', 'Stół na ekranie prowadzącego: kto mówi, kto wystawiony, czyje głosy'], ['host-chat', 'Czat stołu: prowadzący czyta wszystko i pisze w każdej chwili'], ['sheet-players', '„Gracze”: role oraz ręczne usunięcie lub powrót gracza'], ['sheet-log', '„Dziennik”: wszystkie zdarzenia partii'], ['settings', 'Ustawienia: timery, odkrywanie kart, dźwięk']],
         r: ['Timery dla początkujących: minutka 60 s, swobodna dyskusja 2–3 minuty; doświadczony stół — 45 s.', 'Gracza, który wyszedł, usuwaj przez {btnPlayers}, a nie „słownie” — inaczej aplikacja będzie czekać na jego ruch.'] },
@@ -6745,7 +6971,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['Խաղն ընթանում է «գիշեր — ցերեկ», մինչև կողմերից մեկը հաղթի։ Արդյունքների էկրանը ցույց է տալիս հաղթողին, բոլոր խաղացողների քարտերը և {reviewTitle}. ձեր ամեն քայլը գնահատված է՝ ինչն էր ճիշտ, ինչը՝ սխալ, և ինչպես կլիներ ավելի լավ։ Արդյունքի և օգտակար քայլերի համար հաշվարկվում են միավորներ։',
           '**Առցանց** արդյունքները գալիս են յուրաքանչյուրի հավելված. ձեր քարտը, խաղի միավորները, վարկանիշը և աստիճանը։ Դուրս մնացած խաղացողը խաղի ընթացքում տեսնում է միայն սեղանը, իսկ արդյունքները ստանում է վերջում՝ բոլորի հետ։'],
         i: [['end', 'Արդյունքները վարողի մոտ. հաղթողը և պատվանդանը'], ['end-review', 'Խաղի վերլուծություն. ամեն քայլը գնահատականով և միավորներով'], ['p-end', 'Արդյունքները խաղացողի հավելվածում. միավորներ և վարկանիշ']],
-        r: ['Կարդացեք ձեր խաղի վերլուծությունը. դա ավելի լավ խաղալ սովորելու ամենաարագ ճանապարհն է։', 'Միավորները գնում են ընդհանուր վարկանիշ ({tabRatings} ներդիր). այնտեղ են նաև աստիճաններն ու սեզոնները։'] },
+        r: ['Կարդացեք ձեր խաղի վերլուծությունը. դա ավելի լավ խաղալ սովորելու ամենաարագ ճանապարհն է։', 'Միավորները գնում են ընդհանուր վարկանիշ (Պրոֆիլ → {tabRatings}). այնտեղ են նաև աստիճաններն ու սեզոնները։'] },
       { t: 'Խորհուրդներ խաղացողին',
         r: ['Քարտը միայն ձերն է։ Էկրանը մի ցույց տվեք և դերի մասին մի խոսեք անգամ շշուկով։',
           'Խաղի ընթացքում վարողի խոսքը վերջնական է։ Վիճելի պահերը քննարկեք խաղից հետո։',
@@ -6840,7 +7066,7 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
         p: ['**{hvTable}**՝ խաղի էկրանի վերևում, առցանց տողի տակ. նույն կլոր սեղանը, որը տեսնում են խաղացողները։ Կանաչ շրջանակ՝ ով է խոսում (գիշերը՝ ով է արթնացել), կարմիր՝ առաջադրված, սլաք →3՝ ձայն երրորդին, «…»՝ խաղացողը դեռ չի պատասխանել հավելվածում. դուրս մնացածները մարում են, ֆոլերը դեղին են՝ համարի կողքին։ Սեղմեք վերնագրին՝ սեղանը կծալվի և չի խանգարի. հավելվածը կհիշի ընտրությունը։ Առցանց խաղում էկրանի ներքևում **{tbChat}**-ն է. դուք կարդում եք այն ամենը, ինչ գրում են խաղացողները, և կարող եք գրել նրանց ցանկացած պահի, նույնիսկ գիշերը. ձեր տողերը նշված են «վարող»։',
           'Խաղի էկրանի ներքևում երեք կոճակ է։ {btnPlayers}՝ խաղացողների ցուցակը դերերով (տեսնում եք միայն դուք). սեղմեք խաղացողին → {removePlayer} կամ {returnPlayer}, եթե ինչ-որ մեկը հեռացել է կամ խախտել կանոնները։ {btnLog}՝ խաղի բոլոր իրադարձությունների մատյանը, «միայն վարողի համար» գրառումները նշված են։ {btnEnd}՝ ընդհատել խաղը։',
           '**Հետ։** Ամեն մեծ անցումից հետո (գիշերվա արդյունքներ, առավոտ, քվեարկության ավարտ) էկրանին կա ↩ կոճակ. {undoToNight}, {undoToDay}, {undoToVote}՝ այն վերադարձնում է խաղը ճիշտ մեկ քայլ հետ։',
-          '**Կարգավորումներ** ({tabSettings} ներդիր). րոպեի, ծանոթության, ազատ քննարկման և արդարացման խոսքի տևողությունը, {sReveal}, ժամաչափի ձայնը, թեթևացված գրաֆիկա հին հեռախոսների համար։',
+          '**Կարգավորումներ** (Պրոֆիլ → {tabSettings}). րոպեի, ծանոթության, ազատ քննարկման և արդարացման խոսքի տևողությունը, {sReveal}, ժամաչափի ձայնը, թեթևացված գրաֆիկա հին հեռախոսների համար։',
           'Խաղը պահպանվում է հեռախոսում. եթե հավելվածը փակվել է, գլխավոր էկրանին կլինի {continueGame}։'],
         i: [['host-table', 'Սեղանը վարողի էկրանին. ով է խոսում, ով է առաջադրված, ում ձայները'], ['host-chat', 'Սեղանի չատ. վարողը կարդում է ամեն ինչ և գրում ցանկացած պահի'], ['sheet-players', '«Խաղացողներ». դերերը և խաղացողին ձեռքով հանելը կամ վերադարձնելը'], ['sheet-log', '«Մատյան». խաղի բոլոր իրադարձությունները'], ['settings', 'Կարգավորումներ. ժամաչափեր, քարտերի բացում, ձայն']],
         r: ['Ժամաչափեր սկսնակների համար. րոպե՝ 60 վ, ազատ քննարկում՝ 2–3 րոպե. փորձառու սեղանին՝ 45 վ։', 'Հեռացած խաղացողին հանեք {btnPlayers}-ով, ոչ թե «խոսքով». այլապես հավելվածը կսպասի նրա քայլին։'] },
@@ -9575,6 +9801,7 @@ function render() {
     case 'deal': html = dealScreen(); break;
     case 'game': html = S.game ? (S.game.winner ? endScreen() : gameScreen()) : homeScreen(); break;
     case 'cards': html = cardsScreen(); break;
+    case 'me': html = meScreen(); break; // v89: the Profile tab (28-nav.js)
     case 'scenarios': html = scenariosScreen(); break;
     case 'mini': html = miniScreen(); break;
     case 'settings': html = settingsScreen(); break;
@@ -9661,6 +9888,7 @@ try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() =
 try { window.addEventListener('resize', () => fitCards()); } catch (e) {}
 
 /* ---------- Home ---------- */
+let meScreen = () => ''; // 28-nav.js
 function homeScreen() {
   const g = S.game; const u = U();
   const cont = g && !g.winner ? `<button class="menu-item primary" data-a="continue"><div class="ico">${I.play}</div><div><div class="t">${u.continueGame}</div><div class="d">${phaseName(g)} · ${tt(u.aliveOf, { alive: alive(g).length, n: g.n })}</div></div><span class="chev">${I.chev}</span></button>` : '';
@@ -10423,17 +10651,17 @@ function goGameOrHome() { S.screen = gameLive() ? 'game' : 'home'; }
 function go(screen) {
   if (screen === 'scenarios') S.ui.scenTab = 'free'; // the free scenarios always come first
   if (['profile', 'myprofile', 'pstats'].includes(screen)) { if (!['profile', 'myprofile', 'pstats'].includes(S.screen)) S.ui.profileFrom = S.screen; } // remember where a profile was opened from
-  S.screen = screen; S.tab = ['cards', 'settings', 'clubs', 'ratings', 'friends'].includes(screen) ? screen : (screen === 'club' ? 'clubs' : (['profile', 'myprofile', 'pstats', 'profiles'].includes(screen) ? (S.tab || 'game') : 'game'));
+  navPush(S.screen, screen); S.screen = screen; S.tab = ['profile', 'myprofile', 'pstats', 'profiles', 'guide'].includes(screen) ? (S.tab || 'game') : tabOf(screen); // v89: 28-nav.js
   window.scrollTo(0, 0); render();
 }
 function profileBackTarget() { const f = S.ui.profileFrom; return f && !['profile', 'myprofile', 'pstats', 'deal'].includes(f) ? f : (S.game && f === 'game' ? 'game' : 'home'); }
 
 const ACT = {
   privacy() { const l = ['ru', 'uk', 'en', 'pl', 'hy'].includes(S.settings.lang) ? S.settings.lang : 'en'; const url = 'https://mafiapro.app/' + l + '/privacy/'; try { const tw = window.Telegram && window.Telegram.WebApp; if (tw && tw.initData && tw.openLink) tw.openLink(url); else window.open(url, '_blank', 'noopener'); } catch (e) {} },
-  tab(el) { const id = el.dataset.id; S.tab = id; S.screen = id === 'game' ? (gameLive() ? 'game' : 'home') : id; S.ui.sheet = null; window.scrollTo(0, 0); render(); },
+  tab(el) { const id = el.dataset.id; S.tab = id; S.ui.trail = []; S.screen = id === 'game' ? (gameLive() ? 'game' : 'home') : id; S.ui.sheet = null; window.scrollTo(0, 0); render(); },
   go(el) { go(el.dataset.to); },
   lang(el) { S.settings.lang = el.dataset.id; setLang(el.dataset.id); render(); },
-  back() { if (S.screen === 'setup' && S.setup.scenario && SCENARIO[S.setup.scenario] && SCENARIO[S.setup.scenario].mini) { S.screen = 'mini'; } else if (S.screen === 'setup' || S.screen === 'deal') { S.screen = 'home'; } else if (S.screen === 'pstats' && ['myprofile', 'profile'].includes(S.ui.pstatsFrom)) { S.screen = S.ui.pstatsFrom; } else if (S.screen === 'profile' || S.screen === 'myprofile' || S.screen === 'pstats' || S.screen === 'profiles') { const to = profileBackTarget(); S.screen = to; S.tab = ['cards', 'settings', 'clubs', 'ratings', 'friends'].includes(to) ? to : (to === 'club' ? 'clubs' : 'game'); } else if (S.screen === 'club') { S.screen = 'clubs'; S.tab = 'clubs'; } else goGameOrHome(); S.ui.showAll = false; render(); },
+  back() { if (NAV_CHILD.includes(S.screen)) { const to = navPop(S.screen); S.screen = to; S.tab = tabOf(to); window.scrollTo(0, 0); } else if (S.screen === 'setup' && S.setup.scenario && SCENARIO[S.setup.scenario] && SCENARIO[S.setup.scenario].mini) { S.screen = 'mini'; } else if (S.screen === 'setup' || S.screen === 'deal') { S.screen = 'home'; } else if (S.screen === 'pstats' && ['myprofile', 'profile'].includes(S.ui.pstatsFrom)) { S.screen = S.ui.pstatsFrom; } else if (S.screen === 'profile' || S.screen === 'myprofile' || S.screen === 'pstats' || S.screen === 'profiles') { const to = profileBackTarget(); S.screen = to; S.tab = tabOf(to); } else if (S.screen === 'club') { S.screen = 'clubs'; S.tab = 'clubs'; } else goGameOrHome(); S.ui.showAll = false; render(); },
   new() { S.setup.scenario = null; if (S.setup.n < MIN_PLAYERS || S.setup.n > MAX_PLAYERS) S.setup.n = 10; S.setup.comp = presetFor(S.setup.n); S.ui.showAll = false; if (S.game && S.game.tg) clearTableSeats(); go('setup'); },
   continue() { go('game'); },
   n(el) { const d = +el.dataset.d; setN(S.setup.n + d); },
@@ -11137,7 +11365,7 @@ function tgInit() {
 function tgSync() {
   const tg = TG.app; if (!tg) return;
   try {
-    const atHome = S.screen === 'home' && !S.ui.sheet;
+    const atHome = (S.screen === 'home' || S.screen === 'cards' || S.screen === 'me') && !S.ui.sheet; // the roots of the three tabs
     if (tg.BackButton) { if (atHome) tg.BackButton.hide(); else tg.BackButton.show(); }
     // confirm before closing while a game is running (the game itself is saved locally anyway)
     if (S.game && !S.game.winner) tg.enableClosingConfirmation(); else tg.disableClosingConfirmation();
@@ -15539,6 +15767,258 @@ Object.assign(ACT, {
     return `<div class="sheet-bg ${enter === false ? '' : 'enter'}" data-a="sheet-close"><div class="sheet" data-stop="1"><div class="grab"></div>${admRatingSheetHTML()}<button class="btn ghost" style="margin-top:14px" data-a="sheet-close">${U().close}</button></div></div>`;
   };
 })();
+/* ============================================================
+   v89 THREE TABS — «Игра» · «Карты» · «Профиль»; everything else is one tap deeper, where people look for it
+   · Игра      only how to play: role / classic / small table, find a table, scenarios, the tournament
+   · Карты     Cards | Skins | Shop — one switch
+   · Профиль   my card on top, then friends, clubs, ratings · official hosts, the rules · settings
+   Screens under a tab have a Back button that returns to where they were opened from (S.ui.trail).
+   S.tab keeps the old fine-grained names (friends, clubs, …) — other modules and saves know them; the bar shows mainTab().
+   The core calls navPush / navPop / tabOf / mainTab from go() and ACT.back (04-ui.js).
+   ============================================================ */
+const MAIN_TABS = ['game', 'cards', 'me'];
+const NAV_ME = ['me', 'friends', 'clubs', 'club', 'ratings', 'settings', 'official'];
+const NAV_CHILD = ['friends', 'clubs', 'ratings', 'settings', 'shop', 'official']; // Back leads to where they were opened from
+const NAV_KEEP = NAV_CHILD.concat(['club', 'profile', 'myprofile', 'pstats', 'profiles', 'guide']); // going there does not forget the way back
+function tabOf(screen) { return screen === 'club' ? 'clubs' : screen === 'shop' ? 'cards' : ['cards', 'me', 'settings', 'clubs', 'ratings', 'friends'].includes(screen) ? screen : screen === 'official' ? 'me' : 'game'; }
+function mainTab() {
+  if (['cards', 'shop'].includes(S.screen)) return 'cards'; if (NAV_ME.includes(S.screen)) return 'me';
+  if (['profile', 'myprofile', 'pstats', 'profiles', 'guide'].includes(S.screen)) return S.tab === 'cards' ? 'cards' : !S.tab || S.tab === 'game' ? 'game' : 'me';
+  return 'game';
+}
+function navPush(from, to) {
+  let t = S.ui.trail || []; if (!NAV_KEEP.includes(to)) t = [];
+  else if (NAV_CHILD.includes(to) && from !== to) { const k = t.indexOf(to); if (k >= 0) t = t.slice(0, k); else if (from && from !== 'deal') t = t.concat(from).slice(-8); }
+  S.ui.trail = t;
+}
+function navPop(screen) {
+  const t = (S.ui.trail || []).slice(); let to = t.pop(); S.ui.trail = t;
+  if (to === 'game' && !gameLive()) to = 'home'; if (['profile', 'myprofile', 'pstats', 'club', 'guide'].includes(to)) { const r = tabOf(screen); to = r === 'cards' ? 'cards' : 'me'; S.ui.trail = []; }
+  return to && to !== screen ? to : (screen === 'shop' ? 'cards' : 'me');
+}
+const navBadge = () => (typeof FR !== 'undefined' && FR.incoming ? FR.incoming.length : 0) + (typeof CL !== 'undefined' && CL.invites ? CL.invites.length : 0);
+
+const NAV_T = {
+  ru: { tabMe: 'Профиль', meOpen: 'Статистика и история партий' }, uk: { tabMe: 'Профіль', meOpen: 'Статистика та історія партій' },
+  en: { tabMe: 'Profile', meOpen: 'Statistics and game history' }, pl: { tabMe: 'Profil', meOpen: 'Statystyki i historia partii' },
+  hy: { tabMe: 'Պրոֆիլ', meOpen: 'Վիճակագրություն և խաղերի պատմություն' }
+};
+const navT = () => NAV_T[L.code] || NAV_T.en;
+
+{
+  const itemsOf = html => { const o = {}; (html.match(/<button class="menu-item[\s\S]*?<\/button>/g) || []).forEach(b => { const a = (b.match(/data-a="([^"]+)"/) || [])[1], to = (b.match(/data-to="([^"]+)"/) || [])[1]; o[to || a] = b; }); return o; };
+  const plain = b => b ? b.replace('menu-item primary', 'menu-item') : '';
+  const group = list => { const h = list.filter(Boolean).join(''); return h ? `<div class="menu nav-group">${h}</div>` : ''; };
+
+  /* ---------- the Game tab: only ways to play ---------- */
+  const innerHome = homeScreen;
+  homeScreen = function () {
+    const html = innerHome.apply(this, arguments); const i = html.indexOf('<div class="menu">'); if (i < 0) return html;
+    const m = itemsOf(html.slice(i)); const cont = m.continue && m.continue.includes('menu-item primary');
+    return html.slice(0, i) + `<div class="menu">${cont ? m.continue : m.new}</div>`
+      + group([cont ? plain(m.new) : '', m['scen-use'], m.tables, m.mini, m.scenarios]) + group([m.tournament, cont ? '' : m.continue]);
+  };
+
+  /* ---------- the Cards tab: Cards | Skins | Shop ---------- */
+  const seg = on => { const u = U(); return `<div class="segment n3 nav-cards">${[['cards', u.skSegCards], ['skins', u.skSegSkins]].map(([id, l]) => `<button class="${on === id ? 'active' : ''}" data-a="cards-tab" data-v="${id}">${l}</button>`).join('')}<button class="${on === 'shop' ? 'active' : ''}" data-a="go" data-to="shop">${u.shop}</button></div>`; };
+  const innerCards = cardsScreen;
+  cardsScreen = function () {
+    return innerCards.apply(this, arguments).replace(/<div class="segment"><button class="[^"]*" data-a="cards-tab"[\s\S]*?<\/div>/, () => seg(S.ui.cardsTab === 'skins' ? 'skins' : 'cards'))
+      .replace(/<button class="btn xs ghost" data-a="go" data-to="shop">[^<]*<\/button>/, '');
+  };
+  const innerShop = shopScreen;
+  shopScreen = function () {
+    const t = S.ui.trail || [], from = t[t.length - 1]; let html = innerShop.apply(this, arguments);
+    if (from && from !== 'cards') return html; // opened from a locked card at the setup and so on: a separate screen with Back
+    html = html.replace(/<div class="topbar">([\s\S]*?)<button class="back"[\s\S]*?<\/button>/, '<div class="topbar root">$1');
+    return html.replace('<div class="stack">', () => '<div class="stack">' + seg('shop'));
+  };
+  const origTab = ACT['cards-tab'];
+  ACT['cards-tab'] = function (el) { if (S.screen === 'shop') { S.screen = 'cards'; S.tab = 'cards'; S.ui.trail = []; } return origTab.apply(this, arguments); };
+
+  /* ---------- the Profile tab ---------- */
+  meScreen = function () {
+    const u = U(), t = navT(), me = S.meId ? profById(S.meId) : null, tg = typeof TG !== 'undefined' && TG.app && apiBase();
+    if (tg) { if (!FR.list && !FR.busy) setTimeout(() => loadFriends(false), 0); if (!CL.list && !CL.busy) setTimeout(() => loadClubs(false), 0); }
+    const row = (to, ico, title, val, n) => `<button class="menu-item" data-a="go" data-to="${to}"><div class="ico">${ico}</div><div class="grow"><div class="t">${title}</div></div>${val ? `<span class="nav-v">${val}</span>` : ''}${n ? `<span class="nav-n num">${n}</span>` : ''}<span class="chev">${I.chev}</span></button>`;
+    const rk = me ? profRank(me) : null;
+    const card = me ? `<button class="me-card" data-a="go" data-to="myprofile">${typeof myFrame === 'function' && myFrame() ? frameWrap(avatarHTML(me, 'lg'), myFrame(), 72) : avatarHTML(me, 'lg')}<div class="grow"><div class="nm">${rankIco(rk, 22)}<span>${esc(me.name)}</span></div>${me.username ? `<div class="un">@${esc(me.username)}</div>` : ''}<div class="d"><b class="num">${rk && rk.points ? rk.points : profStats(me).rating}</b> ${u.rating.toLowerCase()} · ${t.meOpen.toLowerCase()}</div></div><span class="chev">${I.chev}</span></button>`
+      : `<div class="panel" style="text-align:center"><div class="hint" style="margin-bottom:12px">${u.profilesEmpty}</div><button class="btn primary" data-a="prof-new" data-me="1">${u.createMy}</button></div>`;
+    const fr = tg && FR.incoming ? FR.incoming.length : 0, inv = tg && CL.invites ? CL.invites.length : 0, club = tg && CL.mine ? esc(CL.mine.name) : '';
+    const home = itemsOf(innerHome()); const lang = (LANGS.find(x => x[0] === L.code) || ['', ''])[1];
+    const guide = typeof guideButtonHTML === 'function' ? guideButtonHTML('host', 'role').replace(/<div class="d">[\s\S]*?<\/div>/, '').replace(' gd-entry', '') : '';
+    return `${topbar(t.tabMe, '', false)}<div class="nav-me">${card}
+      ${group([row('friends', I.friends, u.tabFriends, '', fr), row('clubs', I.club, u.tabClubs, club, inv), row('ratings', I.trophy, u.tabRatings, '')])}
+      ${group([home.official, guide])}
+      ${group([row('settings', I.gear, u.tabSettings, lang)])}</div>`;
+  };
+
+  tabbar = function () {
+    const on = mainTab(), n = navBadge(), u = U(); const t = (id, ico, lbl, b) => `<button class="tab ${on === id ? 'active' : ''}" data-a="tab" data-id="${id}"${on === id ? ' aria-current="page"' : ''}>${ico}${b ? '<i class="tab-dot"></i>' : ''}<span>${lbl}</span></button>`;
+    return `<nav class="tabbar"><div class="inner">${t('game', I.game, u.tabGame)}${t('cards', I.cards, u.tabCards)}${t('me', I.person, navT().tabMe, n)}</div></nav>`;
+  };
+
+  /* screens that used to be tabs get a Back button */
+  const back = fn => function () { const h = fn.apply(this, arguments); return h.includes('class="back"') ? h : h.replace('<div class="topbar root">', '<div class="topbar">').replace('<div class="topbar">', () => '<div class="topbar">' + backBtn()); };
+  const backBtn = () => { const m = topbar('', '', true).match(/<button class="back"[\s\S]*?<\/button>/); return m ? m[0] : ''; };
+  friendsScreen = back(friendsScreen); ratingsScreen = back(ratingsScreen);
+  const innerSettings = settingsScreen;
+  settingsScreen = back(function () { return innerSettings.apply(this, arguments).replace(/<button class="menu-item" data-a="go" data-to="myprofile">[\s\S]*?<\/button>/, ''); }); // my profile is the tab itself now
+}
+/* ============================================================
+   v89 LIQUID GLASS — the living part of the shell (styles: the end of 01-head.html)
+   · .amb        the ambient light behind the glass: club / night / day, follows the phase header on the screen
+   · lens        slides between the tabs and stretches on the way; a finger can drag it along the bar
+   · refraction  Chromium only (Telegram for Android and desktop): the rim of the tab bar bends what is under it
+   · sheet       is dragged down by its grabber; on closing it slides away instead of vanishing
+   · nav         push / pop / tab animation by the direction of the move
+   Everything here is decoration: any failure leaves a working app. Lite graphics turns the motion and the refraction off.
+   ============================================================ */
+const GLASS = { tab: -1, segs: null, screen: null, nav: 'tab', skipClick: 0, w: 0, amb: null };
+
+/* the night city of Castelmar for the home screen: three rows of houses with lit windows, always the same (seeded) */
+const skylineSVG = (() => {
+  let cache = '';
+  return () => {
+    if (cache) return cache;
+    let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const row = (base, hMin, hMax, wMin, wMax, fill, lit, op) => {
+      let x = -8, d = '', win = '';
+      while (x < 398) {
+        const w = Math.round(wMin + rnd() * (wMax - wMin)), h = Math.round(hMin + rnd() * (hMax - hMin)), y = base - h, k = rnd();
+        d += `M${x} 340V${y}` + (k < .2 ? `l${w / 2} -${Math.round(w * .55)}l${w / 2} ${Math.round(w * .55)}` : k < .45 ? `h${Math.round(w * .28)}v-9h${Math.round(w * .44)}v9h${w - Math.round(w * .28) - Math.round(w * .44)}` : k < .55 ? `h${w / 2 - 1}v-24h2v24h${w / 2 - 1}` : `h${w}`) + `V340z`;
+        if (lit) for (let wy = y + 9; wy < 330; wy += 11) for (let wx = x + 6; wx < x + w - 6; wx += 8) if (rnd() < lit) win += `M${wx} ${wy}h3v5h-3z`;
+        x += w + (rnd() < .3 ? 3 : 0);
+      }
+      return `<path d="${d}" fill="${fill}"/>${win ? `<path d="${win}" fill="#f3c46c" opacity="${op}"/>` : ''}`;
+    };
+    cache = `<svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="gsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a090d" stop-opacity="0"/><stop offset=".55" stop-color="#2c1a2e" stop-opacity=".75"/><stop offset="1" stop-color="#8a4a30"/></linearGradient><radialGradient id="gmo"><stop offset="0" stop-color="#ffe9bd" stop-opacity=".55"/><stop offset=".3" stop-color="#f0c67c" stop-opacity=".2"/><stop offset="1" stop-color="#f0c67c" stop-opacity="0"/></radialGradient><linearGradient id="gfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d98a4a" stop-opacity="0"/><stop offset="1" stop-color="#d98a4a" stop-opacity=".34"/></linearGradient></defs>`
+      + `<rect width="390" height="330" fill="url(#gsk)"/><circle cx="346" cy="103" r="96" fill="url(#gmo)"/><circle cx="346" cy="103" r="18" fill="#fbe6bd"/><circle cx="341" cy="98" r="4" fill="#e6c88f" opacity=".6"/><circle cx="351" cy="109" r="6" fill="#e6c88f" opacity=".45"/>`
+      + row(262, 34, 92, 20, 40, '#3a2436', 0, 0) + `<rect y="170" width="390" height="160" fill="url(#gfg)"/>` + row(292, 40, 104, 26, 48, '#22172a', .2, .5) + row(326, 30, 88, 34, 62, '#120d18', .26, .85) + `</svg>`;
+    return cache;
+  };
+})();
+
+{
+  const doc = typeof document !== 'undefined' ? document : null;
+  const live = () => !!(doc && doc.documentElement && doc.documentElement.setAttribute && doc.body && doc.body.appendChild);
+  const calm = () => LITE.on || !(typeof Element !== 'undefined' && Element.prototype.animate);
+  const SPRING = 'cubic-bezier(.3,1.35,.5,1)', EASE = 'cubic-bezier(.32,.72,0,1)';
+
+  /* ---------- markup ---------- */
+  const origTop = topbar;
+  topbar = function (title, sub, back = true) { const h = origTop(title, sub, back); return back ? h : h.replace('class="topbar"', 'class="topbar root"'); };
+  const origBar = tabbar;
+  tabbar = function () { const i = MAIN_TABS.indexOf(mainTab()); return i < 0 ? origBar() : origBar().replace('<div class="inner">', `<div class="inner"><i class="lens" style="--i:${i}"></i>`); };
+  const origHome = homeScreen;
+  homeScreen = function () { return origHome().replace('<div class="skyline"></div>', () => `<div class="skyline">${skylineSVG()}</div>`); };
+
+  /* ---------- ambient light ---------- */
+  const ambient = () => {
+    if (!GLASS.amb) { GLASS.amb = doc.createElement('div'); GLASS.amb.className = 'amb'; GLASS.amb.setAttribute('aria-hidden', 'true'); GLASS.amb.innerHTML = '<i class="a-club"></i><i class="a-night"></i><i class="a-day"></i>'; doc.body.insertBefore(GLASS.amb, doc.body.firstChild); }
+    const mood = doc.querySelector('.phase-head.night') ? 'night' : doc.querySelector('.phase-head.day') ? 'day' : 'club';
+    if (mood === GLASS.mood) return; GLASS.mood = mood;
+    GLASS.amb.childNodes.forEach(n => n.classList.toggle('on', n.classList.contains('a-' + mood)));
+  };
+
+  /* ---------- the lens ---------- */
+  const moveLens = () => {
+    const inner = doc.querySelector('.tabbar .inner'), lens = inner && inner.querySelector('.lens'); const to = MAIN_TABS.indexOf(mainTab()), from = GLASS.tab; GLASS.tab = lens ? to : -1;
+    if (!lens || from < 0 || from === to || calm()) return;
+    const mid = (from + to) / 2, st = 1 + Math.min(.55, Math.abs(to - from) * .16);
+    lens.animate([{ transform: `translateX(${from * 100}%)` }, { transform: `translateX(${mid * 100}%) scale(${st}, .86)`, offset: .4 }, { transform: `translateX(${to * 100}%)` }], { duration: 460, easing: 'cubic-bezier(.3,1.1,.4,1)' });
+  };
+  const segState = () => Array.prototype.map.call(doc.querySelectorAll('.segment'), sg => ({ n: sg.children.length, i: Array.prototype.findIndex.call(sg.children, b => b.classList.contains('active')) }));
+  const moveSegs = (was, now) => {
+    if (!was || calm() || was.length !== now.length) return;
+    doc.querySelectorAll('.segment').forEach((sg, k) => { const a = was[k], b = now[k]; if (a.n !== b.n || a.i === b.i || a.i < 0 || b.i < 0) return; const from = sg.children[a.i], to = sg.children[b.i]; const dx = from.offsetLeft - to.offsetLeft, dy = from.offsetTop - to.offsetTop; try { to.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 380, easing: SPRING, pseudoElement: '::before' }); } catch (e) {} });
+  };
+
+  /* ---------- refraction (Chromium: backdrop-filter takes an SVG filter) ---------- */
+  const canRefract = () => { const ua = navigator.userAgent || ''; return /Chrome\/(\d+)/.test(ua) && Number(RegExp.$1) >= 113 && !/iPhone|iPad|iPod/.test(ua); };
+  const refract = () => {
+    const inner = doc.querySelector('.tabbar .inner'); if (!inner || !inner.style) return;
+    if (LITE.on || !canRefract()) return;
+    const w = inner.offsetWidth, h = inner.offsetHeight; if (!w || !h) return;
+    if (GLASS.w !== w) {
+      GLASS.w = w;
+      // displacement map: neutral grey inside, the last 16 px of the capsule push the sample towards the middle — a thick glass rim
+      const cv = doc.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d'); const im = cx.createImageData(w, h), r = h / 2, rim = 16;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const px = x + .5, py = y + .5, qx = Math.min(Math.max(px, r), w - r), dx = px - qx, dy = py - r, d = Math.sqrt(dx * dx + dy * dy) || 1, e = Math.max(0, 1 - (r - d) / rim), k = Math.min(1, e) * Math.min(1, e), i = (y * w + x) * 4;
+        im.data[i] = 128 - 127 * k * dx / d; im.data[i + 1] = 128 - 127 * k * dy / d; im.data[i + 2] = 128; im.data[i + 3] = 255;
+      }
+      cx.putImageData(im, 0, 0);
+      let box = doc.getElementById('glass-fx'); if (!box) { box = doc.createElement('div'); box.id = 'glass-fx'; box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; doc.body.appendChild(box); }
+      box.innerHTML = `<svg width="0" height="0"><filter id="glass-rim" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feImage href="${cv.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="b" in2="m" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
+    }
+    inner.style.backdropFilter = 'url(#glass-rim) saturate(1.7)';
+  };
+
+  /* ---------- the sheet leaves the way it came ---------- */
+  const ghost = old => {
+    if (!old || calm() || doc.querySelector('.sheet-bg')) return;
+    const g = doc.createElement('div'); g.className = 'sheet-ghost'; g.setAttribute('aria-hidden', 'true'); const top = old.scrollTop, y = GLASS.dragY || 0;
+    old.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); old.style.animation = 'none'; old.style.transform = '';
+    g.appendChild(old); doc.body.appendChild(g); old.scrollTop = top;
+    const a = old.animate([{ transform: `translateY(${y}px)` }, { transform: 'translateY(105%)' }], { duration: 280, easing: EASE, fill: 'forwards' });
+    const off = () => { if (g.parentNode) g.parentNode.removeChild(g); }; a.onfinish = off; setTimeout(off, 500);
+  };
+
+  const origRender = render;
+  render = function () {
+    let old = null, segs = null;
+    try { if (live()) {
+      const mt = mainTab(); GLASS.nav = GLASS.back ? 'pop' : (GLASS.tabWas !== mt && MAIN_TABS.concat('home').includes(S.screen)) || (['cards', 'shop'].includes(S.screen) && ['cards', 'shop'].includes(GLASS.screen)) ? 'tab' : 'push'; GLASS.tabWas = mt; GLASS.back = false;
+      if (GLASS.screen !== S.screen) doc.documentElement.setAttribute('data-nav', GLASS.nav);
+      old = !S.ui.sheet ? doc.querySelector('.sheet-bg .sheet') : null; if (GLASS.screen === S.screen) segs = segState(); GLASS.screen = S.screen;
+    } } catch (e) {}
+    origRender.apply(this, arguments);
+    try { if (live()) { ambient(); refract(); moveLens(); if (segs) moveSegs(segs, segState()); ghost(old); GLASS.dragY = 0; onScroll(); } } catch (e) {}
+  };
+  const origBack = ACT.back; ACT.back = function () { GLASS.back = true; try { return origBack.apply(this, arguments); } finally { GLASS.back = false; } };
+
+  /* ---------- scroll edge ---------- */
+  const onScroll = () => doc.documentElement.classList.toggle('scrolled', (window.pageYOffset || 0) > 14);
+
+  if (doc && doc.addEventListener && typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('scroll', () => { try { onScroll(); } catch (e) {} }, { passive: true });
+    window.addEventListener('resize', () => { try { refract(); } catch (e) {} });
+
+    /* fingers: the lens along the bar, the sheet by its grabber */
+    let drag = null;
+    doc.addEventListener('pointerdown', e => {
+      const t = e.target; if (!t || !t.closest || e.button) return;
+      const inner = t.closest('.tabbar .inner');
+      if (inner && !LITE.on) { drag = { kind: 'tab', x: e.clientX, el: inner, lens: inner.querySelector('.lens'), on: false }; return; }
+      const grab = t.closest('.sheet .grab'); if (grab) drag = { kind: 'sheet', y: e.clientY, t: Date.now(), el: grab.closest('.sheet'), on: true };
+    });
+    const tabPos = (d, x) => { const r = d.el.getBoundingClientRect(), w = (r.width - 8) / MAIN_TABS.length; return Math.max(0, Math.min(MAIN_TABS.length - 1, (x - r.left - 4) / w - .5)); };
+    doc.addEventListener('pointermove', e => {
+      if (!drag) return; const d = drag;
+      if (!d.el.isConnected) { drag = null; return; }
+      if (d.kind === 'tab') {
+        if (!d.on && Math.abs(e.clientX - d.x) < 9) return; if (!d.lens) return;
+        if (!d.on) { d.on = true; d.el.classList.add('drag'); }
+        const p = tabPos(d, e.clientX), i = Math.round(p); d.lens.style.transform = `translateX(${p * 100}%) scale(1.12, 1.06)`; if (d.i !== undefined && d.i !== i) tgHaptic('select'); d.i = i;
+      } else { const y = Math.max(0, e.clientY - d.y); d.dy = y; d.el.style.animation = 'none'; d.el.style.transform = `translateY(${y}px)`; }
+    });
+    const up = e => {
+      if (!drag) return; const d = drag; drag = null; if (!d.el.isConnected) return;
+      if (d.kind === 'tab') {
+        if (!d.on) return; d.el.classList.remove('drag'); GLASS.skipClick = Date.now(); const id = MAIN_TABS[d.i === undefined ? MAIN_TABS.indexOf(mainTab()) : d.i];
+        d.lens.style.transform = ''; if (e.type === 'pointerup' && id !== mainTab()) { GLASS.tab = d.i; ACT.tab({ dataset: { id } }); }
+      } else {
+        const dy = d.dy || 0, v = dy / Math.max(1, Date.now() - d.t);
+        if (e.type === 'pointerup' && (dy > 110 || (dy > 24 && v > .55))) { GLASS.dragY = dy; ACT['sheet-close']({ dataset: {} }); }
+        else { d.el.style.transform = ''; if (dy && !calm()) d.el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 360, easing: SPRING }); }
+      }
+    };
+    doc.addEventListener('pointerup', up); doc.addEventListener('pointercancel', up);
+    // the click that follows a drag along the bar is not a tap on a tab
+    doc.addEventListener('click', e => { if (GLASS.skipClick && Date.now() - GLASS.skipClick < 400 && e.target.closest && e.target.closest('.tabbar')) { e.stopPropagation(); e.preventDefault(); } GLASS.skipClick = 0; }, true);
+  }
+}
 /* ============================================================
    SHOP: premium cards (2 $) and scenarios (9.99 $), demo purchases,
    scenario setup, live-art parallax

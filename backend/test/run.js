@@ -18,6 +18,10 @@ import { cityKey } from '../src/cities.js';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 
+// the clock of the test stands on a day inside season 1: it ended on 15.12.2026 and the season checks began to fail with the calendar
+const RealDate = Date, CLOCK = RealDate.UTC(2026, 9, 30, 12) - RealDate.now();
+globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + CLOCK); } static now() { return RealDate.now() + CLOCK; } };
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const worker = (await import('../src/index.js')).default;
 const tg = await startMockTelegram(8790);
