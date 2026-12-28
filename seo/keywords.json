@@ -88,6 +88,8 @@
       { "q": "mafia tracker", "page": "en/roles/tracker/", "tier": "long" },
       { "q": "bodyguard role description mafia", "page": "en/roles/bodyguard/", "tier": "long" },
       { "q": "judge role description mafia", "page": "en/roles/judge/", "tier": "long" },
+      { "q": "judge description mafia", "page": "en/roles/judge/", "tier": "long" },
+      { "q": "jester role description mafia", "page": "en/roles/jester/", "tier": "long" },
       { "q": "puppeteer mafia roblox", "page": "en/roles/puppeteer/", "tier": "long" },
       { "q": "sheriff in mafia game", "page": "en/roles/sheriff/", "tier": "long" },
       { "q": "jester mafia", "page": "en/roles/jester/", "tier": "long" },
@@ -118,6 +120,7 @@
       { "q": "don w mafii", "page": "pl/roles/don/", "tier": "long" },
       { "q": "mafia role", "page": "pl/roles/", "tier": "mid" },
       { "q": "rusznikarz mafii", "page": "pl/roles/gunsmith/", "tier": "long" },
+      { "q": "mafia aplikacja", "page": "pl/", "tier": "mid" },
       { "q": "gra mafia zasady", "page": "pl/rules/", "tier": "mid" }
     ]
   },
