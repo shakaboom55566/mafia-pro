@@ -25,8 +25,8 @@ const skylineSVG = (() => {
       }
       return `<path d="${d}" fill="${fill}"/>${win ? `<path d="${win}" fill="#f3c46c" opacity="${op}"/>` : ''}`;
     };
-    cache = `<svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="gsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a090d" stop-opacity="0"/><stop offset=".55" stop-color="#2c1a2e" stop-opacity=".75"/><stop offset="1" stop-color="#8a4a30"/></linearGradient><radialGradient id="gmo"><stop offset="0" stop-color="#ffe9bd" stop-opacity=".55"/><stop offset=".3" stop-color="#f0c67c" stop-opacity=".2"/><stop offset="1" stop-color="#f0c67c" stop-opacity="0"/></radialGradient><linearGradient id="gfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d98a4a" stop-opacity="0"/><stop offset="1" stop-color="#d98a4a" stop-opacity=".34"/></linearGradient></defs>`
-      + `<rect width="390" height="330" fill="url(#gsk)"/><circle cx="346" cy="103" r="96" fill="url(#gmo)"/><circle cx="346" cy="103" r="18" fill="#fbe6bd"/><circle cx="341" cy="98" r="4" fill="#e6c88f" opacity=".6"/><circle cx="351" cy="109" r="6" fill="#e6c88f" opacity=".45"/>`
+    cache = `<svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="gsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a090d" stop-opacity="0"/><stop offset=".55" stop-color="#2c1a2e" stop-opacity=".75"/><stop offset="1" stop-color="#8a4a30"/></linearGradient><linearGradient id="gfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d98a4a" stop-opacity="0"/><stop offset="1" stop-color="#d98a4a" stop-opacity=".34"/></linearGradient></defs>`
+      + `<rect width="390" height="330" fill="url(#gsk)"/>`
       + row(262, 34, 92, 20, 40, '#3a2436', 0, 0) + `<rect y="170" width="390" height="160" fill="url(#gfg)"/>` + row(292, 40, 104, 26, 48, '#22172a', .2, .5) + row(326, 30, 88, 34, 62, '#120d18', .26, .85) + `</svg>`;
     return cache;
   };
@@ -44,7 +44,7 @@ const skylineSVG = (() => {
   const origBar = tabbar;
   tabbar = function () { const i = MAIN_TABS.indexOf(mainTab()); return i < 0 ? origBar() : origBar().replace('<div class="inner">', `<div class="inner"><i class="lens" style="--i:${i}"></i>`); };
   const origHome = homeScreen;
-  homeScreen = function () { return origHome().replace('<div class="skyline"></div>', () => `<div class="skyline">${skylineSVG()}</div>`); };
+  homeScreen = function () { return origHome().replace('<div class="skyline"></div>', () => `<div class="skyline">${skylineSVG()}<i class="moon"></i></div>`); };
 
   /* ---------- ambient light ---------- */
   const ambient = () => {

@@ -54,7 +54,7 @@
 })();
 </script>
 <meta name="mafia-api" content="__MAFIA_API__">
-<meta name="mafia-build" content="1.65.0-7230e3f">
+<meta name="mafia-build" content="1.65.0-85a479c">
 <meta name="description" content="Игра «Мафия» в Telegram: приложение раздаёт карты, ведёт ночь, день и голосование. 55 ролей, классика на 10, онлайн-столы с голосом. Бесплатно.">
 <link rel="canonical" href="https://mafiapro.app/">
 <meta property="og:type" content="website">
@@ -1524,6 +1524,9 @@ html.scrolled .topbar.root .title .sub { opacity: 0; transform: translateY(-8px)
 .hero .skyline { position: absolute; z-index: 0; left: -16px; right: -16px; top: -12px; bottom: 0; height: auto; margin: 0; border: 0; background: none; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
 .hero .skyline::before, .hero .skyline::after { display: none; }
 .hero .skyline svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 330px; display: block; }
+/* the moon is not a part of the scaled picture: on a wide screen it would climb onto the language button */
+.hero .skyline .moon { position: absolute; top: 86px; right: 26px; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 36% 38%, #e9cf9b 0 4px, transparent 5px), radial-gradient(circle at 64% 66%, #ecd3a1 0 6px, transparent 7px), #fbe6bd; box-shadow: 0 0 34px 12px rgba(240,198,124,.32), 0 0 90px 44px rgba(240,198,124,.13); }
+@media (min-width: 481px) { .hero .skyline svg { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); } .hero .skyline { overflow: visible; } }
 .hero-links .btn { box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
 
 /* ---------- sheet: a floating glass card; it is the only thing blurred, the scrim stays clear ---------- */
@@ -15892,8 +15895,8 @@ const skylineSVG = (() => {
       }
       return `<path d="${d}" fill="${fill}"/>${win ? `<path d="${win}" fill="#f3c46c" opacity="${op}"/>` : ''}`;
     };
-    cache = `<svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="gsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a090d" stop-opacity="0"/><stop offset=".55" stop-color="#2c1a2e" stop-opacity=".75"/><stop offset="1" stop-color="#8a4a30"/></linearGradient><radialGradient id="gmo"><stop offset="0" stop-color="#ffe9bd" stop-opacity=".55"/><stop offset=".3" stop-color="#f0c67c" stop-opacity=".2"/><stop offset="1" stop-color="#f0c67c" stop-opacity="0"/></radialGradient><linearGradient id="gfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d98a4a" stop-opacity="0"/><stop offset="1" stop-color="#d98a4a" stop-opacity=".34"/></linearGradient></defs>`
-      + `<rect width="390" height="330" fill="url(#gsk)"/><circle cx="346" cy="103" r="96" fill="url(#gmo)"/><circle cx="346" cy="103" r="18" fill="#fbe6bd"/><circle cx="341" cy="98" r="4" fill="#e6c88f" opacity=".6"/><circle cx="351" cy="109" r="6" fill="#e6c88f" opacity=".45"/>`
+    cache = `<svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="gsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a090d" stop-opacity="0"/><stop offset=".55" stop-color="#2c1a2e" stop-opacity=".75"/><stop offset="1" stop-color="#8a4a30"/></linearGradient><linearGradient id="gfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d98a4a" stop-opacity="0"/><stop offset="1" stop-color="#d98a4a" stop-opacity=".34"/></linearGradient></defs>`
+      + `<rect width="390" height="330" fill="url(#gsk)"/>`
       + row(262, 34, 92, 20, 40, '#3a2436', 0, 0) + `<rect y="170" width="390" height="160" fill="url(#gfg)"/>` + row(292, 40, 104, 26, 48, '#22172a', .2, .5) + row(326, 30, 88, 34, 62, '#120d18', .26, .85) + `</svg>`;
     return cache;
   };
@@ -15911,7 +15914,7 @@ const skylineSVG = (() => {
   const origBar = tabbar;
   tabbar = function () { const i = MAIN_TABS.indexOf(mainTab()); return i < 0 ? origBar() : origBar().replace('<div class="inner">', `<div class="inner"><i class="lens" style="--i:${i}"></i>`); };
   const origHome = homeScreen;
-  homeScreen = function () { return origHome().replace('<div class="skyline"></div>', () => `<div class="skyline">${skylineSVG()}</div>`); };
+  homeScreen = function () { return origHome().replace('<div class="skyline"></div>', () => `<div class="skyline">${skylineSVG()}<i class="moon"></i></div>`); };
 
   /* ---------- ambient light ---------- */
   const ambient = () => {
