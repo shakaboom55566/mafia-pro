@@ -6,7 +6,7 @@
 Проиндексировано 14 из 14.
 
 ## RU
-Показы 329, клики 1, средняя позиция 19.4. Страны: rus 162, ukr 105, blr 13, uzb 9, kaz 7, deu 3, lva 3, kgz 3
+Показы 330, клики 1, средняя позиция 19.4. Страны: rus 163, ukr 105, blr 13, uzb 9, kaz 7, deu 3, lva 3, kgz 3
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -113,7 +113,7 @@
 - «мафія гра персонажі» → /uk/roles/ — поз. 13.3, 4 показов, 0 кликов
 
 ## EN
-Показы 1014, клики 9, средняя позиция 19.8. Страны: usa 263, phl 102, gbr 88, irn 84, ind 54, can 52, aus 37, mys 29
+Показы 1020, клики 9, средняя позиция 19.7. Страны: usa 265, phl 105, gbr 88, irn 84, ind 55, can 52, aus 37, mys 29
 
 | Целевой запрос | Уровень | Позиция | Показы |
 |---|---|---|---|
@@ -142,7 +142,9 @@
 | jester in mafia game | long | 9.0 | 12 |
 | mafia tracker | long | 18.1 | 9 |
 | bodyguard role description mafia | long | 7.5 | 2 |
-| judge role description mafia | long | 8.7 | 72 |
+| judge role description mafia | long | 8.8 | 73 |
+| judge description mafia | long | 8.4 | 97 |
+| jester role description mafia | long | 10.8 | 13 |
 | puppeteer mafia roblox | long | — | 0 |
 | sheriff in mafia game | long | 8.5 | 16 |
 | jester mafia | long | 8.5 | 2 |
@@ -155,11 +157,11 @@
 | how to win as jester in mafia | long | 10.3 | 7 |
 
 **Вторая страница (8–20) — ближайшие цели:**
-- «judge description mafia» → /en/roles/judge/ — поз. 8.3 (было 9.4), 94 показов
-- «judge role description mafia» → /en/roles/judge/ — поз. 8.7 (было 9.4), 72 показов
+- «judge description mafia» → /en/roles/judge/ — поз. 8.4 (было 9.4), 97 показов
+- «judge role description mafia» → /en/roles/judge/ — поз. 8.8 (было 9.4), 73 показов
 - «judge mafia description» → /en/roles/judge/ — поз. 9.1 (было 9.3), 33 показов
 - «mafia judge description» → /en/roles/judge/ — поз. 8.9 (было 8.5), 27 показов
-- «mafia judge role description» → /en/roles/judge/ — поз. 8.2 (было 9.8), 25 показов
+- «mafia judge role description» → /en/roles/judge/ — поз. 8.3 (было 9.8), 26 показов
 - «judge mafia role description» → /en/roles/judge/ — поз. 8.2 (было 8.6), 19 показов
 - «judge desc mafia» → /en/roles/judge/ — поз. 8.1, 16 показов
 - «sheriff in mafia game» → /en/roles/sheriff/ — поз. 8.5 (было 8.0), 16 показов
@@ -175,13 +177,13 @@
 - «citizen and mafia» → /en/roles/citizen/ — поз. 7.4, CTR 0.0 %, 77 показов
 
 **Топ запросов:**
-- «judge description mafia» → /en/roles/judge/ — поз. 8.3, 94 показов, 1 кликов
+- «judge description mafia» → /en/roles/judge/ — поз. 8.4, 97 показов, 1 кликов
 - «citizen and mafia» → /en/roles/citizen/ — поз. 7.4, 77 показов, 0 кликов
-- «judge role description mafia» → /en/roles/judge/ — поз. 8.7, 72 показов, 0 кликов
+- «judge role description mafia» → /en/roles/judge/ — поз. 8.8, 73 показов, 0 кликов
 - «mafia pro» → /en/ — поз. 3.3, 34 показов, 3 кликов
 - «judge mafia description» → /en/roles/judge/ — поз. 9.1, 33 показов, 0 кликов
 - «mafia judge description» → /en/roles/judge/ — поз. 8.9, 27 показов, 0 кликов
-- «mafia judge role description» → /en/roles/judge/ — поз. 8.2, 25 показов, 0 кликов
+- «mafia judge role description» → /en/roles/judge/ — поз. 8.3, 26 показов, 0 кликов
 - «don mafia game» → /en/roles/don/ — поз. 6.8, 19 показов, 1 кликов
 - «judge mafia role description» → /en/roles/judge/ — поз. 8.2, 19 показов, 1 кликов
 - «judge mafia» → /en/roles/judge/ — поз. 7.4, 19 показов, 0 кликов
@@ -206,6 +208,7 @@
 | don w mafii | long | — | 0 |
 | mafia role | mid | 16.0 | 1 |
 | rusznikarz mafii | long | 4.2 | 21 |
+| mafia aplikacja | mid | 6.8 | 4 |
 | gra mafia zasady | mid | 77.8 | 4 |
 
 **Первая страница, но мало кликов — переписать title/description:**
@@ -250,9 +253,9 @@
 - «مافیا پرو» → / — поз. 8.0, 1 показов, 0 кликов
 
 ## Скорость (Lighthouse, мобильные)
-- /ru/ — скорость 99, SEO 100, доступность 100; LCP 1.8 s, CLS 0.041
-- /en/ — скорость 99, SEO 100, доступность 100; LCP 1.6 s, CLS 0.001
-- /ru/roles/don/ — скорость 94, SEO 100, доступность 100; LCP 3.1 s, CLS 0.019; проблемы: Largest Contentful Paint
+- /ru/ — скорость 100, SEO 100, доступность 100; LCP 0.9 s, CLS 0.041
+- /en/ — скорость 100, SEO 100, доступность 100; LCP 0.9 s, CLS 0.001
+- /ru/roles/don/ — скорость 93, SEO 100, доступность 100; LCP 3.2 s, CLS 0.02; проблемы: Largest Contentful Paint
 
 ## Живые страницы
 Все 16 проверок в порядке.
@@ -260,12 +263,12 @@
 ## Bing
 Запросов с показами: 15.
 - «judge description mafia» — поз. 8, 3 показов, 0 кликов
-- «mafia ai pro» — поз. 2, 2 показов, 0 кликов
 - «puppeteer mafia» — поз. 2, 2 показов, 0 кликов
 - «puppeteer roblox mafia» — поз. 5, 2 показов, 0 кликов
+- «mafia ai pro» — поз. 2, 2 показов, 0 кликов
 - «role description for judge in roblox mafia» — поз. 7, 2 показов, 0 кликов
 - «mafia spy role» — поз. 8, 1 показов, 0 кликов
-- «judge role description mafia» — поз. 6, 1 показов, 0 кликов
-- «puppeteer rolox mafia» — поз. 3, 1 показов, 0 кликов
-- «judge description mafia roblox» — поз. 8, 1 показов, 0 кликов
+- «mafia judge description» — поз. 6, 1 показов, 0 кликов
 - «role discription for judge in mafia» — поз. 5, 1 показов, 0 кликов
+- «what does the judge do in mafia» — поз. 5, 1 показов, 0 кликов
+- «judge description mafia roblox» — поз. 8, 1 показов, 0 кликов

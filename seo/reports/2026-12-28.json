@@ -12,7 +12,7 @@
     "isPending": false,
     "isSitemapsIndex": false,
     "type": "sitemap",
-    "lastDownloaded": "2026-12-19T04:23:53.036Z",
+    "lastDownloaded": "2026-12-28T10:49:12.494Z",
     "warnings": "0",
     "errors": "0",
     "contents": [
@@ -36,7 +36,7 @@
     "url": "https://mafiapro.app/ru/",
     "verdict": "PASS",
     "coverage": "Submitted and indexed",
-    "lastCrawl": "2026-12-16T13:04:41Z",
+    "lastCrawl": "2026-12-27T03:07:31Z",
     "googleCanonical": "https://mafiapro.app/ru/"
    },
    {
@@ -317,17 +317,17 @@
    {
     "date": "2026-12-27",
     "clicks": 2,
-    "impressions": 249,
-    "ctr": 0.008032128514056224,
-    "position": 7.526104417670683
+    "impressions": 293,
+    "ctr": 0.006825938566552901,
+    "position": 7.4573378839590445
    }
   ]
  },
  "summary": {
   "ru": {
    "clicks": 1,
-   "impressions": 329,
-   "position": 19.4468085106383,
+   "impressions": 330,
+   "position": 19.3969696969697,
    "top": [
     {
      "query": "что делает оборотень в мафии",
@@ -558,7 +558,7 @@
    "countries": [
     [
      "rus",
-     162
+     163
     ],
     [
      "ukr",
@@ -1346,16 +1346,16 @@
   },
   "en": {
    "clicks": 9,
-   "impressions": 1014,
-   "position": 19.761341222879686,
+   "impressions": 1020,
+   "position": 19.695098039215686,
    "top": [
     {
      "query": "judge description mafia",
      "page": "en/roles/judge/",
      "clicks": 1,
-     "impressions": 94,
-     "ctr": 0.010638297872340425,
-     "position": 8.340425531914894,
+     "impressions": 97,
+     "ctr": 0.010309278350515464,
+     "position": 8.381443298969073,
      "prevPosition": 9.421052631578947
     },
     {
@@ -1371,9 +1371,9 @@
      "query": "judge role description mafia",
      "page": "en/roles/judge/",
      "clicks": 0,
-     "impressions": 72,
+     "impressions": 73,
      "ctr": 0,
-     "position": 8.722222222222221,
+     "position": 8.753424657534246,
      "prevPosition": 9.40625
     },
     {
@@ -1407,9 +1407,9 @@
      "query": "mafia judge role description",
      "page": "en/roles/judge/",
      "clicks": 0,
-     "impressions": 25,
+     "impressions": 26,
      "ctr": 0,
-     "position": 8.24,
+     "position": 8.307692307692308,
      "prevPosition": 9.75
     },
     {
@@ -1578,11 +1578,11 @@
    "countries": [
     [
      "usa",
-     263
+     265
     ],
     [
      "phl",
-     102
+     105
     ],
     [
      "gbr",
@@ -1594,7 +1594,7 @@
     ],
     [
      "ind",
-     54
+     55
     ],
     [
      "can",
@@ -1614,18 +1614,18 @@
      "query": "judge description mafia",
      "page": "en/roles/judge/",
      "clicks": 1,
-     "impressions": 94,
-     "ctr": 0.010638297872340425,
-     "position": 8.340425531914894,
+     "impressions": 97,
+     "ctr": 0.010309278350515464,
+     "position": 8.381443298969073,
      "prevPosition": 9.421052631578947
     },
     {
      "query": "judge role description mafia",
      "page": "en/roles/judge/",
      "clicks": 0,
-     "impressions": 72,
+     "impressions": 73,
      "ctr": 0,
-     "position": 8.722222222222221,
+     "position": 8.753424657534246,
      "prevPosition": 9.40625
     },
     {
@@ -1650,9 +1650,9 @@
      "query": "mafia judge role description",
      "page": "en/roles/judge/",
      "clicks": 0,
-     "impressions": 25,
+     "impressions": 26,
      "ctr": 0,
-     "position": 8.24,
+     "position": 8.307692307692308,
      "prevPosition": 9.75
     },
     {
@@ -1948,10 +1948,28 @@
      "q": "judge role description mafia",
      "page": "en/roles/judge/",
      "tier": "long",
-     "position": 8.722222222222221,
-     "impressions": 72,
+     "position": 8.753424657534246,
+     "impressions": 73,
      "clicks": 0,
      "rankingPage": "en/roles/judge/"
+    },
+    {
+     "q": "judge description mafia",
+     "page": "en/roles/judge/",
+     "tier": "long",
+     "position": 8.381443298969073,
+     "impressions": 97,
+     "clicks": 1,
+     "rankingPage": "en/roles/judge/"
+    },
+    {
+     "q": "jester role description mafia",
+     "page": "en/roles/jester/",
+     "tier": "long",
+     "position": 10.76923076923077,
+     "impressions": 13,
+     "clicks": 0,
+     "rankingPage": "en/roles/jester/"
     },
     {
      "q": "puppeteer mafia roblox",
@@ -2338,6 +2356,15 @@
      "rankingPage": "pl/roles/gunsmith/"
     },
     {
+     "q": "mafia aplikacja",
+     "page": "pl/",
+     "tier": "mid",
+     "position": 6.75,
+     "impressions": 4,
+     "clicks": 0,
+     "rankingPage": "pl/"
+    },
+    {
      "q": "gra mafia zasady",
      "page": "pl/rules/",
      "tier": "mid",
@@ -2504,15 +2531,6 @@
     "Clicks": 0,
     "Date": "/Date(1798156800000)/",
     "Impressions": 2,
-    "Query": "mafia ai pro"
-   },
-   {
-    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
-    "AvgClickPosition": -1,
-    "AvgImpressionPosition": 2,
-    "Clicks": 0,
-    "Date": "/Date(1798156800000)/",
-    "Impressions": 2,
     "Query": "puppeteer mafia"
    },
    {
@@ -2523,6 +2541,15 @@
     "Date": "/Date(1798156800000)/",
     "Impressions": 2,
     "Query": "puppeteer roblox mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 2,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 2,
+    "Query": "mafia ai pro"
    },
    {
     "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
@@ -2540,16 +2567,25 @@
     "Clicks": 0,
     "Date": "/Date(1798156800000)/",
     "Impressions": 1,
-    "Query": "judge role description mafia"
+    "Query": "mafia judge description"
    },
    {
     "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
     "AvgClickPosition": -1,
-    "AvgImpressionPosition": 3,
+    "AvgImpressionPosition": 5,
     "Clicks": 0,
     "Date": "/Date(1798156800000)/",
     "Impressions": 1,
-    "Query": "puppeteer rolox mafia"
+    "Query": "role discription for judge in mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 5,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "what does the judge do in mafia"
    },
    {
     "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
@@ -2567,16 +2603,7 @@
     "Clicks": 0,
     "Date": "/Date(1798156800000)/",
     "Impressions": 1,
-    "Query": "role discription for judge in mafia"
-   },
-   {
-    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
-    "AvgClickPosition": -1,
-    "AvgImpressionPosition": 6,
-    "Clicks": 0,
-    "Date": "/Date(1798156800000)/",
-    "Impressions": 1,
-    "Query": "how to use the puppeteer in mafia"
+    "Query": "mafia game what does the sherif do"
    },
    {
     "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
@@ -2590,11 +2617,11 @@
    {
     "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
     "AvgClickPosition": -1,
-    "AvgImpressionPosition": 5,
+    "AvgImpressionPosition": 6,
     "Clicks": 0,
     "Date": "/Date(1798156800000)/",
     "Impressions": 1,
-    "Query": "what does the judge do in mafia"
+    "Query": "judge role description mafia"
    },
    {
     "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
@@ -2603,16 +2630,16 @@
     "Clicks": 0,
     "Date": "/Date(1798156800000)/",
     "Impressions": 1,
-    "Query": "mafia judge description"
+    "Query": "how to use the puppeteer in mafia"
    },
    {
     "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
     "AvgClickPosition": -1,
-    "AvgImpressionPosition": 5,
+    "AvgImpressionPosition": 3,
     "Clicks": 0,
     "Date": "/Date(1798156800000)/",
     "Impressions": 1,
-    "Query": "mafia game what does the sherif do"
+    "Query": "puppeteer rolox mafia"
    }
   ],
   "GetPageStats": [
@@ -2655,6 +2682,15 @@
    {
     "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
     "AvgClickPosition": -1,
+    "AvgImpressionPosition": 2,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "https://mafiapro.app/ru/"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
     "AvgImpressionPosition": 3,
     "Clicks": 0,
     "Date": "/Date(1798156800000)/",
@@ -2669,15 +2705,6 @@
     "Date": "/Date(1798156800000)/",
     "Impressions": 1,
     "Query": "https://mafiapro.app/en/roles/sheriff/"
-   },
-   {
-    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
-    "AvgClickPosition": -1,
-    "AvgImpressionPosition": 2,
-    "Clicks": 0,
-    "Date": "/Date(1798156800000)/",
-    "Impressions": 1,
-    "Query": "https://mafiapro.app/ru/"
    }
   ],
   "GetCrawlStats": [
@@ -3910,22 +3937,22 @@
  "psi": [
   {
    "url": "https://mafiapro.app/ru/",
-   "performance": 99,
+   "performance": 100,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "1.8 s",
+   "lcp": "0.9 s",
    "cls": "0.041",
-   "tbt": "0 ms",
+   "tbt": "10 ms",
    "fails": [],
    "field": null,
    "source": "lighthouse"
   },
   {
    "url": "https://mafiapro.app/en/",
-   "performance": 99,
+   "performance": 100,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "1.6 s",
+   "lcp": "0.9 s",
    "cls": "0.001",
    "tbt": "0 ms",
    "fails": [],
@@ -3934,12 +3961,12 @@
   },
   {
    "url": "https://mafiapro.app/ru/roles/don/",
-   "performance": 94,
+   "performance": 93,
    "seo": 100,
    "accessibility": 100,
-   "lcp": "3.1 s",
-   "cls": "0.019",
-   "tbt": "10 ms",
+   "lcp": "3.2 s",
+   "cls": "0.02",
+   "tbt": "0 ms",
    "fails": [
     "Largest Contentful Paint"
    ],
@@ -4068,9 +4095,9 @@
   {
    "url": "https://mafiapro.app/ru/roles/don/",
    "status": 200,
-   "title": "Дон мафии: кто такой и что делает ночью | Mafia Pro",
-   "titleLen": 51,
-   "descLen": 149,
+   "title": "Что делает дон мафии ночью: правила роли | Mafia Pro",
+   "titleLen": 52,
+   "descLen": 148,
    "canonicalOk": true,
    "noindex": false
   },
@@ -4086,5 +4113,5 @@
    "status": 200
   }
  ],
- "rows": 764
+ "rows": 765
 }
