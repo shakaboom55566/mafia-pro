@@ -1,0 +1,4090 @@
+{
+ "date": "2026-12-28",
+ "site": "https://mafiapro.app/",
+ "notes": [],
+ "gsc": {
+  "property": "sc-domain:mafiapro.app",
+  "account": "seo-555@mafia-pro-seo.iam.gserviceaccount.com",
+  "sitemaps": [
+   {
+    "path": "https://mafiapro.app/sitemap.xml",
+    "lastSubmitted": "2026-10-14T06:50:17.059Z",
+    "isPending": false,
+    "isSitemapsIndex": false,
+    "type": "sitemap",
+    "lastDownloaded": "2026-12-19T04:23:53.036Z",
+    "warnings": "0",
+    "errors": "0",
+    "contents": [
+     {
+      "type": "web",
+      "submitted": "316",
+      "indexed": "0"
+     }
+    ]
+   }
+  ],
+  "inspect": [
+   {
+    "url": "https://mafiapro.app/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-14T09:06:55Z",
+    "googleCanonical": "https://mafiapro.app/"
+   },
+   {
+    "url": "https://mafiapro.app/ru/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-16T13:04:41Z",
+    "googleCanonical": "https://mafiapro.app/ru/"
+   },
+   {
+    "url": "https://mafiapro.app/uk/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-12T06:23:51Z",
+    "googleCanonical": "https://mafiapro.app/uk/"
+   },
+   {
+    "url": "https://mafiapro.app/en/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-19T09:03:01Z",
+    "googleCanonical": "https://mafiapro.app/en/"
+   },
+   {
+    "url": "https://mafiapro.app/pl/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-21T23:20:08Z",
+    "googleCanonical": "https://mafiapro.app/pl/"
+   },
+   {
+    "url": "https://mafiapro.app/hy/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-12T15:34:35Z",
+    "googleCanonical": "https://mafiapro.app/hy/"
+   },
+   {
+    "url": "https://mafiapro.app/ru/roles/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-22T11:54:27Z",
+    "googleCanonical": "https://mafiapro.app/ru/roles/"
+   },
+   {
+    "url": "https://mafiapro.app/uk/roles/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-19T20:40:00Z",
+    "googleCanonical": "https://mafiapro.app/uk/roles/"
+   },
+   {
+    "url": "https://mafiapro.app/en/roles/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-07T19:30:52Z",
+    "googleCanonical": "https://mafiapro.app/en/roles/"
+   },
+   {
+    "url": "https://mafiapro.app/pl/roles/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-26T23:19:36Z",
+    "googleCanonical": "https://mafiapro.app/pl/roles/"
+   },
+   {
+    "url": "https://mafiapro.app/hy/roles/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-23T09:53:08Z",
+    "googleCanonical": "https://mafiapro.app/hy/roles/"
+   },
+   {
+    "url": "https://mafiapro.app/ru/rules/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-04T06:18:26Z",
+    "googleCanonical": "https://mafiapro.app/ru/rules/"
+   },
+   {
+    "url": "https://mafiapro.app/uk/rules/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-12T01:14:54Z",
+    "googleCanonical": "https://mafiapro.app/uk/rules/"
+   },
+   {
+    "url": "https://mafiapro.app/ru/roles/don/",
+    "verdict": "PASS",
+    "coverage": "Submitted and indexed",
+    "lastCrawl": "2026-12-09T17:00:46Z",
+    "googleCanonical": "https://mafiapro.app/ru/roles/don/"
+   }
+  ],
+  "daily": [
+   {
+    "date": "2026-11-30",
+    "clicks": 5,
+    "impressions": 182,
+    "ctr": 0.027472527472527472,
+    "position": 13.445054945054945
+   },
+   {
+    "date": "2026-12-01",
+    "clicks": 3,
+    "impressions": 198,
+    "ctr": 0.015151515151515152,
+    "position": 11.994949494949495
+   },
+   {
+    "date": "2026-12-02",
+    "clicks": 4,
+    "impressions": 246,
+    "ctr": 0.016260162601626018,
+    "position": 18.414634146341463
+   },
+   {
+    "date": "2026-12-03",
+    "clicks": 2,
+    "impressions": 223,
+    "ctr": 0.008968609865470852,
+    "position": 16.663677130044842
+   },
+   {
+    "date": "2026-12-04",
+    "clicks": 3,
+    "impressions": 226,
+    "ctr": 0.01327433628318584,
+    "position": 11.243362831858407
+   },
+   {
+    "date": "2026-12-05",
+    "clicks": 8,
+    "impressions": 290,
+    "ctr": 0.027586206896551724,
+    "position": 10.693103448275862
+   },
+   {
+    "date": "2026-12-06",
+    "clicks": 1,
+    "impressions": 276,
+    "ctr": 0.0036231884057971015,
+    "position": 13.25
+   },
+   {
+    "date": "2026-12-07",
+    "clicks": 3,
+    "impressions": 203,
+    "ctr": 0.014778325123152709,
+    "position": 12.408866995073891
+   },
+   {
+    "date": "2026-12-08",
+    "clicks": 4,
+    "impressions": 217,
+    "ctr": 0.018433179723502304,
+    "position": 10.119815668202765
+   },
+   {
+    "date": "2026-12-09",
+    "clicks": 1,
+    "impressions": 201,
+    "ctr": 0.004975124378109453,
+    "position": 12.417910447761194
+   },
+   {
+    "date": "2026-12-10",
+    "clicks": 3,
+    "impressions": 189,
+    "ctr": 0.015873015873015872,
+    "position": 12.624338624338625
+   },
+   {
+    "date": "2026-12-11",
+    "clicks": 0,
+    "impressions": 231,
+    "ctr": 0,
+    "position": 11.80952380952381
+   },
+   {
+    "date": "2026-12-12",
+    "clicks": 5,
+    "impressions": 250,
+    "ctr": 0.02,
+    "position": 12.092
+   },
+   {
+    "date": "2026-12-13",
+    "clicks": 3,
+    "impressions": 211,
+    "ctr": 0.014218009478672985,
+    "position": 9.753554502369669
+   },
+   {
+    "date": "2026-12-14",
+    "clicks": 1,
+    "impressions": 167,
+    "ctr": 0.005988023952095809,
+    "position": 11.988023952095809
+   },
+   {
+    "date": "2026-12-15",
+    "clicks": 1,
+    "impressions": 162,
+    "ctr": 0.006172839506172839,
+    "position": 12.641975308641975
+   },
+   {
+    "date": "2026-12-16",
+    "clicks": 2,
+    "impressions": 155,
+    "ctr": 0.012903225806451613,
+    "position": 7.2
+   },
+   {
+    "date": "2026-12-17",
+    "clicks": 1,
+    "impressions": 187,
+    "ctr": 0.0053475935828877,
+    "position": 6.759358288770054
+   },
+   {
+    "date": "2026-12-18",
+    "clicks": 3,
+    "impressions": 198,
+    "ctr": 0.015151515151515152,
+    "position": 11.005050505050505
+   },
+   {
+    "date": "2026-12-19",
+    "clicks": 1,
+    "impressions": 240,
+    "ctr": 0.004166666666666667,
+    "position": 9.108333333333333
+   },
+   {
+    "date": "2026-12-20",
+    "clicks": 1,
+    "impressions": 227,
+    "ctr": 0.004405286343612335,
+    "position": 13.550660792951541
+   },
+   {
+    "date": "2026-12-21",
+    "clicks": 2,
+    "impressions": 216,
+    "ctr": 0.009259259259259259,
+    "position": 9.898148148148149
+   },
+   {
+    "date": "2026-12-22",
+    "clicks": 6,
+    "impressions": 273,
+    "ctr": 0.02197802197802198,
+    "position": 9.523809523809524
+   },
+   {
+    "date": "2026-12-23",
+    "clicks": 4,
+    "impressions": 285,
+    "ctr": 0.014035087719298246,
+    "position": 11.154385964912281
+   },
+   {
+    "date": "2026-12-24",
+    "clicks": 6,
+    "impressions": 266,
+    "ctr": 0.022556390977443608,
+    "position": 12.469924812030076
+   },
+   {
+    "date": "2026-12-25",
+    "clicks": 0,
+    "impressions": 378,
+    "ctr": 0,
+    "position": 8.772486772486772
+   },
+   {
+    "date": "2026-12-26",
+    "clicks": 5,
+    "impressions": 344,
+    "ctr": 0.014534883720930232,
+    "position": 9.845930232558139
+   },
+   {
+    "date": "2026-12-27",
+    "clicks": 2,
+    "impressions": 249,
+    "ctr": 0.008032128514056224,
+    "position": 7.526104417670683
+   }
+  ]
+ },
+ "summary": {
+  "ru": {
+   "clicks": 1,
+   "impressions": 329,
+   "position": 19.4468085106383,
+   "top": [
+    {
+     "query": "что делает оборотень в мафии",
+     "page": "ru/roles/werewolf/",
+     "clicks": 0,
+     "impressions": 47,
+     "ctr": 0,
+     "position": 6.148936170212766,
+     "prevPosition": 5.5
+    },
+    {
+     "query": "что делает мститель в мафии",
+     "page": "ru/roles/avenger/",
+     "clicks": 0,
+     "impressions": 24,
+     "ctr": 0,
+     "position": 3.3333333333333335,
+     "prevPosition": 3.35
+    },
+    {
+     "query": "кто такой камикадзе в мафии",
+     "page": "ru/roles/kamikaze/",
+     "clicks": 0,
+     "impressions": 21,
+     "ctr": 0,
+     "position": 6.619047619047619,
+     "prevPosition": 6.5
+    },
+    {
+     "query": "что делает вор в мафии",
+     "page": "ru/roles/thief/",
+     "clicks": 0,
+     "impressions": 16,
+     "ctr": 0,
+     "position": 4.3125,
+     "prevPosition": 4.888888888888889
+    },
+    {
+     "query": "что делает камикадзе в мафии",
+     "page": "ru/roles/kamikaze/",
+     "clicks": 0,
+     "impressions": 15,
+     "ctr": 0,
+     "position": 6.933333333333334,
+     "prevPosition": 7.8
+    },
+    {
+     "query": "камикадзе в мафии",
+     "page": "ru/roles/kamikaze/",
+     "clicks": 0,
+     "impressions": 12,
+     "ctr": 0,
+     "position": 6,
+     "prevPosition": 7.5
+    },
+    {
+     "query": "мститель в мафии",
+     "page": "ru/roles/avenger/",
+     "clicks": 0,
+     "impressions": 10,
+     "ctr": 0,
+     "position": 5.3,
+     "prevPosition": 4.666666666666666
+    },
+    {
+     "query": "что делает дон мафии",
+     "page": "ru/roles/don/",
+     "clicks": 0,
+     "impressions": 10,
+     "ctr": 0,
+     "position": 10.2,
+     "prevPosition": null
+    },
+    {
+     "query": "что делает судья в мафии",
+     "page": "ru/roles/judge/",
+     "clicks": 0,
+     "impressions": 10,
+     "ctr": 0,
+     "position": 7,
+     "prevPosition": 8
+    },
+    {
+     "query": "камикадзе в мафии это",
+     "page": "ru/roles/kamikaze/",
+     "clicks": 0,
+     "impressions": 9,
+     "ctr": 0,
+     "position": 5.555555555555555,
+     "prevPosition": 7.545454545454546
+    },
+    {
+     "query": "журналист в мафии",
+     "page": "ru/roles/journalist/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 8,
+     "prevPosition": null
+    },
+    {
+     "query": "дон мафии что делает",
+     "page": "ru/roles/don/",
+     "clicks": 0,
+     "impressions": 7,
+     "ctr": 0,
+     "position": 9.857142857142858,
+     "prevPosition": null
+    },
+    {
+     "query": "что делает шут в мафии",
+     "page": "ru/roles/jester/",
+     "clicks": 0,
+     "impressions": 7,
+     "ctr": 0,
+     "position": 3,
+     "prevPosition": 12.7
+    },
+    {
+     "query": "дон мафии",
+     "page": "ru/roles/don/",
+     "clicks": 0,
+     "impressions": 6,
+     "ctr": 0,
+     "position": 34.166666666666664,
+     "prevPosition": 10.044444444444444
+    },
+    {
+     "query": "камикадзе в мафии что делает",
+     "page": "ru/roles/kamikaze/",
+     "clicks": 0,
+     "impressions": 6,
+     "ctr": 0,
+     "position": 6,
+     "prevPosition": 11
+    },
+    {
+     "query": "камикадзе мафия",
+     "page": "ru/roles/kamikaze/",
+     "clicks": 0,
+     "impressions": 6,
+     "ctr": 0,
+     "position": 6.333333333333333,
+     "prevPosition": 5.5
+    },
+    {
+     "query": "оборотень в мафии что делает",
+     "page": "ru/roles/werewolf/",
+     "clicks": 0,
+     "impressions": 6,
+     "ctr": 0,
+     "position": 7.5,
+     "prevPosition": 4
+    },
+    {
+     "query": "что делает телохранитель в мафии",
+     "page": "ru/roles/bodyguard/",
+     "clicks": 0,
+     "impressions": 6,
+     "ctr": 0,
+     "position": 6.5,
+     "prevPosition": 8.3
+    },
+    {
+     "query": "дон мафия что делает",
+     "page": "ru/roles/don/",
+     "clicks": 0,
+     "impressions": 5,
+     "ctr": 0,
+     "position": 8.8,
+     "prevPosition": null
+    },
+    {
+     "query": "что делает босс в мафии",
+     "page": "ru/roles/mafia/",
+     "clicks": 0,
+     "impressions": 5,
+     "ctr": 0,
+     "position": 72.8,
+     "prevPosition": null
+    },
+    {
+     "query": "что делает журналист в мафии",
+     "page": "ru/roles/journalist/",
+     "clicks": 0,
+     "impressions": 5,
+     "ctr": 0,
+     "position": 7.2,
+     "prevPosition": 7.833333333333333
+    },
+    {
+     "query": "что делает мэр в мафии",
+     "page": "ru/roles/mayor/",
+     "clicks": 0,
+     "impressions": 5,
+     "ctr": 0,
+     "position": 5.6,
+     "prevPosition": 5.5
+    },
+    {
+     "query": "mafia pro",
+     "page": "ru/",
+     "clicks": 0,
+     "impressions": 4,
+     "ctr": 0,
+     "position": 4.25,
+     "prevPosition": 2
+    },
+    {
+     "query": "камикадзе это в мафии",
+     "page": "ru/roles/kamikaze/",
+     "clicks": 0,
+     "impressions": 4,
+     "ctr": 0,
+     "position": 7.25,
+     "prevPosition": 5.5
+    },
+    {
+     "query": "роли в мафии",
+     "page": "ru/roles/mafia/",
+     "clicks": 0,
+     "impressions": 4,
+     "ctr": 0,
+     "position": 74.25,
+     "prevPosition": null
+    }
+   ],
+   "countries": [
+    [
+     "rus",
+     162
+    ],
+    [
+     "ukr",
+     105
+    ],
+    [
+     "blr",
+     13
+    ],
+    [
+     "uzb",
+     9
+    ],
+    [
+     "kaz",
+     7
+    ],
+    [
+     "deu",
+     3
+    ],
+    [
+     "lva",
+     3
+    ],
+    [
+     "kgz",
+     3
+    ]
+   ],
+   "striking": [
+    {
+     "query": "что делает дон мафии",
+     "page": "ru/roles/don/",
+     "clicks": 0,
+     "impressions": 10,
+     "ctr": 0,
+     "position": 10.2,
+     "prevPosition": null
+    },
+    {
+     "query": "журналист в мафии",
+     "page": "ru/roles/journalist/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 8,
+     "prevPosition": null
+    },
+    {
+     "query": "дон мафии что делает",
+     "page": "ru/roles/don/",
+     "clicks": 0,
+     "impressions": 7,
+     "ctr": 0,
+     "position": 9.857142857142858,
+     "prevPosition": null
+    },
+    {
+     "query": "дон мафия что делает",
+     "page": "ru/roles/don/",
+     "clicks": 0,
+     "impressions": 5,
+     "ctr": 0,
+     "position": 8.8,
+     "prevPosition": null
+    }
+   ],
+   "lowCtr": [
+    {
+     "query": "что делает оборотень в мафии",
+     "page": "ru/roles/werewolf/",
+     "clicks": 0,
+     "impressions": 47,
+     "ctr": 0,
+     "position": 6.148936170212766,
+     "prevPosition": 5.5
+    },
+    {
+     "query": "что делает мститель в мафии",
+     "page": "ru/roles/avenger/",
+     "clicks": 0,
+     "impressions": 24,
+     "ctr": 0,
+     "position": 3.3333333333333335,
+     "prevPosition": 3.35
+    },
+    {
+     "query": "кто такой камикадзе в мафии",
+     "page": "ru/roles/kamikaze/",
+     "clicks": 0,
+     "impressions": 21,
+     "ctr": 0,
+     "position": 6.619047619047619,
+     "prevPosition": 6.5
+    }
+   ],
+   "targets": [
+    {
+     "q": "mafia pro мафия",
+     "page": "ru/",
+     "tier": "brand",
+     "position": null
+    },
+    {
+     "q": "мафия в телеграм",
+     "page": "ru/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "приложение для ведущего мафии",
+     "page": "ru/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "мафия онлайн с друзьями",
+     "page": "ru/",
+     "tier": "head",
+     "position": null
+    },
+    {
+     "q": "роли в мафии",
+     "page": "ru/roles/",
+     "tier": "mid",
+     "position": 74.25,
+     "impressions": 4,
+     "clicks": 0,
+     "rankingPage": "ru/roles/mafia/"
+    },
+    {
+     "q": "роли в мафии список с описанием",
+     "page": "ru/roles/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "правила игры в мафию",
+     "page": "ru/rules/",
+     "tier": "head",
+     "position": null
+    },
+    {
+     "q": "спортивная мафия правила",
+     "page": "ru/rules/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "мафия на 8 человек роли",
+     "page": "ru/scenarios/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "мафия на 12 человек роли",
+     "page": "ru/scenarios/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "роль маньяк в мафии",
+     "page": "ru/roles/maniac/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "роль доктор в мафии",
+     "page": "ru/roles/doctor/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "роль оборотень в мафии",
+     "page": "ru/roles/werewolf/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "дон мафии роль",
+     "page": "ru/roles/don/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "роль камикадзе мафия",
+     "page": "ru/roles/kamikaze/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "что делает мститель в мафии",
+     "page": "ru/roles/avenger/",
+     "tier": "long",
+     "position": 3.3333333333333335,
+     "impressions": 24,
+     "clicks": 0,
+     "rankingPage": "ru/roles/avenger/"
+    },
+    {
+     "q": "что делает оборотень в мафии",
+     "page": "ru/roles/werewolf/",
+     "tier": "long",
+     "position": 6.148936170212766,
+     "impressions": 47,
+     "clicks": 0,
+     "rankingPage": "ru/roles/werewolf/"
+    },
+    {
+     "q": "что делает судья в мафии",
+     "page": "ru/roles/judge/",
+     "tier": "long",
+     "position": 7,
+     "impressions": 10,
+     "clicks": 0,
+     "rankingPage": "ru/roles/judge/"
+    },
+    {
+     "q": "что делает вор в мафии",
+     "page": "ru/roles/thief/",
+     "tier": "long",
+     "position": 4.3125,
+     "impressions": 16,
+     "clicks": 0,
+     "rankingPage": "ru/roles/thief/"
+    },
+    {
+     "q": "кто такой камикадзе в мафии",
+     "page": "ru/roles/kamikaze/",
+     "tier": "long",
+     "position": 6.619047619047619,
+     "impressions": 21,
+     "clicks": 0,
+     "rankingPage": "ru/roles/kamikaze/"
+    },
+    {
+     "q": "что делает шут в мафии",
+     "page": "ru/roles/jester/",
+     "tier": "long",
+     "position": 3,
+     "impressions": 7,
+     "clicks": 0,
+     "rankingPage": "ru/roles/jester/"
+    },
+    {
+     "q": "дон мафии",
+     "page": "ru/roles/don/",
+     "tier": "long",
+     "position": 34.166666666666664,
+     "impressions": 6,
+     "clicks": 0,
+     "rankingPage": "ru/roles/don/"
+    },
+    {
+     "q": "адвокат в мафии",
+     "page": "ru/roles/lawyer/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "что делает телохранитель в мафии",
+     "page": "ru/roles/bodyguard/",
+     "tier": "long",
+     "position": 6.5,
+     "impressions": 6,
+     "clicks": 0,
+     "rankingPage": "ru/roles/bodyguard/"
+    },
+    {
+     "q": "кто такой дон в мафии",
+     "page": "ru/roles/don/",
+     "tier": "long",
+     "position": 42,
+     "impressions": 1,
+     "clicks": 0,
+     "rankingPage": "ru/roles/don/"
+    },
+    {
+     "q": "что делает мэр в мафии",
+     "page": "ru/roles/mayor/",
+     "tier": "long",
+     "position": 5.6,
+     "impressions": 5,
+     "clicks": 0,
+     "rankingPage": "ru/roles/mayor/"
+    },
+    {
+     "q": "что делает журналист в мафии",
+     "page": "ru/roles/journalist/",
+     "tier": "long",
+     "position": 7.2,
+     "impressions": 5,
+     "clicks": 0,
+     "rankingPage": "ru/roles/journalist/"
+    },
+    {
+     "q": "камикадзе в мафии это",
+     "page": "ru/roles/kamikaze/",
+     "tier": "long",
+     "position": 5.555555555555555,
+     "impressions": 9,
+     "clicks": 0,
+     "rankingPage": "ru/roles/kamikaze/"
+    },
+    {
+     "q": "что делает камикадзе в мафии",
+     "page": "ru/roles/kamikaze/",
+     "tier": "long",
+     "position": 6.933333333333334,
+     "impressions": 15,
+     "clicks": 0,
+     "rankingPage": "ru/roles/kamikaze/"
+    },
+    {
+     "q": "что делает дон мафии",
+     "page": "ru/roles/don/",
+     "tier": "long",
+     "position": 10.2,
+     "impressions": 10,
+     "clicks": 0,
+     "rankingPage": "ru/roles/don/"
+    }
+   ]
+  },
+  "uk": {
+   "clicks": 4,
+   "impressions": 189,
+   "position": 24.80952380952381,
+   "top": [
+    {
+     "query": "ролі в мафії",
+     "page": "uk/roles/",
+     "clicks": 0,
+     "impressions": 32,
+     "ctr": 0,
+     "position": 9.59375,
+     "prevPosition": 6.645161290322581
+    },
+    {
+     "query": "хто такий дон в мафії",
+     "page": "uk/roles/don/",
+     "clicks": 0,
+     "impressions": 25,
+     "ctr": 0,
+     "position": 5.84,
+     "prevPosition": 5.451612903225806
+    },
+    {
+     "query": "дон мафія",
+     "page": "uk/roles/don/",
+     "clicks": 0,
+     "impressions": 13,
+     "ctr": 0,
+     "position": 13,
+     "prevPosition": 5.739130434782608
+    },
+    {
+     "query": "мафія ролі",
+     "page": "uk/roles/",
+     "clicks": 1,
+     "impressions": 11,
+     "ctr": 0.09090909090909091,
+     "position": 15.545454545454545,
+     "prevPosition": 22
+    },
+    {
+     "query": "ролі мафії",
+     "page": "uk/roles/",
+     "clicks": 1,
+     "impressions": 9,
+     "ctr": 0.1111111111111111,
+     "position": 14.666666666666666,
+     "prevPosition": 5
+    },
+    {
+     "query": "мафія гра правила",
+     "page": "uk/rules/",
+     "clicks": 0,
+     "impressions": 9,
+     "ctr": 0,
+     "position": 56,
+     "prevPosition": null
+    },
+    {
+     "query": "всі ролі в мафії",
+     "page": "uk/roles/",
+     "clicks": 1,
+     "impressions": 8,
+     "ctr": 0.125,
+     "position": 5.75,
+     "prevPosition": 4.111111111111111
+    },
+    {
+     "query": "дон в мафії це",
+     "page": "uk/roles/don/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 8.375,
+     "prevPosition": 4.2
+    },
+    {
+     "query": "які є ролі в мафії",
+     "page": "uk/roles/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 13,
+     "prevPosition": 7
+    },
+    {
+     "query": "мафія гра персонажі",
+     "page": "uk/roles/",
+     "clicks": 0,
+     "impressions": 4,
+     "ctr": 0,
+     "position": 13.25,
+     "prevPosition": 6
+    },
+    {
+     "query": "гра мафія правила",
+     "page": "uk/rules/",
+     "clicks": 0,
+     "impressions": 3,
+     "ctr": 0,
+     "position": 47.666666666666664,
+     "prevPosition": 68
+    },
+    {
+     "query": "мафія правила гри",
+     "page": "uk/rules/",
+     "clicks": 0,
+     "impressions": 3,
+     "ctr": 0,
+     "position": 70,
+     "prevPosition": 12
+    },
+    {
+     "query": "мафія роли",
+     "page": "uk/roles/",
+     "clicks": 0,
+     "impressions": 3,
+     "ctr": 0,
+     "position": 40,
+     "prevPosition": null
+    },
+    {
+     "query": "мафія гра правила",
+     "page": "uk/roles/mafia/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 33,
+     "prevPosition": null
+    },
+    {
+     "query": "мафія гра ролі",
+     "page": "uk/roles/mafia/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 25.5,
+     "prevPosition": null
+    },
+    {
+     "query": "мафія персонажі",
+     "page": "uk/roles/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 9.5,
+     "prevPosition": 6.25
+    },
+    {
+     "query": "мафія правила",
+     "page": "uk/rules/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 67,
+     "prevPosition": null
+    },
+    {
+     "query": "мафія роли",
+     "page": "uk/roles/mafia/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 37.5,
+     "prevPosition": null
+    },
+    {
+     "query": "правила гри в мафію",
+     "page": "uk/rules/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 78.5,
+     "prevPosition": 65
+    },
+    {
+     "query": "правила гри мафія",
+     "page": "uk/rules/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 65.5,
+     "prevPosition": 67.5
+    },
+    {
+     "query": "як грати мафію",
+     "page": "uk/rules/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 69,
+     "prevPosition": null
+    },
+    {
+     "query": "які є ролі в мафії",
+     "page": "uk/roles/mafia/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 29,
+     "prevPosition": null
+    },
+    {
+     "query": "role mafia",
+     "page": "uk/roles/",
+     "clicks": 1,
+     "impressions": 1,
+     "ctr": 1,
+     "position": 6,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia don",
+     "page": "uk/roles/don/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 69,
+     "prevPosition": null
+    },
+    {
+     "query": "гра мафія як грати",
+     "page": "uk/rules/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 53,
+     "prevPosition": null
+    }
+   ],
+   "countries": [
+    [
+     "ukr",
+     186
+    ],
+    [
+     "che",
+     1
+    ],
+    [
+     "deu",
+     1
+    ],
+    [
+     "nld",
+     1
+    ]
+   ],
+   "striking": [
+    {
+     "query": "ролі в мафії",
+     "page": "uk/roles/",
+     "clicks": 0,
+     "impressions": 32,
+     "ctr": 0,
+     "position": 9.59375,
+     "prevPosition": 6.645161290322581
+    },
+    {
+     "query": "дон мафія",
+     "page": "uk/roles/don/",
+     "clicks": 0,
+     "impressions": 13,
+     "ctr": 0,
+     "position": 13,
+     "prevPosition": 5.739130434782608
+    },
+    {
+     "query": "мафія ролі",
+     "page": "uk/roles/",
+     "clicks": 1,
+     "impressions": 11,
+     "ctr": 0.09090909090909091,
+     "position": 15.545454545454545,
+     "prevPosition": 22
+    },
+    {
+     "query": "ролі мафії",
+     "page": "uk/roles/",
+     "clicks": 1,
+     "impressions": 9,
+     "ctr": 0.1111111111111111,
+     "position": 14.666666666666666,
+     "prevPosition": 5
+    },
+    {
+     "query": "дон в мафії це",
+     "page": "uk/roles/don/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 8.375,
+     "prevPosition": 4.2
+    },
+    {
+     "query": "які є ролі в мафії",
+     "page": "uk/roles/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 13,
+     "prevPosition": 7
+    }
+   ],
+   "lowCtr": [
+    {
+     "query": "хто такий дон в мафії",
+     "page": "uk/roles/don/",
+     "clicks": 0,
+     "impressions": 25,
+     "ctr": 0,
+     "position": 5.84,
+     "prevPosition": 5.451612903225806
+    }
+   ],
+   "targets": [
+    {
+     "q": "mafia pro мафія",
+     "page": "uk/",
+     "tier": "brand",
+     "position": null
+    },
+    {
+     "q": "мафія в телеграм",
+     "page": "uk/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "мафія онлайн",
+     "page": "uk/",
+     "tier": "head",
+     "position": null
+    },
+    {
+     "q": "застосунок для ведучого мафії",
+     "page": "uk/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "ролі в мафії",
+     "page": "uk/roles/",
+     "tier": "mid",
+     "position": 9.59375,
+     "impressions": 32,
+     "clicks": 0,
+     "rankingPage": "uk/roles/"
+    },
+    {
+     "q": "правила гри в мафію",
+     "page": "uk/rules/",
+     "tier": "mid",
+     "position": 78.5,
+     "impressions": 2,
+     "clicks": 0,
+     "rankingPage": "uk/rules/"
+    },
+    {
+     "q": "мафія правила класика",
+     "page": "uk/rules/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "мафія на 10 гравців ролі",
+     "page": "uk/scenarios/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "роль лікар у мафії",
+     "page": "uk/roles/doctor/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "роль шериф мафія",
+     "page": "uk/roles/sheriff/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "роль маніяк мафія",
+     "page": "uk/roles/maniac/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "які є ролі в мафії",
+     "page": "uk/roles/",
+     "tier": "long",
+     "position": 7,
+     "impressions": 1,
+     "clicks": 0,
+     "rankingPage": "uk/roles/jailer/"
+    },
+    {
+     "q": "хто такий дон в мафії",
+     "page": "uk/roles/don/",
+     "tier": "long",
+     "position": 5.84,
+     "impressions": 25,
+     "clicks": 0,
+     "rankingPage": "uk/roles/don/"
+    },
+    {
+     "q": "дон мафія",
+     "page": "uk/roles/don/",
+     "tier": "long",
+     "position": 13,
+     "impressions": 13,
+     "clicks": 0,
+     "rankingPage": "uk/roles/don/"
+    },
+    {
+     "q": "мафія ролі",
+     "page": "uk/roles/",
+     "tier": "mid",
+     "position": 15.545454545454545,
+     "impressions": 11,
+     "clicks": 1,
+     "rankingPage": "uk/roles/"
+    },
+    {
+     "q": "перевертень в мафії",
+     "page": "uk/roles/werewolf/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "всі ролі в мафії",
+     "page": "uk/roles/",
+     "tier": "mid",
+     "position": 5.75,
+     "impressions": 8,
+     "clicks": 1,
+     "rankingPage": "uk/roles/"
+    },
+    {
+     "q": "дон в мафії це",
+     "page": "uk/roles/don/",
+     "tier": "long",
+     "position": 8.375,
+     "impressions": 8,
+     "clicks": 0,
+     "rankingPage": "uk/roles/don/"
+    },
+    {
+     "q": "мафія гра правила",
+     "page": "uk/rules/",
+     "tier": "mid",
+     "position": 33,
+     "impressions": 2,
+     "clicks": 0,
+     "rankingPage": "uk/roles/mafia/"
+    }
+   ]
+  },
+  "en": {
+   "clicks": 9,
+   "impressions": 1014,
+   "position": 19.761341222879686,
+   "top": [
+    {
+     "query": "judge description mafia",
+     "page": "en/roles/judge/",
+     "clicks": 1,
+     "impressions": 94,
+     "ctr": 0.010638297872340425,
+     "position": 8.340425531914894,
+     "prevPosition": 9.421052631578947
+    },
+    {
+     "query": "citizen and mafia",
+     "page": "en/roles/citizen/",
+     "clicks": 0,
+     "impressions": 77,
+     "ctr": 0,
+     "position": 7.402597402597403,
+     "prevPosition": 6.571428571428571
+    },
+    {
+     "query": "judge role description mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 72,
+     "ctr": 0,
+     "position": 8.722222222222221,
+     "prevPosition": 9.40625
+    },
+    {
+     "query": "mafia pro",
+     "page": "en/",
+     "clicks": 3,
+     "impressions": 34,
+     "ctr": 0.08823529411764706,
+     "position": 3.2941176470588234,
+     "prevPosition": 2.5652173913043477
+    },
+    {
+     "query": "judge mafia description",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 33,
+     "ctr": 0,
+     "position": 9.06060606060606,
+     "prevPosition": 9.3
+    },
+    {
+     "query": "mafia judge description",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 27,
+     "ctr": 0,
+     "position": 8.851851851851851,
+     "prevPosition": 8.5
+    },
+    {
+     "query": "mafia judge role description",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 25,
+     "ctr": 0,
+     "position": 8.24,
+     "prevPosition": 9.75
+    },
+    {
+     "query": "don mafia game",
+     "page": "en/roles/don/",
+     "clicks": 1,
+     "impressions": 19,
+     "ctr": 0.05263157894736842,
+     "position": 6.7894736842105265,
+     "prevPosition": 5.5
+    },
+    {
+     "query": "judge mafia role description",
+     "page": "en/roles/judge/",
+     "clicks": 1,
+     "impressions": 19,
+     "ctr": 0.05263157894736842,
+     "position": 8.157894736842104,
+     "prevPosition": 8.6
+    },
+    {
+     "query": "judge mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 19,
+     "ctr": 0,
+     "position": 7.368421052631579,
+     "prevPosition": 5.142857142857143
+    },
+    {
+     "query": "judge desc mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 16,
+     "ctr": 0,
+     "position": 8.0625,
+     "prevPosition": null
+    },
+    {
+     "query": "judge role desc mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 16,
+     "ctr": 0,
+     "position": 7.8125,
+     "prevPosition": 9.5
+    },
+    {
+     "query": "mafia witch",
+     "page": "en/roles/witch/",
+     "clicks": 0,
+     "impressions": 16,
+     "ctr": 0,
+     "position": 6.6875,
+     "prevPosition": 11.666666666666666
+    },
+    {
+     "query": "sheriff in mafia game",
+     "page": "en/roles/sheriff/",
+     "clicks": 0,
+     "impressions": 16,
+     "ctr": 0,
+     "position": 8.5,
+     "prevPosition": 8
+    },
+    {
+     "query": "jester in mafia",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 13,
+     "ctr": 0,
+     "position": 9.461538461538462,
+     "prevPosition": 9.75
+    },
+    {
+     "query": "jester role description mafia",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 13,
+     "ctr": 0,
+     "position": 10.76923076923077,
+     "prevPosition": 8.176470588235293
+    },
+    {
+     "query": "mafia card game roles",
+     "page": "en/roles/",
+     "clicks": 0,
+     "impressions": 13,
+     "ctr": 0,
+     "position": 77.61538461538461,
+     "prevPosition": 59
+    },
+    {
+     "query": "jester in mafia game",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 12,
+     "ctr": 0,
+     "position": 9,
+     "prevPosition": 8.1875
+    },
+    {
+     "query": "puppeteer mafia",
+     "page": "en/roles/puppeteer/",
+     "clicks": 1,
+     "impressions": 11,
+     "ctr": 0.09090909090909091,
+     "position": 4.2727272727272725,
+     "prevPosition": 3.0555555555555554
+    },
+    {
+     "query": "doctor description mafia",
+     "page": "en/roles/doctor/",
+     "clicks": 0,
+     "impressions": 9,
+     "ctr": 0,
+     "position": 10.11111111111111,
+     "prevPosition": null
+    },
+    {
+     "query": "jester description mafia",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 9,
+     "ctr": 0,
+     "position": 10.555555555555555,
+     "prevPosition": 7.875
+    },
+    {
+     "query": "mafia game roles",
+     "page": "en/roles/",
+     "clicks": 0,
+     "impressions": 9,
+     "ctr": 0,
+     "position": 74.88888888888889,
+     "prevPosition": 81
+    },
+    {
+     "query": "mafia tracker",
+     "page": "en/roles/tracker/",
+     "clicks": 0,
+     "impressions": 9,
+     "ctr": 0,
+     "position": 18.11111111111111,
+     "prevPosition": 9.727272727272727
+    },
+    {
+     "query": "mafia party game rules",
+     "page": "en/rules/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 81,
+     "prevPosition": null
+    },
+    {
+     "query": "puppeteer perk mafia",
+     "page": "en/roles/puppeteer/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 12.125,
+     "prevPosition": 8
+    }
+   ],
+   "countries": [
+    [
+     "usa",
+     263
+    ],
+    [
+     "phl",
+     102
+    ],
+    [
+     "gbr",
+     88
+    ],
+    [
+     "irn",
+     84
+    ],
+    [
+     "ind",
+     54
+    ],
+    [
+     "can",
+     52
+    ],
+    [
+     "aus",
+     37
+    ],
+    [
+     "mys",
+     29
+    ]
+   ],
+   "striking": [
+    {
+     "query": "judge description mafia",
+     "page": "en/roles/judge/",
+     "clicks": 1,
+     "impressions": 94,
+     "ctr": 0.010638297872340425,
+     "position": 8.340425531914894,
+     "prevPosition": 9.421052631578947
+    },
+    {
+     "query": "judge role description mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 72,
+     "ctr": 0,
+     "position": 8.722222222222221,
+     "prevPosition": 9.40625
+    },
+    {
+     "query": "judge mafia description",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 33,
+     "ctr": 0,
+     "position": 9.06060606060606,
+     "prevPosition": 9.3
+    },
+    {
+     "query": "mafia judge description",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 27,
+     "ctr": 0,
+     "position": 8.851851851851851,
+     "prevPosition": 8.5
+    },
+    {
+     "query": "mafia judge role description",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 25,
+     "ctr": 0,
+     "position": 8.24,
+     "prevPosition": 9.75
+    },
+    {
+     "query": "judge mafia role description",
+     "page": "en/roles/judge/",
+     "clicks": 1,
+     "impressions": 19,
+     "ctr": 0.05263157894736842,
+     "position": 8.157894736842104,
+     "prevPosition": 8.6
+    },
+    {
+     "query": "judge desc mafia",
+     "page": "en/roles/judge/",
+     "clicks": 0,
+     "impressions": 16,
+     "ctr": 0,
+     "position": 8.0625,
+     "prevPosition": null
+    },
+    {
+     "query": "sheriff in mafia game",
+     "page": "en/roles/sheriff/",
+     "clicks": 0,
+     "impressions": 16,
+     "ctr": 0,
+     "position": 8.5,
+     "prevPosition": 8
+    },
+    {
+     "query": "jester in mafia",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 13,
+     "ctr": 0,
+     "position": 9.461538461538462,
+     "prevPosition": 9.75
+    },
+    {
+     "query": "jester role description mafia",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 13,
+     "ctr": 0,
+     "position": 10.76923076923077,
+     "prevPosition": 8.176470588235293
+    },
+    {
+     "query": "jester in mafia game",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 12,
+     "ctr": 0,
+     "position": 9,
+     "prevPosition": 8.1875
+    },
+    {
+     "query": "doctor description mafia",
+     "page": "en/roles/doctor/",
+     "clicks": 0,
+     "impressions": 9,
+     "ctr": 0,
+     "position": 10.11111111111111,
+     "prevPosition": null
+    },
+    {
+     "query": "jester description mafia",
+     "page": "en/roles/jester/",
+     "clicks": 0,
+     "impressions": 9,
+     "ctr": 0,
+     "position": 10.555555555555555,
+     "prevPosition": 7.875
+    },
+    {
+     "query": "mafia tracker",
+     "page": "en/roles/tracker/",
+     "clicks": 0,
+     "impressions": 9,
+     "ctr": 0,
+     "position": 18.11111111111111,
+     "prevPosition": 9.727272727272727
+    },
+    {
+     "query": "puppeteer perk mafia",
+     "page": "en/roles/puppeteer/",
+     "clicks": 0,
+     "impressions": 8,
+     "ctr": 0,
+     "position": 12.125,
+     "prevPosition": 8
+    }
+   ],
+   "lowCtr": [
+    {
+     "query": "citizen and mafia",
+     "page": "en/roles/citizen/",
+     "clicks": 0,
+     "impressions": 77,
+     "ctr": 0,
+     "position": 7.402597402597403,
+     "prevPosition": 6.571428571428571
+    }
+   ],
+   "targets": [
+    {
+     "q": "mafia pro telegram",
+     "page": "en/",
+     "tier": "brand",
+     "position": null
+    },
+    {
+     "q": "mafia game telegram",
+     "page": "en/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "mafia game app for moderator",
+     "page": "en/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "mafia party game online with friends",
+     "page": "en/",
+     "tier": "head",
+     "position": null
+    },
+    {
+     "q": "mafia game roles",
+     "page": "en/roles/",
+     "tier": "head",
+     "position": 74.88888888888889,
+     "impressions": 9,
+     "clicks": 0,
+     "rankingPage": "en/roles/"
+    },
+    {
+     "q": "mafia game roles list and descriptions",
+     "page": "en/roles/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "how to play mafia party game",
+     "page": "en/rules/",
+     "tier": "head",
+     "position": 75.75,
+     "impressions": 4,
+     "clicks": 0,
+     "rankingPage": "en/rules/"
+    },
+    {
+     "q": "mafia game rules 10 players",
+     "page": "en/rules/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "mafia roles for 8 players",
+     "page": "en/scenarios/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "mafia game werewolf role",
+     "page": "en/roles/werewolf/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "mafia game kamikaze role",
+     "page": "en/roles/kamikaze/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "mafia game maniac role",
+     "page": "en/roles/maniac/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "role of sheriff in mafia game",
+     "page": "en/roles/sheriff/",
+     "tier": "long",
+     "position": 10.5,
+     "impressions": 2,
+     "clicks": 0,
+     "rankingPage": "en/roles/sheriff/"
+    },
+    {
+     "q": "puppeteer mafia",
+     "page": "en/roles/puppeteer/",
+     "tier": "long",
+     "position": 4.2727272727272725,
+     "impressions": 11,
+     "clicks": 1,
+     "rankingPage": "en/roles/puppeteer/"
+    },
+    {
+     "q": "lobbyist game",
+     "page": "en/roles/lobbyist/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "what does saboteur do in mafia roblox",
+     "page": "en/roles/saboteur/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "citizen and mafia",
+     "page": "en/roles/citizen/",
+     "tier": "long",
+     "position": 7.402597402597403,
+     "impressions": 77,
+     "clicks": 0,
+     "rankingPage": "en/roles/citizen/"
+    },
+    {
+     "q": "don mafia game",
+     "page": "en/roles/don/",
+     "tier": "long",
+     "position": 6.7894736842105265,
+     "impressions": 19,
+     "clicks": 1,
+     "rankingPage": "en/roles/don/"
+    },
+    {
+     "q": "mafia executioner",
+     "page": "en/roles/executioner/",
+     "tier": "long",
+     "position": 7.5,
+     "impressions": 2,
+     "clicks": 0,
+     "rankingPage": "en/roles/executioner/"
+    },
+    {
+     "q": "mafia saboteur",
+     "page": "en/roles/saboteur/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "doctor mafia game",
+     "page": "en/roles/doctor/",
+     "tier": "long",
+     "position": 11,
+     "impressions": 1,
+     "clicks": 0,
+     "rankingPage": "en/roles/doctor/"
+    },
+    {
+     "q": "mafia roles",
+     "page": "en/roles/",
+     "tier": "mid",
+     "position": 70.85714285714286,
+     "impressions": 7,
+     "clicks": 0,
+     "rankingPage": "en/roles/"
+    },
+    {
+     "q": "jester in mafia game",
+     "page": "en/roles/jester/",
+     "tier": "long",
+     "position": 9,
+     "impressions": 12,
+     "clicks": 0,
+     "rankingPage": "en/roles/jester/"
+    },
+    {
+     "q": "mafia tracker",
+     "page": "en/roles/tracker/",
+     "tier": "long",
+     "position": 18.11111111111111,
+     "impressions": 9,
+     "clicks": 0,
+     "rankingPage": "en/roles/tracker/"
+    },
+    {
+     "q": "bodyguard role description mafia",
+     "page": "en/roles/bodyguard/",
+     "tier": "long",
+     "position": 7.5,
+     "impressions": 2,
+     "clicks": 0,
+     "rankingPage": "en/roles/bodyguard/"
+    },
+    {
+     "q": "judge role description mafia",
+     "page": "en/roles/judge/",
+     "tier": "long",
+     "position": 8.722222222222221,
+     "impressions": 72,
+     "clicks": 0,
+     "rankingPage": "en/roles/judge/"
+    },
+    {
+     "q": "puppeteer mafia roblox",
+     "page": "en/roles/puppeteer/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "sheriff in mafia game",
+     "page": "en/roles/sheriff/",
+     "tier": "long",
+     "position": 8.5,
+     "impressions": 16,
+     "clicks": 0,
+     "rankingPage": "en/roles/sheriff/"
+    },
+    {
+     "q": "jester mafia",
+     "page": "en/roles/jester/",
+     "tier": "long",
+     "position": 8.5,
+     "impressions": 2,
+     "clicks": 0,
+     "rankingPage": "en/roles/jester/"
+    },
+    {
+     "q": "doctor role description mafia",
+     "page": "en/roles/doctor/",
+     "tier": "long",
+     "position": 11.166666666666666,
+     "impressions": 6,
+     "clicks": 0,
+     "rankingPage": "en/roles/doctor/"
+    },
+    {
+     "q": "mafia witch",
+     "page": "en/roles/witch/",
+     "tier": "long",
+     "position": 6.6875,
+     "impressions": 16,
+     "clicks": 0,
+     "rankingPage": "en/roles/witch/"
+    },
+    {
+     "q": "what does jester do in mafia",
+     "page": "en/roles/jester/",
+     "tier": "long",
+     "position": 9.125,
+     "impressions": 8,
+     "clicks": 0,
+     "rankingPage": "en/roles/jester/"
+    },
+    {
+     "q": "judge mafia",
+     "page": "en/roles/judge/",
+     "tier": "long",
+     "position": 7.368421052631579,
+     "impressions": 19,
+     "clicks": 0,
+     "rankingPage": "en/roles/judge/"
+    },
+    {
+     "q": "mafia doctor",
+     "page": "en/roles/mafia_doctor/",
+     "tier": "long",
+     "position": 13.142857142857142,
+     "impressions": 7,
+     "clicks": 0,
+     "rankingPage": "en/roles/mafia_doctor/"
+    },
+    {
+     "q": "saboteur mafia",
+     "page": "en/roles/saboteur/",
+     "tier": "long",
+     "position": 6.714285714285714,
+     "impressions": 7,
+     "clicks": 0,
+     "rankingPage": "en/roles/saboteur/"
+    },
+    {
+     "q": "how to win as jester in mafia",
+     "page": "en/roles/jester/",
+     "tier": "long",
+     "position": 10.285714285714286,
+     "impressions": 7,
+     "clicks": 0,
+     "rankingPage": "en/roles/jester/"
+    }
+   ]
+  },
+  "pl": {
+   "clicks": 0,
+   "impressions": 48,
+   "position": 23.9375,
+   "top": [
+    {
+     "query": "rusznikarz mafii",
+     "page": "pl/roles/gunsmith/",
+     "clicks": 0,
+     "impressions": 21,
+     "ctr": 0,
+     "position": 4.190476190476191,
+     "prevPosition": null
+    },
+    {
+     "query": "gra mafia zasady",
+     "page": "pl/rules/",
+     "clicks": 0,
+     "impressions": 4,
+     "ctr": 0,
+     "position": 77.75,
+     "prevPosition": 71.14285714285714
+    },
+    {
+     "query": "mafia aplikacja",
+     "page": "pl/",
+     "clicks": 0,
+     "impressions": 4,
+     "ctr": 0,
+     "position": 6.75,
+     "prevPosition": 3
+    },
+    {
+     "query": "don mafia",
+     "page": "pl/roles/don/",
+     "clicks": 0,
+     "impressions": 3,
+     "ctr": 0,
+     "position": 13.666666666666666,
+     "prevPosition": 6.4
+    },
+    {
+     "query": "mafiairl.com glosowanie",
+     "page": "pl/",
+     "clicks": 0,
+     "impressions": 2,
+     "ctr": 0,
+     "position": 65.5,
+     "prevPosition": null
+    },
+    {
+     "query": "a sędzia?",
+     "page": "pl/roles/judge/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 2,
+     "prevPosition": null
+    },
+    {
+     "query": "don in mafia",
+     "page": "pl/roles/don/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 11,
+     "prevPosition": null
+    },
+    {
+     "query": "gra karciana",
+     "page": "pl/roles/don/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 5,
+     "prevPosition": null
+    },
+    {
+     "query": "gra w mafię",
+     "page": "pl/rules/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 70,
+     "prevPosition": null
+    },
+    {
+     "query": "jak się gra w mafię",
+     "page": "pl/rules/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 58,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia gra na telefon",
+     "page": "pl/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 1,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia gra zasady",
+     "page": "pl/rules/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 65,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia na telefon",
+     "page": "pl/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 16,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia postacie",
+     "page": "pl/roles/mafia/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 25,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia role",
+     "page": "pl/roles/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 83,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia role",
+     "page": "pl/roles/mafia/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 16,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia role",
+     "page": "pl/rules/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 69,
+     "prevPosition": null
+    },
+    {
+     "query": "mafia zasady gry",
+     "page": "pl/rules/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 74,
+     "prevPosition": 53.5
+    },
+    {
+     "query": "mafioso",
+     "page": "pl/roles/mafia/",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 56,
+     "prevPosition": 19.25
+    }
+   ],
+   "countries": [
+    [
+     "pol",
+     48
+    ]
+   ],
+   "striking": [],
+   "lowCtr": [
+    {
+     "query": "rusznikarz mafii",
+     "page": "pl/roles/gunsmith/",
+     "clicks": 0,
+     "impressions": 21,
+     "ctr": 0,
+     "position": 4.190476190476191,
+     "prevPosition": null
+    }
+   ],
+   "targets": [
+    {
+     "q": "mafia pro telegram",
+     "page": "pl/",
+     "tier": "brand",
+     "position": null
+    },
+    {
+     "q": "mafia gra w telegramie",
+     "page": "pl/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "mafia gra towarzyska online",
+     "page": "pl/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "aplikacja do gry w mafię",
+     "page": "pl/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "role w mafii",
+     "page": "pl/roles/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "mafia gra towarzyska role",
+     "page": "pl/roles/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "zasady gry w mafię",
+     "page": "pl/rules/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "mafia zasady gry towarzyskiej",
+     "page": "pl/rules/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "mafia na 10 osób role",
+     "page": "pl/scenarios/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "rola szeryf mafia",
+     "page": "pl/roles/sheriff/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "rola lekarz mafia",
+     "page": "pl/roles/doctor/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "don mafia",
+     "page": "pl/roles/don/",
+     "tier": "long",
+     "position": 13.666666666666666,
+     "impressions": 3,
+     "clicks": 0,
+     "rankingPage": "pl/roles/don/"
+    },
+    {
+     "q": "don w mafii",
+     "page": "pl/roles/don/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "mafia role",
+     "page": "pl/roles/",
+     "tier": "mid",
+     "position": 16,
+     "impressions": 1,
+     "clicks": 0,
+     "rankingPage": "pl/roles/mafia/"
+    },
+    {
+     "q": "rusznikarz mafii",
+     "page": "pl/roles/gunsmith/",
+     "tier": "long",
+     "position": 4.190476190476191,
+     "impressions": 21,
+     "clicks": 0,
+     "rankingPage": "pl/roles/gunsmith/"
+    },
+    {
+     "q": "gra mafia zasady",
+     "page": "pl/rules/",
+     "tier": "mid",
+     "position": 77.75,
+     "impressions": 4,
+     "clicks": 0,
+     "rankingPage": "pl/rules/"
+    }
+   ]
+  },
+  "hy": {
+   "clicks": 0,
+   "impressions": 4,
+   "position": 9.75,
+   "top": [
+    {
+     "query": "կամիկաձե բացատրություն",
+     "page": "hy/roles/kamikaze/",
+     "clicks": 0,
+     "impressions": 4,
+     "ctr": 0,
+     "position": 9.75,
+     "prevPosition": null
+    }
+   ],
+   "countries": [
+    [
+     "arm",
+     3
+    ],
+    [
+     "bel",
+     1
+    ]
+   ],
+   "striking": [],
+   "lowCtr": [],
+   "targets": [
+    {
+     "q": "mafia pro մաֆիա",
+     "page": "hy/",
+     "tier": "brand",
+     "position": null
+    },
+    {
+     "q": "մաֆիա խաղ",
+     "page": "hy/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "մաֆիա խաղ առցանց",
+     "page": "hy/",
+     "tier": "mid",
+     "position": null
+    },
+    {
+     "q": "մաֆիա telegram",
+     "page": "hy/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "մաֆիայի դերեր",
+     "page": "hy/roles/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "մաֆիա խաղի կանոններ",
+     "page": "hy/rules/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "մաֆիա 10 հոգու համար",
+     "page": "hy/scenarios/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "շերիֆ մաֆիա դեր",
+     "page": "hy/roles/sheriff/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "մաֆիա խաղ կանոններ",
+     "page": "hy/rules/",
+     "tier": "long",
+     "position": null
+    },
+    {
+     "q": "մորփեոս",
+     "page": "hy/roles/morpheus/",
+     "tier": "long",
+     "position": null
+    }
+   ]
+  },
+  "app": {
+   "clicks": 0,
+   "impressions": 2,
+   "position": 6,
+   "top": [
+    {
+     "query": "mafia pro",
+     "page": "",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 4,
+     "prevPosition": 6.666666666666667
+    },
+    {
+     "query": "مافیا پرو",
+     "page": "",
+     "clicks": 0,
+     "impressions": 1,
+     "ctr": 0,
+     "position": 8,
+     "prevPosition": null
+    }
+   ],
+   "countries": [
+    [
+     "rus",
+     1
+    ],
+    [
+     "bel",
+     1
+    ]
+   ],
+   "striking": [],
+   "lowCtr": [],
+   "targets": []
+  }
+ },
+ "bing": {
+  "GetQueryStats": [
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 8,
+    "Clicks": 0,
+    "Date": "/Date(1796342400000)/",
+    "Impressions": 1,
+    "Query": "mafia spy role"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 8,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 3,
+    "Query": "judge description mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 2,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 2,
+    "Query": "mafia ai pro"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 2,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 2,
+    "Query": "puppeteer mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 5,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 2,
+    "Query": "puppeteer roblox mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 7,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 2,
+    "Query": "role description for judge in roblox mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 6,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "judge role description mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 3,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "puppeteer rolox mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 8,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "judge description mafia roblox"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 5,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "role discription for judge in mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 6,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "how to use the puppeteer in mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 5,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "gra mafia polska wilkołak"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 5,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "what does the judge do in mafia"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 6,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "mafia judge description"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 5,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "mafia game what does the sherif do"
+   }
+  ],
+  "GetPageStats": [
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 8,
+    "Clicks": 0,
+    "Date": "/Date(1796342400000)/",
+    "Impressions": 1,
+    "Query": "https://mafiapro.app/en/roles/spy/"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 7,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 10,
+    "Query": "https://mafiapro.app/en/roles/judge/"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 4,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 8,
+    "Query": "https://mafiapro.app/en/roles/puppeteer/"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 5,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "https://mafiapro.app/pl/roles/werewolf/"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 3,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "https://mafiapro.app/"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 5,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "https://mafiapro.app/en/roles/sheriff/"
+   },
+   {
+    "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+    "AvgClickPosition": -1,
+    "AvgImpressionPosition": 2,
+    "Clicks": 0,
+    "Date": "/Date(1798156800000)/",
+    "Impressions": 1,
+    "Query": "https://mafiapro.app/ru/"
+   }
+  ],
+  "GetCrawlStats": [
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1792281600000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1792368000000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1792454400000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1792540800000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1792627200000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1792713600000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1792800000000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1792886400000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1793145600000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 0,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1793232000000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 0
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 8,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1793318400000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 8
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 18,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 1,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1793404800000)/",
+    "DnsFailures": 0,
+    "InIndex": 0,
+    "InLinks": 18
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 22,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 2,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1793491200000)/",
+    "DnsFailures": 0,
+    "InIndex": 1,
+    "InLinks": 23
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 22,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 2,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1793577600000)/",
+    "DnsFailures": 0,
+    "InIndex": 1,
+    "InLinks": 23
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 30,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 4,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 1,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 4,
+    "CrawlErrors": 2,
+    "Date": "/Date(1793664000000)/",
+    "DnsFailures": 0,
+    "InIndex": 3,
+    "InLinks": 33
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 50,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 6,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 3,
+    "CrawlErrors": 0,
+    "Date": "/Date(1793750400000)/",
+    "DnsFailures": 0,
+    "InIndex": 5,
+    "InLinks": 55
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 50,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 6,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1793836800000)/",
+    "DnsFailures": 0,
+    "InIndex": 5,
+    "InLinks": 55
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 51,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 8,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1793923200000)/",
+    "DnsFailures": 0,
+    "InIndex": 7,
+    "InLinks": 58
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 51,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 8,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794009600000)/",
+    "DnsFailures": 0,
+    "InIndex": 7,
+    "InLinks": 58
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 51,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 8,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794096000000)/",
+    "DnsFailures": 0,
+    "InIndex": 7,
+    "InLinks": 58
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 51,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 8,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794182400000)/",
+    "DnsFailures": 0,
+    "InIndex": 7,
+    "InLinks": 58
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 56,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 10,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 1,
+    "Date": "/Date(1794268800000)/",
+    "DnsFailures": 0,
+    "InIndex": 9,
+    "InLinks": 65
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 56,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 10,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794355200000)/",
+    "DnsFailures": 0,
+    "InIndex": 9,
+    "InLinks": 65
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 55,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 11,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794441600000)/",
+    "DnsFailures": 0,
+    "InIndex": 10,
+    "InLinks": 65
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 55,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 11,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794528000000)/",
+    "DnsFailures": 0,
+    "InIndex": 10,
+    "InLinks": 65
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 57,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 11,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794614400000)/",
+    "DnsFailures": 0,
+    "InIndex": 10,
+    "InLinks": 67
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 60,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 12,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794700800000)/",
+    "DnsFailures": 0,
+    "InIndex": 11,
+    "InLinks": 71
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 70,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 12,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794787200000)/",
+    "DnsFailures": 0,
+    "InIndex": 11,
+    "InLinks": 81
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 70,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 12,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794873600000)/",
+    "DnsFailures": 0,
+    "InIndex": 11,
+    "InLinks": 81
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 78,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 12,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1794960000000)/",
+    "DnsFailures": 0,
+    "InIndex": 11,
+    "InLinks": 89
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 78,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 12,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795046400000)/",
+    "DnsFailures": 0,
+    "InIndex": 11,
+    "InLinks": 89
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 83,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 12,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795132800000)/",
+    "DnsFailures": 0,
+    "InIndex": 11,
+    "InLinks": 94
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 84,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 14,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795219200000)/",
+    "DnsFailures": 0,
+    "InIndex": 12,
+    "InLinks": 97
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 85,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 14,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795305600000)/",
+    "DnsFailures": 0,
+    "InIndex": 12,
+    "InLinks": 98
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 95,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 14,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795392000000)/",
+    "DnsFailures": 0,
+    "InIndex": 12,
+    "InLinks": 107
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 101,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 14,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 2,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795478400000)/",
+    "DnsFailures": 0,
+    "InIndex": 12,
+    "InLinks": 113
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 108,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 15,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795564800000)/",
+    "DnsFailures": 0,
+    "InIndex": 13,
+    "InLinks": 121
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 115,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 16,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795651200000)/",
+    "DnsFailures": 0,
+    "InIndex": 14,
+    "InLinks": 127
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 117,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 16,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795737600000)/",
+    "DnsFailures": 0,
+    "InIndex": 15,
+    "InLinks": 128
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 124,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 17,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795824000000)/",
+    "DnsFailures": 0,
+    "InIndex": 16,
+    "InLinks": 134
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 124,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 18,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 5,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795910400000)/",
+    "DnsFailures": 0,
+    "InIndex": 16,
+    "InLinks": 135
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 131,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 21,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1795996800000)/",
+    "DnsFailures": 0,
+    "InIndex": 18,
+    "InLinks": 145
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 136,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 23,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 2,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796083200000)/",
+    "DnsFailures": 0,
+    "InIndex": 20,
+    "InLinks": 152
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 136,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 23,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796169600000)/",
+    "DnsFailures": 0,
+    "InIndex": 20,
+    "InLinks": 152
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 144,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 23,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796256000000)/",
+    "DnsFailures": 0,
+    "InIndex": 20,
+    "InLinks": 160
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 159,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 27,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 5,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796428800000)/",
+    "DnsFailures": 0,
+    "InIndex": 23,
+    "InLinks": 179
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 160,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 31,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 4,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796515200000)/",
+    "DnsFailures": 0,
+    "InIndex": 26,
+    "InLinks": 184
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 161,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 35,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 6,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796601600000)/",
+    "DnsFailures": 0,
+    "InIndex": 29,
+    "InLinks": 187
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 161,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 39,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 2,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796688000000)/",
+    "DnsFailures": 0,
+    "InIndex": 32,
+    "InLinks": 188
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 163,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 43,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 4,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796774400000)/",
+    "DnsFailures": 0,
+    "InIndex": 34,
+    "InLinks": 191
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 167,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 45,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 3,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796860800000)/",
+    "DnsFailures": 0,
+    "InIndex": 36,
+    "InLinks": 196
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 170,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 47,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 4,
+    "CrawlErrors": 0,
+    "Date": "/Date(1796947200000)/",
+    "DnsFailures": 0,
+    "InIndex": 37,
+    "InLinks": 201
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 171,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 49,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 6,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797033600000)/",
+    "DnsFailures": 0,
+    "InIndex": 39,
+    "InLinks": 203
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 167,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 55,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797120000000)/",
+    "DnsFailures": 0,
+    "InIndex": 43,
+    "InLinks": 205
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 167,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 59,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 1,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797206400000)/",
+    "DnsFailures": 0,
+    "InIndex": 46,
+    "InLinks": 207
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 170,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 60,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 3,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797292800000)/",
+    "DnsFailures": 0,
+    "InIndex": 47,
+    "InLinks": 211
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 171,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 61,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 3,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797379200000)/",
+    "DnsFailures": 0,
+    "InIndex": 48,
+    "InLinks": 213
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 172,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 64,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 5,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797465600000)/",
+    "DnsFailures": 0,
+    "InIndex": 51,
+    "InLinks": 215
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 170,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 67,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 3,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797552000000)/",
+    "DnsFailures": 0,
+    "InIndex": 53,
+    "InLinks": 216
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 168,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 71,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 6,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797638400000)/",
+    "DnsFailures": 0,
+    "InIndex": 55,
+    "InLinks": 217
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 166,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 76,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 3,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797724800000)/",
+    "DnsFailures": 0,
+    "InIndex": 57,
+    "InLinks": 219
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 166,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 79,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 6,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797811200000)/",
+    "DnsFailures": 0,
+    "InIndex": 60,
+    "InLinks": 221
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 165,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 83,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 3,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797897600000)/",
+    "DnsFailures": 0,
+    "InIndex": 62,
+    "InLinks": 222
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 162,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 86,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1797984000000)/",
+    "DnsFailures": 0,
+    "InIndex": 64,
+    "InLinks": 222
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 161,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 89,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 4,
+    "CrawlErrors": 0,
+    "Date": "/Date(1798070400000)/",
+    "DnsFailures": 0,
+    "InIndex": 66,
+    "InLinks": 224
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 164,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 91,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 0,
+    "CrawlErrors": 0,
+    "Date": "/Date(1798156800000)/",
+    "DnsFailures": 0,
+    "InIndex": 68,
+    "InLinks": 226
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 168,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 92,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 2,
+    "CrawlErrors": 0,
+    "Date": "/Date(1798243200000)/",
+    "DnsFailures": 0,
+    "InIndex": 69,
+    "InLinks": 229
+   },
+   {
+    "__type": "CrawlStats:#Microsoft.Bing.Webmaster.Api",
+    "AllOtherCodes": 168,
+    "BlockedByRobotsTxt": 0,
+    "Code2xx": 94,
+    "Code301": 1,
+    "Code302": 0,
+    "Code4xx": 0,
+    "Code5xx": 0,
+    "ConnectionTimeout": 0,
+    "ContainsMalware": 0,
+    "CrawledPages": 4,
+    "CrawlErrors": 0,
+    "Date": "/Date(1798329600000)/",
+    "DnsFailures": 0,
+    "InIndex": 70,
+    "InLinks": 231
+   }
+  ]
+ },
+ "psi": [
+  {
+   "url": "https://mafiapro.app/ru/",
+   "performance": 99,
+   "seo": 100,
+   "accessibility": 100,
+   "lcp": "1.8 s",
+   "cls": "0.041",
+   "tbt": "0 ms",
+   "fails": [],
+   "field": null,
+   "source": "lighthouse"
+  },
+  {
+   "url": "https://mafiapro.app/en/",
+   "performance": 99,
+   "seo": 100,
+   "accessibility": 100,
+   "lcp": "1.6 s",
+   "cls": "0.001",
+   "tbt": "0 ms",
+   "fails": [],
+   "field": null,
+   "source": "lighthouse"
+  },
+  {
+   "url": "https://mafiapro.app/ru/roles/don/",
+   "performance": 94,
+   "seo": 100,
+   "accessibility": 100,
+   "lcp": "3.1 s",
+   "cls": "0.019",
+   "tbt": "10 ms",
+   "fails": [
+    "Largest Contentful Paint"
+   ],
+   "field": null,
+   "source": "lighthouse"
+  }
+ ],
+ "live": [
+  {
+   "url": "https://mafiapro.app/",
+   "status": 200,
+   "title": "Mafia Pro — мафия в Telegram: онлайн и за живым столом",
+   "titleLen": 54,
+   "descLen": 143,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/ru/",
+   "status": 200,
+   "title": "Мафия в Telegram — онлайн и за живым столом | Mafia Pro",
+   "titleLen": 55,
+   "descLen": 159,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/uk/",
+   "status": 200,
+   "title": "Мафія в Telegram — онлайн і за живим столом | Mafia Pro",
+   "titleLen": 55,
+   "descLen": 157,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/en/",
+   "status": 200,
+   "title": "Mafia party game on Telegram — online &amp; in person | Mafia Pro",
+   "titleLen": 65,
+   "descLen": 170,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/pl/",
+   "status": 200,
+   "title": "Mafia w Telegramie — online i przy stole | Mafia Pro",
+   "titleLen": 52,
+   "descLen": 166,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/hy/",
+   "status": 200,
+   "title": "Մաֆիա Telegram-ում — առցանց և սեղանի շուրջ | Mafia Pro",
+   "titleLen": 54,
+   "descLen": 160,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/ru/roles/",
+   "status": 200,
+   "title": "Роли в мафии: все 58 карт с описанием | Mafia Pro",
+   "titleLen": 49,
+   "descLen": 151,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/uk/roles/",
+   "status": 200,
+   "title": "Ролі в мафії: усі 58 карт з описом | Mafia Pro",
+   "titleLen": 46,
+   "descLen": 149,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/en/roles/",
+   "status": 200,
+   "title": "Mafia game roles: all 58 cards explained | Mafia Pro",
+   "titleLen": 52,
+   "descLen": 158,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/pl/roles/",
+   "status": 200,
+   "title": "Role w Mafii: wszystkie 58 kart z opisem | Mafia Pro",
+   "titleLen": 52,
+   "descLen": 151,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/hy/roles/",
+   "status": 200,
+   "title": "Մաֆիայի դերերը. բոլոր 58 քարտերը նկարագրությամբ | Mafia Pro",
+   "titleLen": 59,
+   "descLen": 147,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/ru/rules/",
+   "status": 200,
+   "title": "Правила игры в мафию: классика и ролевая | Mafia Pro",
+   "titleLen": 52,
+   "descLen": 154,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/uk/rules/",
+   "status": 200,
+   "title": "Правила гри в мафію: класика та рольова | Mafia Pro",
+   "titleLen": 51,
+   "descLen": 150,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/ru/roles/don/",
+   "status": 200,
+   "title": "Дон мафии: кто такой и что делает ночью | Mafia Pro",
+   "titleLen": 51,
+   "descLen": 149,
+   "canonicalOk": true,
+   "noindex": false
+  },
+  {
+   "url": "https://mafiapro.app/sitemap.xml",
+   "name": "sitemap",
+   "status": 200,
+   "urls": 316
+  },
+  {
+   "url": "https://mafiapro.app/841529e6217fa4547df2728c73c18141.txt",
+   "name": "indexnow-key",
+   "status": 200
+  }
+ ],
+ "rows": 764
+}
