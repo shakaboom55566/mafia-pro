@@ -21,8 +21,8 @@
     ]
   },
   "uk/roles/don/": {
-    "title": "Хто такий дон у мафії: роль і правила | Mafia Pro",
-    "desc": "Дон мафії вирішує, в кого стріляє сім'я, і щоночі шукає Шерифа. Що робить Дон, хто показує ціль після нього і як грати за роль — читайте з порадою.",
+    "title": "Хто такий дон в мафії і що він робить уночі | Mafia Pro",
+    "desc": "Дон у мафії — голова сім'ї: показує ведучому ціль пострілу і щоночі шукає Шерифа. Хто стріляє після нього і як не видати себе — коротко, з порадою.",
     "intro": "Дон мафії — головна карта чорної команди: він показує ведучому, в кого стріляє сім'я, а потім окремо шукає Шерифа. Нижче — що робить Дон уночі, хто стріляє, якщо він вибув, і як за нього грати.",
     "faq": [
       ["Що робить Дон мафії вночі?", "Прокидається разом із сім'єю і при всій сім'ї показує ведучому ціль пострілу. Потім прокидається окремо і шукає Шерифа: показує одного гравця, ведучий відповідає «так» або «ні»."],
@@ -40,13 +40,14 @@
     ]
   },
   "ru/roles/don/": {
-    "title": "Дон мафии: кто такой и что делает ночью | Mafia Pro",
-    "desc": "Дон мафии решает, в кого стреляет семья, и каждую ночь ищет Шерифа. Кто такой Дон, кто показывает цель после него и как за него играть — разбор роли.",
+    "title": "Что делает дон мафии ночью: правила роли | Mafia Pro",
+    "desc": "Что делает дон мафии: показывает ведущему цель выстрела семьи и ищет Шерифа. Когда у семьи два выстрела и кто стреляет после Дона — правила и совет.",
     "intro": "Дон мафии — главная карта чёрной команды: он показывает ведущему, в кого стреляет семья, а потом отдельно ищет Шерифа. Ниже — что делает Дон ночью, кто стреляет, если он выбыл, и как за него играть.",
     "faq": [
       ["Что делает Дон мафии ночью?", "Просыпается вместе с семьёй и при всей семье показывает ведущему цель выстрела. Затем просыпается отдельно и ищет Шерифа: показывает одного игрока, ведущий отвечает «да» или «нет»."],
       ["Кто показывает цель, если Дон выбыл?", "Следующий по старшинству: Оружейник → Палач → Шпион → … → Мафия. Поиск Шерифа никому не передаётся."],
-      ["Каким цветом Дон для проверки Шерифа?", "Чёрным: Дон играет за команду мафии."]
+      ["Каким цветом Дон для проверки Шерифа?", "Чёрным: Дон играет за команду мафии."],
+      ["Сколько выстрелов у мафии за ночь?", "В первую ночь у семьи всегда один выстрел. В ночи Оружейника (со второй ночи, каждая вторая) Дон показывает две цели."]
     ]
   },
   "ru/roles/jester/": {
@@ -60,8 +61,8 @@
     ]
   },
   "en/roles/jester/": {
-    "title": "Jester in Mafia game: role rules and how to win | Mafia Pro",
-    "desc": "The Jester in the Mafia game wins if the town votes him out; a night shot gives no win. How the role works, its color for checks, and how to play it.",
+    "title": "Jester role description in Mafia: how he wins | Mafia Pro",
+    "desc": "Jester role description for the Mafia game: he wins only if the town votes him out, a night shot gives no win. Reads red, never wakes. Tips inside.",
     "intro": "The Jester is a neutral Mafia role that plays for himself: he wins if the town votes him out by day. Below — what the Jester does, what happens if he is shot at night, and how to play him.",
     "faq": [
       ["What does the Jester do in the Mafia game?", "He does not wake at night. His goal is to get voted out: then the Jester wins, and the game goes on for everyone else."],
@@ -177,6 +178,16 @@
       ["What does the Mafia Doctor do?", "At night he points to one black player: tonight neither the Sheriff's shot nor the Maniac can take him. He wakes with the family and knows all its members."],
       ["Can the Mafia Doctor heal himself?", "Yes, once per game. He also cannot heal the same player two nights in a row."],
       ["Whom should the Mafia Doctor heal?", "The most valuable patient is the Don on the night the Sheriff starts shooting."]
+    ]
+  },
+  "pl/roles/gunsmith/": {
+    "title": "Rusznikarz w mafii: drugi strzał co drugą noc | Mafia Pro",
+    "desc": "Rusznikarz mafii daje rodzinie drugi strzał w 2., 4., 6. noc, póki żyje. Kto wskazuje cele, kiedy strzał znika i jaki ma kolor — zasady roli i porada.",
+    "intro": "Rusznikarz to pasywna rola czarnej drużyny w mafii: sam nie strzela, ale co drugą noc daje rodzinie dodatkowy strzał. Poniżej — jak działa jego noc, co się dzieje, gdy odpada, i jak go grać.",
+    "faq": [
+      ["Co robi Rusznikarz w mafii?", "Co drugą noc (2., 4., 6.…) — póki żyje — rodzina oddaje dwa strzały. Pierwszej nocy rodzina ma zawsze jeden strzał."],
+      ["Czy Rusznikarz budzi się osobno?", "Nie. Cele wskazuje Don lub ten, kto przejął prawo strzału. Jeśli Rusznikarz odpada, drugi strzał znika."],
+      ["Jaki kolor ma Rusznikarz przy sprawdzeniu Szeryfa?", "Czarny: gra w drużynie mafii. Jest drugi w kolejności po Donie — jeśli Don odpada, to on wskazuje cel."]
     ]
   }
 }
