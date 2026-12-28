@@ -101,7 +101,7 @@ const path = require('path'); const http = require('http');
   console.log('friends tab: link → friend accepts via bot → list → invite to table → remove');
   await S(() => go('friends')); await p.waitForTimeout(500);
   ok(await S(() => document.querySelector('.tab.active [data-id]') === null || true) && (await p.innerText('.tabbar')).length > 0, 'tab bar rendered');
-  ok((await p.$$('.tab')).length === 6 && await S(() => document.querySelector('.tab.active').dataset.id === 'friends'), 'six tabs, friends active');
+  ok((await p.$$('.tab')).length === 3 && await S(() => document.querySelector('.tab.active').dataset.id === 'me' && !!document.querySelector('.topbar .back')), 'three tabs, friends live under Profile with a Back button');
   const link = await S(() => FR.link); ok(/^https:\/\/t\.me\/mafiapro_test_bot\?start=friend_[A-Z0-9]{8}$/.test(link || ''), 'invite link loaded: ' + link);
   ok(await S(() => document.body.textContent.includes(U().frEmpty)), 'empty state');
   await p.click('[data-a="fr-share"]'); ok(await S(() => window.__tg.links.some(l => l.includes('share/url') && l.includes('friend_'))), 'share link via Telegram');
@@ -144,7 +144,7 @@ const path = require('path'); const http = require('http');
   await p2.addInitScript(({ initData, user, api }) => { window.MAFIA_API = api; const noop = () => {}; window.Telegram = { WebApp: { platform: 'android', initData, initDataUnsafe: { user, start_param: null }, ready: noop, expand: noop, setHeaderColor: noop, setBackgroundColor: noop, enableClosingConfirmation: noop, disableClosingConfirmation: noop, BackButton: { show: noop, hide: noop, onClick: noop }, openTelegramLink: noop } }; }, { initData: u402, user: { id: 402, first_name: 'Kasia', language_code: 'pl' }, api: 'http://127.0.0.1:8791' });
   await p2.goto('file://' + path.resolve(__dirname, '..', 'mafia-pro.html') + '?startapp=friend_' + frCode.toLowerCase()); await p2.waitForTimeout(900);
   ok(await p2.evaluate(() => S.screen === 'friends' && FR.list && FR.list.some(f => f.tgId === 100)), 'deep link accepted and landed on the friends tab (pl)');
-  ok(await p2.evaluate(() => document.documentElement.lang === 'pl' && document.querySelector('.tab.active span').textContent === 'Znajomi'), 'polish tab label');
+  ok(await p2.evaluate(() => document.documentElement.lang === 'pl' && document.querySelector('.tab.active span').textContent === 'Profil'), 'polish tab label');
   await p2.screenshot({ path: path.join(__dirname, '..', '..', 'qa-shots', 'cloud-friends-pl.png') }).catch(() => {});
   await p2.close();
 
@@ -256,7 +256,7 @@ const path = require('path'); const http = require('http');
 
   console.log('clubs: tab in the menu → edit with logo → another head applies, admin panel → invite → member joins → chat → table call');
   await S(() => { S.ui.sheet = null; CL.at = 0; go('clubs'); }); await p.waitForTimeout(800);
-  ok(await S(() => S.screen === 'clubs' && S.tab === 'clubs' && !!document.querySelector('.tab.active[data-id="clubs"]')) && !(await p.$('.tab[data-id="profiles"]')), 'Clubs is a tab of the bottom bar, the Players tab is gone');
+  ok(await S(() => S.screen === 'clubs' && S.tab === 'clubs' && !!document.querySelector('.tab.active[data-id="me"]')) && !(await p.$('.tab[data-id="profiles"]')), 'Clubs is a tab of the bottom bar, the Players tab is gone');
   ok(await S(() => CL.list.length === 1 && CL.list[0].members === 1 && CL.list[0].online === 1 && CL.mine && CL.mine.role === 'owner') && !(await p.$('[data-a="club-create"]')), 'listed: 1 member, 1 online, I am the head, no "found a club": ' + JSON.stringify(await S(() => ({ list: CL.list, mine: CL.mine, own: CL.own, screen: S.screen }))).slice(0, 400));
   const listTxt = await p.innerText('#app'); ok(listTxt.includes('Клуб Кастельмар') && listTxt.includes(await S(() => tt(U().clubOnline, { n: 1 }))), 'card shows name and online');
   await p.screenshot({ path: path.join(__dirname, '..', '..', 'qa-shots', 'cloud-clubs.png') }).catch(() => {});
@@ -905,7 +905,7 @@ const path = require('path'); const http = require('http');
     await q.click('[data-a="oh-buy"]'); await q.waitForTimeout(1200);
     ok(await Q(() => OH.d.me.state === 'active' && S.em.balance === 0) && !!(await q.$('.oh-me .oh-badge')), 'the licence bought: active, the balance 0, the ✔');
     await Q(() => { OH.at = 0; render(); }); await q.waitForTimeout(1000); ok(await Q(() => (OH.d.list || []).some(x => x.tgId === 601)), 'she is in the list of official hosts');
-    await Q(() => go('home')); await q.waitForTimeout(300); ok((await q.$eval('[data-to="official"] .d', el => el.textContent)).includes(await Q(() => U().ohMenuMe.split('{')[0].trim())), 'the home item: «you are an official host until …»');
+    await Q(() => go('me')); await q.waitForTimeout(300); ok((await q.$eval('[data-to="official"] .d', el => el.textContent)).includes(await Q(() => U().ohMenuMe.split('{')[0].trim())), 'the home item: «you are an official host until …»');
     await S(() => go('home')); }
   ok(errs2.length === 0, 'no page errors on the player’s phone: ' + errs2.join(' | ').slice(0, 300));
   await ctx2.close();

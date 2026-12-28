@@ -38,7 +38,7 @@ function tgInit() {
 function tgSync() {
   const tg = TG.app; if (!tg) return;
   try {
-    const atHome = S.screen === 'home' && !S.ui.sheet;
+    const atHome = (S.screen === 'home' || S.screen === 'cards' || S.screen === 'me') && !S.ui.sheet; // the roots of the three tabs
     if (tg.BackButton) { if (atHome) tg.BackButton.hide(); else tg.BackButton.show(); }
     // confirm before closing while a game is running (the game itself is saved locally anyway)
     if (S.game && !S.game.winner) tg.enableClosingConfirmation(); else tg.disableClosingConfirmation();

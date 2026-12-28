@@ -78,6 +78,7 @@ const path = require('path'); const http = require('http');
   const closeSheet = () => { S.ui.sheet = null; };
   await visit('home', () => { S.ui.sheet = null; go('home'); });
   await visit('cards', () => { S.ui.sheet = null; go('cards'); });
+  await visit('profile tab', () => { S.ui.sheet = null; go('me'); });
   await visit('scenarios', () => { S.ui.sheet = null; go('scenarios'); });
   await visit('scenarios paid', () => { S.ui.sheet = null; go('scenarios'); ACT['scen-tab']({ dataset: { id: 'paid' } }); });
   await visit('shop', () => { S.ui.sheet = null; go('shop'); });

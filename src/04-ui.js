@@ -138,6 +138,7 @@ function render() {
     case 'deal': html = dealScreen(); break;
     case 'game': html = S.game ? (S.game.winner ? endScreen() : gameScreen()) : homeScreen(); break;
     case 'cards': html = cardsScreen(); break;
+    case 'me': html = meScreen(); break; // v89: the Profile tab (28-nav.js)
     case 'scenarios': html = scenariosScreen(); break;
     case 'mini': html = miniScreen(); break;
     case 'settings': html = settingsScreen(); break;
@@ -224,6 +225,7 @@ try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() =
 try { window.addEventListener('resize', () => fitCards()); } catch (e) {}
 
 /* ---------- Home ---------- */
+let meScreen = () => ''; // 28-nav.js
 function homeScreen() {
   const g = S.game; const u = U();
   const cont = g && !g.winner ? `<button class="menu-item primary" data-a="continue"><div class="ico">${I.play}</div><div><div class="t">${u.continueGame}</div><div class="d">${phaseName(g)} · ${tt(u.aliveOf, { alive: alive(g).length, n: g.n })}</div></div><span class="chev">${I.chev}</span></button>` : '';
@@ -986,17 +988,17 @@ function goGameOrHome() { S.screen = gameLive() ? 'game' : 'home'; }
 function go(screen) {
   if (screen === 'scenarios') S.ui.scenTab = 'free'; // the free scenarios always come first
   if (['profile', 'myprofile', 'pstats'].includes(screen)) { if (!['profile', 'myprofile', 'pstats'].includes(S.screen)) S.ui.profileFrom = S.screen; } // remember where a profile was opened from
-  S.screen = screen; S.tab = ['cards', 'settings', 'clubs', 'ratings', 'friends'].includes(screen) ? screen : (screen === 'club' ? 'clubs' : (['profile', 'myprofile', 'pstats', 'profiles'].includes(screen) ? (S.tab || 'game') : 'game'));
+  navPush(S.screen, screen); S.screen = screen; S.tab = ['profile', 'myprofile', 'pstats', 'profiles', 'guide'].includes(screen) ? (S.tab || 'game') : tabOf(screen); // v89: 28-nav.js
   window.scrollTo(0, 0); render();
 }
 function profileBackTarget() { const f = S.ui.profileFrom; return f && !['profile', 'myprofile', 'pstats', 'deal'].includes(f) ? f : (S.game && f === 'game' ? 'game' : 'home'); }
 
 const ACT = {
   privacy() { const l = ['ru', 'uk', 'en', 'pl', 'hy'].includes(S.settings.lang) ? S.settings.lang : 'en'; const url = 'https://mafiapro.app/' + l + '/privacy/'; try { const tw = window.Telegram && window.Telegram.WebApp; if (tw && tw.initData && tw.openLink) tw.openLink(url); else window.open(url, '_blank', 'noopener'); } catch (e) {} },
-  tab(el) { const id = el.dataset.id; S.tab = id; S.screen = id === 'game' ? (gameLive() ? 'game' : 'home') : id; S.ui.sheet = null; window.scrollTo(0, 0); render(); },
+  tab(el) { const id = el.dataset.id; S.tab = id; S.ui.trail = []; S.screen = id === 'game' ? (gameLive() ? 'game' : 'home') : id; S.ui.sheet = null; window.scrollTo(0, 0); render(); },
   go(el) { go(el.dataset.to); },
   lang(el) { S.settings.lang = el.dataset.id; setLang(el.dataset.id); render(); },
-  back() { if (S.screen === 'setup' && S.setup.scenario && SCENARIO[S.setup.scenario] && SCENARIO[S.setup.scenario].mini) { S.screen = 'mini'; } else if (S.screen === 'setup' || S.screen === 'deal') { S.screen = 'home'; } else if (S.screen === 'pstats' && ['myprofile', 'profile'].includes(S.ui.pstatsFrom)) { S.screen = S.ui.pstatsFrom; } else if (S.screen === 'profile' || S.screen === 'myprofile' || S.screen === 'pstats' || S.screen === 'profiles') { const to = profileBackTarget(); S.screen = to; S.tab = ['cards', 'settings', 'clubs', 'ratings', 'friends'].includes(to) ? to : (to === 'club' ? 'clubs' : 'game'); } else if (S.screen === 'club') { S.screen = 'clubs'; S.tab = 'clubs'; } else goGameOrHome(); S.ui.showAll = false; render(); },
+  back() { if (NAV_CHILD.includes(S.screen)) { const to = navPop(S.screen); S.screen = to; S.tab = tabOf(to); window.scrollTo(0, 0); } else if (S.screen === 'setup' && S.setup.scenario && SCENARIO[S.setup.scenario] && SCENARIO[S.setup.scenario].mini) { S.screen = 'mini'; } else if (S.screen === 'setup' || S.screen === 'deal') { S.screen = 'home'; } else if (S.screen === 'pstats' && ['myprofile', 'profile'].includes(S.ui.pstatsFrom)) { S.screen = S.ui.pstatsFrom; } else if (S.screen === 'profile' || S.screen === 'myprofile' || S.screen === 'pstats' || S.screen === 'profiles') { const to = profileBackTarget(); S.screen = to; S.tab = tabOf(to); } else if (S.screen === 'club') { S.screen = 'clubs'; S.tab = 'clubs'; } else goGameOrHome(); S.ui.showAll = false; render(); },
   new() { S.setup.scenario = null; if (S.setup.n < MIN_PLAYERS || S.setup.n > MAX_PLAYERS) S.setup.n = 10; S.setup.comp = presetFor(S.setup.n); S.ui.showAll = false; if (S.game && S.game.tg) clearTableSeats(); go('setup'); },
   continue() { go('game'); },
   n(el) { const d = +el.dataset.d; setN(S.setup.n + d); },

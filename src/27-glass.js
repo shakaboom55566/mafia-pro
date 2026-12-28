@@ -8,7 +8,6 @@
    Everything here is decoration: any failure leaves a working app. Lite graphics turns the motion and the refraction off.
    ============================================================ */
 const GLASS = { tab: -1, segs: null, screen: null, nav: 'tab', skipClick: 0, w: 0, amb: null };
-const TAB_IDS = ['game', 'cards', 'clubs', 'friends', 'ratings', 'settings'];
 
 /* the night city of Castelmar for the home screen: three rows of houses with lit windows, always the same (seeded) */
 const skylineSVG = (() => {
@@ -43,7 +42,7 @@ const skylineSVG = (() => {
   const origTop = topbar;
   topbar = function (title, sub, back = true) { const h = origTop(title, sub, back); return back ? h : h.replace('class="topbar"', 'class="topbar root"'); };
   const origBar = tabbar;
-  tabbar = function () { const i = TAB_IDS.indexOf(S.tab); return i < 0 ? origBar() : origBar().replace('<div class="inner">', `<div class="inner"><i class="lens" style="--i:${i}"></i>`); };
+  tabbar = function () { const i = MAIN_TABS.indexOf(mainTab()); return i < 0 ? origBar() : origBar().replace('<div class="inner">', `<div class="inner"><i class="lens" style="--i:${i}"></i>`); };
   const origHome = homeScreen;
   homeScreen = function () { return origHome().replace('<div class="skyline"></div>', () => `<div class="skyline">${skylineSVG()}</div>`); };
 
@@ -57,7 +56,7 @@ const skylineSVG = (() => {
 
   /* ---------- the lens ---------- */
   const moveLens = () => {
-    const inner = doc.querySelector('.tabbar .inner'), lens = inner && inner.querySelector('.lens'); const to = TAB_IDS.indexOf(S.tab), from = GLASS.tab; GLASS.tab = lens ? to : -1;
+    const inner = doc.querySelector('.tabbar .inner'), lens = inner && inner.querySelector('.lens'); const to = MAIN_TABS.indexOf(mainTab()), from = GLASS.tab; GLASS.tab = lens ? to : -1;
     if (!lens || from < 0 || from === to || calm()) return;
     const mid = (from + to) / 2, st = 1 + Math.min(.55, Math.abs(to - from) * .16);
     lens.animate([{ transform: `translateX(${from * 100}%)` }, { transform: `translateX(${mid * 100}%) scale(${st}, .86)`, offset: .4 }, { transform: `translateX(${to * 100}%)` }], { duration: 460, easing: 'cubic-bezier(.3,1.1,.4,1)' });
@@ -103,7 +102,7 @@ const skylineSVG = (() => {
   render = function () {
     let old = null, segs = null;
     try { if (live()) {
-      GLASS.nav = GLASS.back ? 'pop' : GLASS.tabWas !== S.tab ? 'tab' : 'push'; GLASS.tabWas = S.tab; GLASS.back = false;
+      const mt = mainTab(); GLASS.nav = GLASS.back ? 'pop' : (GLASS.tabWas !== mt && MAIN_TABS.concat('home').includes(S.screen)) || (['cards', 'shop'].includes(S.screen) && ['cards', 'shop'].includes(GLASS.screen)) ? 'tab' : 'push'; GLASS.tabWas = mt; GLASS.back = false;
       if (GLASS.screen !== S.screen) doc.documentElement.setAttribute('data-nav', GLASS.nav);
       old = !S.ui.sheet ? doc.querySelector('.sheet-bg .sheet') : null; if (GLASS.screen === S.screen) segs = segState(); GLASS.screen = S.screen;
     } } catch (e) {}
@@ -127,7 +126,7 @@ const skylineSVG = (() => {
       if (inner && !LITE.on) { drag = { kind: 'tab', x: e.clientX, el: inner, lens: inner.querySelector('.lens'), on: false }; return; }
       const grab = t.closest('.sheet .grab'); if (grab) drag = { kind: 'sheet', y: e.clientY, t: Date.now(), el: grab.closest('.sheet'), on: true };
     });
-    const tabPos = (d, x) => { const r = d.el.getBoundingClientRect(), w = (r.width - 8) / 6; return Math.max(0, Math.min(5, (x - r.left - 4) / w - .5)); };
+    const tabPos = (d, x) => { const r = d.el.getBoundingClientRect(), w = (r.width - 8) / MAIN_TABS.length; return Math.max(0, Math.min(MAIN_TABS.length - 1, (x - r.left - 4) / w - .5)); };
     doc.addEventListener('pointermove', e => {
       if (!drag) return; const d = drag;
       if (!d.el.isConnected) { drag = null; return; }
@@ -140,8 +139,8 @@ const skylineSVG = (() => {
     const up = e => {
       if (!drag) return; const d = drag; drag = null; if (!d.el.isConnected) return;
       if (d.kind === 'tab') {
-        if (!d.on) return; d.el.classList.remove('drag'); GLASS.skipClick = Date.now(); const id = TAB_IDS[d.i === undefined ? TAB_IDS.indexOf(S.tab) : d.i];
-        d.lens.style.transform = ''; if (e.type === 'pointerup' && id !== S.tab) { GLASS.tab = d.i; ACT.tab({ dataset: { id } }); }
+        if (!d.on) return; d.el.classList.remove('drag'); GLASS.skipClick = Date.now(); const id = MAIN_TABS[d.i === undefined ? MAIN_TABS.indexOf(mainTab()) : d.i];
+        d.lens.style.transform = ''; if (e.type === 'pointerup' && id !== mainTab()) { GLASS.tab = d.i; ACT.tab({ dataset: { id } }); }
       } else {
         const dy = d.dy || 0, v = dy / Math.max(1, Date.now() - d.t);
         if (e.type === 'pointerup' && (dy > 110 || (dy > 24 && v > .55))) { GLASS.dragY = dy; ACT['sheet-close']({ dataset: {} }); }
