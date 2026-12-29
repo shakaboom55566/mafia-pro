@@ -54,7 +54,7 @@
 })();
 </script>
 <meta name="mafia-api" content="__MAFIA_API__">
-<meta name="mafia-build" content="1.65.0-85a479c">
+<meta name="mafia-build" content="1.65.1-370859e">
 <meta name="description" content="Игра «Мафия» в Telegram: приложение раздаёт карты, ведёт ночь, день и голосование. 55 ролей, классика на 10, онлайн-столы с голосом. Бесплатно.">
 <link rel="canonical" href="https://mafiapro.app/">
 <meta property="og:type" content="website">
@@ -1519,7 +1519,8 @@ html.scrolled .topbar.root .title .sub { opacity: 0; transform: translateY(-8px)
 .hero > .skyline { pointer-events: none; }
 .hero ~ * { position: relative; z-index: 1; } /* a banner of an open table or the Discord panel may stand between the city and the menu */
 .hero + .panel, .hero + .stack > .panel:first-child { -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); }
-.hero h1 { font-size: 40px; margin-top: 4px; text-shadow: 0 2px 24px rgba(10,9,13,.7); }
+.hero .row .em-chip { order: -1; margin: 0; } /* the balance on the left, the language on the right */
+.hero h1 { font-size: 40px; margin-top: 14px; text-shadow: 0 2px 24px rgba(10,9,13,.7); }
 .hero .tag { font-size: 15.5px; color: var(--fg-2); text-shadow: 0 1px 12px rgba(10,9,13,.9); }
 .hero .skyline { position: absolute; z-index: 0; left: -16px; right: -16px; top: -12px; bottom: 0; height: auto; margin: 0; border: 0; background: none; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
 .hero .skyline::before, .hero .skyline::after { display: none; }
@@ -9898,9 +9899,8 @@ function homeScreen() {
   const last = g && g.winner ? `<button class="menu-item" data-a="continue"><div class="ico">${I.trophy}</div><div><div class="t">${u.lastGame}</div><div class="d">${esc(g.winner.title)}</div></div><span class="chev">${I.chev}</span></button>` : '';
   return `
   <div class="hero">
-    <div class="row"><div class="eyebrow gold grow">${u.heroEyebrow}</div><button class="btn xs ghost" data-a="go" data-to="settings" aria-label="${u.language}">${I.globe} ${L.code.toUpperCase()}</button></div>
+    <div class="row"><div class="grow"></div><button class="btn xs ghost" data-a="go" data-to="settings" aria-label="${u.language}">${I.globe} ${L.code.toUpperCase()}</button></div>
     <h1 class="brand">Mafia <em>Pro</em></h1>
-    <p class="tag">${u.heroTag}</p>
     <div class="skyline"></div>
   </div>
   <div class="menu">

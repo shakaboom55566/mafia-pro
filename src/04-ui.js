@@ -232,9 +232,8 @@ function homeScreen() {
   const last = g && g.winner ? `<button class="menu-item" data-a="continue"><div class="ico">${I.trophy}</div><div><div class="t">${u.lastGame}</div><div class="d">${esc(g.winner.title)}</div></div><span class="chev">${I.chev}</span></button>` : '';
   return `
   <div class="hero">
-    <div class="row"><div class="eyebrow gold grow">${u.heroEyebrow}</div><button class="btn xs ghost" data-a="go" data-to="settings" aria-label="${u.language}">${I.globe} ${L.code.toUpperCase()}</button></div>
+    <div class="row"><div class="grow"></div><button class="btn xs ghost" data-a="go" data-to="settings" aria-label="${u.language}">${I.globe} ${L.code.toUpperCase()}</button></div>
     <h1 class="brand">Mafia <em>Pro</em></h1>
-    <p class="tag">${u.heroTag}</p>
     <div class="skyline"></div>
   </div>
   <div class="menu">
