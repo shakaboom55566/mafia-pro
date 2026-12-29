@@ -718,6 +718,11 @@ const path = require('path'); const http = require('http');
   ok(await q.evaluate(c => S.screen === 'table' && TB.code === c && TB.data && TB.data.status === 'open', nc), 'she can sit down again');
   await Q(() => go('home')); await q.waitForTimeout(400);
   ok(!!(await q.$('[data-a="table-open"]')) && !!(await q.$('[data-a="table-open"] [data-a="tb-leave"]')), 'home banner is back, with a ✕ to leave');
+  await Q(() => { ACT.tab({ dataset: { id: 'cards' } }); }); await q.waitForTimeout(300); ok((await q.$eval('.tabbar .ret', el => el.textContent)).includes(nc), 'v90: «you are at the table» over the tab bar on the other screens');
+  await Q(() => { clearInterval(heartbeatTimer); S.cloud.table0 = S.cloud.table; S.cloud.table = null; }); // the ping would bring the table back in the middle of the check
+  await q.waitForTimeout(1900); ok(!(await q.$('.ret')) && await Q(() => !document.documentElement.classList.contains('has-ret')), 'the table is over: the button goes by itself');
+  await Q(() => { S.cloud.table = S.cloud.table0; heartbeatTimer = null; startHeartbeat(); }); await q.waitForTimeout(1900); await q.click('.ret'); await q.waitForTimeout(500); ok(await q.evaluate(c => S.screen === 'table' && TB.code === c, nc) && !(await q.$('.ret')), 'one tap — back at the table');
+  await Q(() => { ACT.tab({ dataset: { id: 'game' } }); }); await q.waitForTimeout(300);
   await Q(() => tableOpen(TB.code || S.cloud.table.code)); await q.waitForTimeout(600);
   await S(() => go('setup')); await p.waitForTimeout(300); await p.click('[data-a="tg-close-table"]'); await p.waitForTimeout(900);
   ok(await S(() => !S.lobby), 'host closed the table');

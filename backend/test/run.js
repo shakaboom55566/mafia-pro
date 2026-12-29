@@ -2185,6 +2185,22 @@ console.log('results reach the players (v88): late reports, a cut-off request fi
   await deleteUser(env, 8801); ok(!(await env.DB.prepare('SELECT 1 FROM rating_grants WHERE tg_id = 8801').first()) && !(await env.DB.prepare('SELECT 1 FROM game_credits WHERE tg_id = 8801').first()), '/deletedata removes them');
 }
 
+console.log('table menu (v90): the bot\'s menu button says «You are at the table», opens that table, and goes back when it is over');
+{ const H = user(8900, 'ru', { first_name: 'Host90' }); await hook(msg(H, '/start')); const hi = await initData(H);
+  const code = (await (await post('/api/lobby', { initData: hi, fresh: true, lang: 'ru' })).json()).code;
+  const A = user(8901, 'uk', { first_name: 'A90' }), B = user(8902, 'en', { first_name: 'B90' }); await hook(msg(A, `/start join_${code}`)); await hook(msg(B, `/start join_${code}`));
+  const run = async () => { tg.calls.length = 0; await worker.scheduled({ cron: '* * * * *', scheduledTime: Date.now() }, env, ctx); await settle(); return tg.calls.filter(c => c.method === 'setChatMenuButton'); };
+  for (let i = 0; i < 12 && (await run()).length; i++); // the tables of the tests above, 15 changes a run
+  let row = await env.DB.prepare('SELECT code FROM menu_state WHERE tg_id = 8901').first(); eq(row && row.code, code, 'the player\'s button is set');
+  eq((await run()).length, 0, 'nothing changed — nothing is sent');
+  await env.DB.prepare('DELETE FROM menu_state WHERE tg_id = 8901').run(); let c = await run();
+  ok(c.length === 1 && c[0].params.chat_id === 8901 && c[0].params.menu_button.type === 'web_app' && c[0].params.menu_button.text === '🎲 Ви за столом' && c[0].params.menu_button.web_app.url.endsWith('startapp=table_' + code), 'in his language, opens his table');
+  ok(!(await env.DB.prepare('SELECT 1 FROM menu_state WHERE tg_id = 8900').first()), 'the host\'s button stays usual');
+  await post('/api/table/leave', { initData: await initData(A), code }); c = await run(); ok(c.length === 1 && c[0].params.chat_id === 8901 && c[0].params.menu_button.type === 'default', 'left the table → the usual button');
+  await env.DB.prepare("UPDATE lobbies SET status = 'finished' WHERE code = ?1").bind(code).run(); c = await run(); ok(c.length === 1 && c[0].params.chat_id === 8902 && c[0].params.menu_button.type === 'default', 'the game is over → the usual button');
+  await env.DB.prepare("INSERT INTO menu_state (tg_id, code, updated_at) VALUES (8902, 'X', 0)").run(); await deleteUser(env, 8902); ok(!(await env.DB.prepare('SELECT 1 FROM menu_state WHERE tg_id = 8902').first()), '/deletedata removes it');
+}
+
 console.log('robustness');
 { eq((await call('/api/me', { method: 'POST', body: '{bad', headers: { 'Content-Type': 'application/json' } })).status, 400, 'bad json');
   eq((await call('/api/nothing', { method: 'POST', body: '{}' })).status, 404, 'unknown api');

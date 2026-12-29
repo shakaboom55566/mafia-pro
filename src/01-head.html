@@ -1444,6 +1444,25 @@ html.scrolled .topbar.root .title .sub { opacity: 0; transform: translateY(-8px)
 .me-card .un { color: var(--gold-2); font-size: 14px; } .me-card .d { margin-top: 3px; color: var(--fg-2); font-size: 13.5px; } .me-card .d b { color: var(--gold-2); }
 .me-card .chev { color: var(--muted); }
 
+/* the same card on the home screen */
+.hero + .panel { margin-bottom: 14px; padding: 14px 14px 14px 18px; }
+.hero + .panel[data-a="table-open"] { background: rgba(46,74,54,.62); border-color: rgba(159,224,171,.30) !important; }
+.hero + .panel .ico { display: none; }
+html.lite .hero + .panel[data-a="table-open"] { background: #24382a; }
+/* v90 «you are at the table»: the way back over the tab bar (29-return.js) */
+.ret { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: calc(100% - 24px); max-width: 348px; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 18px; border-radius: 25px; pointer-events: auto; text-align: left; color: var(--fg);
+  background: rgba(46,74,54,.62); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: 0 14px 34px -12px rgba(0,0,0,.75), inset 0 0 0 1px rgba(159,224,171,.30), inset 0 1px 0 rgba(255,255,255,.22); transition: transform .35s var(--spring); }
+.ret:active { transform: translateX(-50%) scale(.97); }
+.ret-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: #8ff0b6; animation: retPulse 2s ease-out infinite; }
+@keyframes retPulse { from { box-shadow: 0 0 0 0 rgba(143,240,182,.6); } 70%, to { box-shadow: 0 0 0 9px rgba(143,240,182,0); } }
+.ret-t { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.ret b { flex: 0 0 auto; padding: 0 15px; line-height: 38px; border-radius: 19px; font-size: 14px; font-weight: 700; color: #1a1206; background: linear-gradient(180deg, #f6d98f, #dfb158); }
+html.has-ret .screen { padding-bottom: calc(var(--tab-h) + var(--tab-gap) + env(safe-area-inset-bottom, 0px) + 84px); }
+html.has-ret .sticky-bottom { bottom: calc(var(--tab-h) + var(--tab-gap) + env(safe-area-inset-bottom, 0px) + 68px); }
+html.has-ret .toast { bottom: calc(var(--tab-h) + var(--tab-gap) + env(safe-area-inset-bottom, 0px) + 72px); }
+html.lite .ret { background: #24382a; -webkit-backdrop-filter: none; backdrop-filter: none; } html.lite .ret-dot { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ret-dot { animation: none; } }
+
 /* home: the city stands behind the title, the first card of the menu lies over it */
 .hero { position: relative; padding: 22px 0 96px; margin-bottom: -58px; }
 .hero { pointer-events: none; } .hero > * { position: relative; z-index: 1; pointer-events: auto; }

@@ -54,7 +54,7 @@
 })();
 </script>
 <meta name="mafia-api" content="__MAFIA_API__">
-<meta name="mafia-build" content="1.65.1-370859e">
+<meta name="mafia-build" content="1.66.0-0fad1ad">
 <meta name="description" content="Игра «Мафия» в Telegram: приложение раздаёт карты, ведёт ночь, день и голосование. 55 ролей, классика на 10, онлайн-столы с голосом. Бесплатно.">
 <link rel="canonical" href="https://mafiapro.app/">
 <meta property="og:type" content="website">
@@ -1512,6 +1512,25 @@ html.scrolled .topbar.root .title .sub { opacity: 0; transform: translateY(-8px)
 .me-card .grow { min-width: 0; } .me-card .nm { display: flex; align-items: center; gap: 6px; font-size: 21px; font-weight: 800; letter-spacing: -.02em; } .me-card .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .me-card .un { color: var(--gold-2); font-size: 14px; } .me-card .d { margin-top: 3px; color: var(--fg-2); font-size: 13.5px; } .me-card .d b { color: var(--gold-2); }
 .me-card .chev { color: var(--muted); }
+
+/* the same card on the home screen */
+.hero + .panel { margin-bottom: 14px; padding: 14px 14px 14px 18px; }
+.hero + .panel[data-a="table-open"] { background: rgba(46,74,54,.62); border-color: rgba(159,224,171,.30) !important; }
+.hero + .panel .ico { display: none; }
+html.lite .hero + .panel[data-a="table-open"] { background: #24382a; }
+/* v90 «you are at the table»: the way back over the tab bar (29-return.js) */
+.ret { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: calc(100% - 24px); max-width: 348px; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 18px; border-radius: 25px; pointer-events: auto; text-align: left; color: var(--fg);
+  background: rgba(46,74,54,.62); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: 0 14px 34px -12px rgba(0,0,0,.75), inset 0 0 0 1px rgba(159,224,171,.30), inset 0 1px 0 rgba(255,255,255,.22); transition: transform .35s var(--spring); }
+.ret:active { transform: translateX(-50%) scale(.97); }
+.ret-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: #8ff0b6; animation: retPulse 2s ease-out infinite; }
+@keyframes retPulse { from { box-shadow: 0 0 0 0 rgba(143,240,182,.6); } 70%, to { box-shadow: 0 0 0 9px rgba(143,240,182,0); } }
+.ret-t { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.ret b { flex: 0 0 auto; padding: 0 15px; line-height: 38px; border-radius: 19px; font-size: 14px; font-weight: 700; color: #1a1206; background: linear-gradient(180deg, #f6d98f, #dfb158); }
+html.has-ret .screen { padding-bottom: calc(var(--tab-h) + var(--tab-gap) + env(safe-area-inset-bottom, 0px) + 84px); }
+html.has-ret .sticky-bottom { bottom: calc(var(--tab-h) + var(--tab-gap) + env(safe-area-inset-bottom, 0px) + 68px); }
+html.has-ret .toast { bottom: calc(var(--tab-h) + var(--tab-gap) + env(safe-area-inset-bottom, 0px) + 72px); }
+html.lite .ret { background: #24382a; -webkit-backdrop-filter: none; backdrop-filter: none; } html.lite .ret-dot { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ret-dot { animation: none; } }
 
 /* home: the city stands behind the title, the first card of the menu lies over it */
 .hero { position: relative; padding: 22px 0 96px; margin-bottom: -58px; }
@@ -15867,6 +15886,54 @@ const navT = () => NAV_T[L.code] || NAV_T.en;
   friendsScreen = back(friendsScreen); ratingsScreen = back(ratingsScreen);
   const innerSettings = settingsScreen;
   settingsScreen = back(function () { return innerSettings.apply(this, arguments).replace(/<button class="menu-item" data-a="go" data-to="myprofile">[\s\S]*?<\/button>/, ''); }); // my profile is the tab itself now
+}
+/* ============================================================
+   v90 «YOU ARE AT THE TABLE» — the way back on every screen
+   A glass button over the tab bar while a table waits for this person, whatever screen he is on:
+   · a player seated at somebody's table  → the table (S.cloud.table: /api/me at the start, /api/ping every 6 s)
+   · the host of a running game           → the game
+   · the host of an open table            → the table settings
+   Not on the table / game / deal / setup themselves, not over the guide, and not on the home screen when the same card is there already.
+   Outside the app the bot's menu button says the same (backend/src/table-menu.js).
+   ============================================================ */
+const RET_T = {
+  ru: { at: 'Вы за столом {code}', live: 'Идёт партия', back: 'Вернуться' }, uk: { at: 'Ви за столом {code}', live: 'Триває партія', back: 'Повернутися' },
+  en: { at: 'You are at table {code}', live: 'Game in progress', back: 'Return' }, pl: { at: 'Jesteś przy stole {code}', live: 'Gra trwa', back: 'Wróć' },
+  hy: { at: 'Դուք {code} սեղանի մոտ եք', live: 'Խաղն ընթացքի մեջ է', back: 'Վերադառնալ' }
+};
+/* what waits for this person: { a, id, text } or null */
+function returnTarget() {
+  if (['table', 'game', 'deal', 'setup', 'guide'].includes(S.screen)) return null;
+  const t = RET_T[L.code] || RET_T.en, at = code => tt(t.at, { code: esc(code) }), home = S.screen === 'home';
+  if (gameLive()) return home ? null : { a: 'continue', id: '', text: t.live }; // the home screen has «Continue the game»
+  const tg = typeof TG !== 'undefined' && TG.app && apiBase(); if (!tg) return null;
+  const card = home ? tableBannerHTML() : ''; // the home screen shows the table as a card with ✕ to leave
+  const l = S.lobby; if (l && l.code && lobbyIsOpen()) return card ? null : { a: 'setup-jump', id: '', text: at(l.code) };
+  const c = S.cloud && S.cloud.table; if (c && c.code && !(S.cloud.user && c.hostId === S.cloud.user.id)) return card ? null : { a: 'table-open', id: c.code, text: at(c.code) };
+  return null;
+}
+let RET_HTML = ''; // what the bar shows now
+function returnHTML() {
+  let r = null; try { r = returnTarget(); } catch (e) {} if (!r) return '';
+  return `<button class="ret" data-a="${r.a}"${r.id ? ` data-id="${esc(r.id)}"` : ''}><i class="ret-dot"></i><span class="ret-t">${r.text}</span><b>${(RET_T[L.code] || RET_T.en).back}</b></button>`;
+}
+{
+  const innerBar = tabbar;
+  tabbar = function () { return innerBar.apply(this, arguments).replace('<nav class="tabbar">', () => '<nav class="tabbar">' + (RET_HTML = returnHTML())); };
+  const innerRender = render;
+  render = function () {
+    innerRender.apply(this, arguments);
+    try { const on = !!document.querySelector('.tabbar .ret'); document.documentElement.classList.toggle('has-ret', on); } catch (e) {}
+  };
+  /* the ping redraws only the home screen: elsewhere the button appears and goes by itself (never under an open sheet or while typing) */
+  if (typeof setInterval === 'function' && typeof document !== 'undefined' && document.addEventListener) setInterval(() => {
+    try {
+      if (document.visibilityState === 'hidden' || S.ui.sheet || S.screen === 'deal') return; const bar = document.querySelector('.tabbar'); if (!bar) return;
+      const cur = bar.querySelector('.ret'), want = returnHTML(); if (RET_HTML === want) return; RET_HTML = want;
+      const box = document.createElement('div'); box.innerHTML = want; if (cur) cur.remove(); if (box.firstChild) bar.insertBefore(box.firstChild, bar.firstChild);
+      document.documentElement.classList.toggle('has-ret', !!want);
+    } catch (e) {}
+  }, 1500);
 }
 /* ============================================================
    v89 LIQUID GLASS — the living part of the shell (styles: the end of 01-head.html)

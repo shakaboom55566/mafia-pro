@@ -714,3 +714,9 @@ CREATE TABLE IF NOT EXISTS rating_grants (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS rating_grants_tg ON rating_grants (tg_id, created_at);
+-- v90: whose bot menu button says «You are at the table» now, and for which table (backend/src/table-menu.js)
+CREATE TABLE IF NOT EXISTS menu_state (
+  tg_id      INTEGER PRIMARY KEY,
+  code       TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
