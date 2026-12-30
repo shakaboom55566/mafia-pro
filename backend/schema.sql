@@ -720,3 +720,32 @@ CREATE TABLE IF NOT EXISTS menu_state (
   code       TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+-- v91: tables without a host (backend/src/auto.js): the gathering, the whole running game and when it moves next
+CREATE TABLE IF NOT EXISTS auto_games (
+  code       TEXT PRIMARY KEY,
+  mode       TEXT NOT NULL,
+  min_n      INTEGER NOT NULL,
+  max_n      INTEGER NOT NULL,
+  lang       TEXT NOT NULL,
+  status     TEXT NOT NULL,              -- lobby | live | done
+  private    INTEGER NOT NULL DEFAULT 0, -- opened for friends: strangers are not sent here
+  state      TEXT NOT NULL DEFAULT '',   -- the game (emptied when it is over)
+  rev        INTEGER NOT NULL DEFAULT 0,
+  due        INTEGER NOT NULL DEFAULT 0, -- ms
+  dirty      INTEGER NOT NULL DEFAULT 0,
+  lock_until INTEGER NOT NULL DEFAULT 0, -- ms
+  start_at   INTEGER NOT NULL DEFAULT 0, -- ms: everybody is ready, the countdown
+  wait_from  INTEGER NOT NULL DEFAULT 0, -- ms: enough are ready, somebody is not
+  nudged     INTEGER NOT NULL DEFAULT 0,
+  voice      INTEGER NOT NULL DEFAULT 0,
+  next_code  TEXT,                       -- «Play again»: the table the same people gather at next
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auto_games_status ON auto_games (status, due);
+CREATE TABLE IF NOT EXISTS auto_ready (
+  code  TEXT NOT NULL,
+  tg_id INTEGER NOT NULL,
+  at    INTEGER NOT NULL,
+  PRIMARY KEY (code, tg_id)
+);

@@ -69,6 +69,7 @@ import { ownedSkins, equippedSkins, equippedOf, equipSkin, grantSeasonSkin, skin
 import { PACK, isPack, packGrant, boughtPacks, changeStmts, balanceOf, ledgerOf, emeraldsInfo, epicPrice, skinPrice, framePrice, PACKS as EM_PACKS } from './emeralds.js';
 import { officialInfo, officialSet, officialList, pendingApps, applyForm, decideApp, buyLicense, appoint, revoke as revokeOfficial, punish, pardon, penaltiesList, rewardGame, estimateFor, officialsText, runOfficialCron, license as officialLicense, limits as officialLimits, OFFICIAL_RANK_K } from './official.js';
 import { tournamentView, joinTournament, openTournament, drawRound, setTableHost, closeTournament, setTournament, creditGame, borrowsSkins, runTournamentCron, tournamentStatusText, currentTournament, takeTable } from './tournament.js';
+import { makeAuto, isAuto } from './auto.js'; // v91: tables without a host — the program runs the game
 import { runTableMenuCron } from './table-menu.js'; // v90: «You are at the table» on the bot's menu button
 import { CITY_INFO, cityKey, cityLabel } from './cities.js'; // v85: one key per city however it is written
 
@@ -187,7 +188,7 @@ async function befriend(env, a, b) { // symmetric; returns true when the pair is
   await env.DB.prepare('INSERT OR IGNORE INTO friends (tg_id, friend_id, created_at) VALUES (?1, ?2, ?3)').bind(b, a, ts).run();
   return !!(r.meta && r.meta.changes > 0);
 }
-async function userRow(env, tgId) { return env.DB.prepare('SELECT tg_id, username, first_name, last_name, lang, photo_url, seen_at, created_at FROM users WHERE tg_id = ?1').bind(tgId).first(); }
+async function userRow(env, tgId) { if (isAuto(tgId)) return { tg_id: tgId, first_name: 'Mafia Pro', last_name: null, username: null, lang: null, photo_url: null, seen_at: now(), created_at: 0 }; return env.DB.prepare('SELECT tg_id, username, first_name, last_name, lang, photo_url, seen_at, created_at FROM users WHERE tg_id = ?1').bind(tgId).first(); }
 const rowName = r => (r ? ([r.first_name, r.last_name].filter(Boolean).join(' ') || r.username || String(r.tg_id)) : '');
 async function friendsOf(env, tgId) {
   const rows = (await env.DB.prepare(`SELECT u.tg_id, u.username, u.first_name, u.last_name, u.lang, u.photo_url, u.seen_at, f.created_at, r.points, r.games, r.wins, r.hosted
@@ -525,7 +526,7 @@ async function onCallback(env, bot, q) {
     if (!inv || inv.status !== 'pending') { text = t(lang, 'inviteGone'); }
     else if (!accept) { await env.DB.prepare('UPDATE table_invites SET status = ?1 WHERE code = ?2 AND tg_id = ?3').bind('declined', code, u.id).run(); text = t(lang, 'inviteDeclined'); }
     else if (!open) { await env.DB.prepare('UPDATE table_invites SET status = ?1 WHERE code = ?2 AND tg_id = ?3').bind('declined', code, u.id).run(); text = t(lang, 'inviteGone'); }
-    else { await env.DB.prepare('UPDATE table_invites SET status = ?1 WHERE code = ?2 AND tg_id = ?3').bind('accepted', code, u.id).run(); await touchUser(env, u); const r = await seatPlayer(env, bot, code, u, lang); text = t(lang, r === true ? 'joined' : 'alreadyJoined', { code }); extra = tableButton(env, lang, code); }
+    else { await env.DB.prepare('UPDATE table_invites SET status = ?1 WHERE code = ?2 AND tg_id = ?3').bind('accepted', code, u.id).run(); await touchUser(env, u); const r = await seatPlayer(env, bot, code, u, lang); text = t(lang, r === 'full' ? 'lobbyClosed' : r === true ? (isAuto(lobby.host_id) ? 'autoJoined' : 'joined') : 'alreadyJoined', { code }); extra = tableButton(env, lang, code); }
     await bot.call('answerCallbackQuery', { callback_query_id: q.id, text: text.replace(/<[^>]+>/g, '').slice(0, 190) });
     if (q.message) await bot.call('editMessageText', Object.assign({ chat_id: q.message.chat.id, message_id: q.message.message_id, text, parse_mode: 'HTML' }, extra || {}));
     return;
@@ -643,8 +644,10 @@ async function joinLobby(env, bot, chat, u, lang, code) {
   if (lobby.status !== 'open' && lobby.status !== 'dealt') return bot.send(chat, t(lang, 'lobbyClosed', { code })); // seats can still be taken while the host deals; closed once the game runs
   const inserted = await seatPlayer(env, bot, code, u, lang);
   if (inserted === 'host') return bot.send(chat, t(lang, 'hostSelf', { code }), bot.playButton(t(lang, 'play'), env.APP_URL));
+  if (inserted === 'full') return bot.send(chat, t(lang, 'lobbyClosed', { code }), bot.playButton(t(lang, 'play'), env.APP_URL));
   await env.DB.prepare('UPDATE table_invites SET status = ?1 WHERE code = ?2 AND tg_id = ?3 AND status = ?4').bind('accepted', code, u.id, 'pending').run();
-  await bot.send(chat, t(lang, inserted ? 'joined' : 'alreadyJoined', { code }), tableButton(env, lang, code));
+  if (isAuto(lobby.host_id)) await autoTables.poll(env, bot, lobby);
+  await bot.send(chat, t(lang, inserted ? (isAuto(lobby.host_id) ? 'autoJoined' : 'joined') : 'alreadyJoined', { code }), tableButton(env, lang, code));
 }
 async function onPreCheckout(env, bot, q) {
   const p = await env.DB.prepare('SELECT id, status, stars FROM purchases WHERE payload = ?1').bind(q.invoice_payload || '').first();
@@ -1196,9 +1199,12 @@ async function apiInvoice(env, bot, body) {
 }
 async function apiResult(env, bot, body) {
   const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401);
-  const g = body.game || {};
-  const gameId = String(g.id || '').slice(0, 64); if (!gameId) return json({ ok: false, error: 'bad_game' }, 400);
-  const hostId = v.user.id; const code = g.code && /^[A-Z0-9]{4,8}$/i.test(String(g.code)) ? String(g.code).toUpperCase() : null;
+  const gameId = String((body.game || {}).id || '').slice(0, 64); if (!gameId) return json({ ok: false, error: 'bad_game' }, 400);
+  return json(await recordResult(env, bot, v.user.id, body.game));
+}
+/* v91: auto — the game was run by the program (auto.js): the players are its own, nobody is credited for hosting */
+async function recordResult(env, bot, hostId, g, auto) {
+  const gameId = String(g.id || '').slice(0, 64); const code = g.code && /^[A-Z0-9]{4,8}$/i.test(String(g.code)) ? String(g.code).toUpperCase() : null;
   // anti-cheat: points go only to the host, players seated or dealt at the host's own table, the host's friends, invitees and club mates;
   // anyone else in the report keeps the seat but loses the Telegram id (no rating, no referral reward)
   const allowed = new Set([hostId]);
@@ -1226,7 +1232,7 @@ async function apiResult(env, bot, body) {
   const ins = await env.DB.prepare('INSERT OR IGNORE INTO games (game_id, host_id, code, mode, players, winner, summary, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
     .bind(gameId, hostId, code, String(g.mode || '').slice(0, 16), players.length, String(g.winner || '').slice(0, 32), JSON.stringify(players).slice(0, 20000), ts).run();
   const first = !!(ins.meta && ins.meta.changes > 0);
-  if (flood && first) secEvent(env, 'result_flood', 'medium', { tg: hostId, path: '/api/game/result', detail: { last24h: recent ? recent.n : 0, short: tooShort || undefined } });
+  if (flood && first && !auto) secEvent(env, 'result_flood', 'medium', { tg: hostId, path: '/api/game/result', detail: { last24h: recent ? recent.n : 0, short: tooShort || undefined } });
   const ratings = {}; const rankUp = {}; const beforeR = {}; const sz = seasonNow(env); const live = sz.phase === 'live'; // v55: between seasons games count, the rating does not move
   if (first) await trackGameNames(env, players);
   // v88: crediting is recorded per player (game_credits). The first report marks the game as counted; a repeated report of a
@@ -1245,8 +1251,8 @@ async function apiResult(env, bot, body) {
       try { await env.DB.batch([env.DB.prepare('INSERT INTO game_credits (game_id, tg_id, kind, created_at) VALUES (?1, ?2, ?3, ?4)').bind(gameId, tgId, kind, ts), ...stmts]); return true; } catch (e) { return false; }
     };
     let moved = false;
-    const hb = await ratingFor(env, hostId);
-    if (await once(hostId, 'host', ratingStmts(env, hostId, 0, 0, 0, 1, ts))) { const lv = hostLevel(hb.hosted + 1); if (lv > hostLevel(hb.hosted)) bg(env, noteHostUp(env, bot, hostId, lv)); }
+    const hb = auto ? null : await ratingFor(env, hostId);
+    if (!auto && await once(hostId, 'host', ratingStmts(env, hostId, 0, 0, 0, 1, ts))) { const lv = hostLevel(hb.hosted + 1); if (lv > hostLevel(hb.hosted)) bg(env, noteHostUp(env, bot, hostId, lv)); }
     for (const p of credit) {
       const tgId = Number(p.tgId); if (!tgId) continue;
       const pts = live ? Math.max(-60, Math.min(90, Number(p.points) || 0)) : 0; const before = await ratingFor(env, tgId);
@@ -1266,7 +1272,7 @@ async function apiResult(env, bot, body) {
   if (first && counted && code) { try { tournament = await creditGame(env, code, hostId, players); } catch (e) { console.error('trn credit', e); } }
   const streaks = {};
   for (const p of (first ? players : credit)) { const tgId = Number(p.tgId); if (!tgId) continue; if (!ratings[tgId]) ratings[tgId] = await ratingFor(env, tgId); const side = String(p.side || ''); if (side) streaks[tgId] = { side, n: (await streaksOf(env, tgId))[side] || 0 }; }
-  return json({ ok: true, recorded: first, counted, ratings, streaks, rankUp, season: seasonInfo(sz), tournament, official });
+  return { ok: true, recorded: first, counted, ratings, streaks, rankUp, season: seasonInfo(sz), tournament, official };
 }
 /* v54: the bot congratulates on a rank reached for the first time (rank_best keeps the highest one announced: going down and back up
    near a threshold does not repeat the message) and on a new host badge */
@@ -1397,7 +1403,7 @@ async function tableOf(env, tgId) {
   for (const r of rows) {
     if (await supersededTable(env, r.code, r.host_id)) continue; // the host has moved on to a newer table: this one is history
     if (r.host_id !== tgId && await staleTable(env, { code: r.code, status: r.status, host_id: r.host_id })) continue;
-    return { code: r.code, status: r.status, hostId: r.host_id, host: rowName(r) || String(r.host_id) };
+    return { code: r.code, status: r.status, hostId: r.host_id, host: isAuto(r.host_id) ? 'Mafia Pro' : rowName(r) || String(r.host_id), auto: isAuto(r.host_id) || undefined };
   }
   return null;
 }
@@ -1475,7 +1481,8 @@ async function apiTableLeave(env, bot, body) {
   await env.DB.prepare('DELETE FROM table_seen WHERE code = ?1 AND tg_id = ?2').bind(code, v.user.id).run();
   await env.DB.prepare('UPDATE table_invites SET status = ?1 WHERE code = ?2 AND tg_id = ?3 AND status = ?4').bind('declined', code, v.user.id, 'pending').run();
   const left = !!(r.meta && r.meta.changes > 0);
-  if (left && (lobby.status === 'open' || lobby.status === 'dealt' || lobby.status === 'live')) {
+  if (left && isAuto(lobby.host_id)) { await env.DB.prepare('DELETE FROM auto_ready WHERE code = ?1 AND tg_id = ?2').bind(code, v.user.id).run(); await autoTables.answered(env, code); await autoTables.poll(env, bot, lobby); }
+  else if (left && (lobby.status === 'open' || lobby.status === 'dealt' || lobby.status === 'live')) {
     const host = await userRow(env, lobby.host_id); const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM lobby_players WHERE code = ?1').bind(code).first('n');
     try { await bot.send(lobby.host_id, t(pickLang(host && host.lang), 'hostLeft', { code, name: esc(displayName(v.user)), n })); } catch (e) {}
   }
@@ -1504,12 +1511,13 @@ async function flushStaleInvites(env, bot, code) {
 }
 async function seatPlayer(env, bot, code, u, lang) { // returns true when newly seated, 'host' for the table's own host
   const lob0 = await lobbyAny(env, code); if (lob0 && lob0.host_id === u.id && !(await lobbyOpts(env, code)).hostPlays) return 'host';
+  if (lob0 && isAuto(lob0.host_id) && !(await isAtTable(env, code, u.id)) && await autoTables.isFull(env, code)) return 'full';
   const name = cleanStr(displayName(u)).slice(0, 130); // shown in the host's app: no markup can come through a Telegram name
   const r = await env.DB.prepare('INSERT OR IGNORE INTO lobby_players (code, tg_id, name, username, lang, joined_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(code, u.id, name, u.username || null, lang, now()).run();
   const inserted = !!(r.meta && r.meta.changes > 0);
   const lobby = await lobbyAny(env, code);
   if (inserted && lobby && lobby.status === 'open') await env.DB.prepare("UPDATE table_voice SET confirmed = 0, updated_at = ?1 WHERE code = ?2 AND status = 'on'").bind(now(), code).run(); // a newcomer is not on voice yet: the host confirms again
-  if (inserted && lobby && lobby.host_id !== u.id) {
+  if (inserted && lobby && lobby.host_id !== u.id && !isAuto(lobby.host_id)) {
     const host = await userRow(env, lobby.host_id); const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM lobby_players WHERE code = ?1').bind(code).first('n');
     try { await bot.send(lobby.host_id, t(pickLang(host && host.lang), 'hostJoined', { code, name: esc(name), n })); } catch (e) {}
   }
@@ -1527,7 +1535,7 @@ async function apiLobbies(env, bot, body) {
   const invited = v ? ((await env.DB.prepare('SELECT code FROM table_invites WHERE tg_id = ?1 AND status = ?2').bind(me, 'pending').all()).results || []).map(r => r.code) : [];
   const seated = v ? ((await env.DB.prepare('SELECT code FROM lobby_players WHERE tg_id = ?1').bind(me).all()).results || []).map(r => r.code) : [];
   const all = !!body.all; // the table finder: every online table on the server (joinable ones first, running ones marked), not only friends'
-  const rows = (await env.DB.prepare(`SELECT l.code, l.host_id, l.status, l.created_at, u.first_name, u.last_name, u.username, u.photo_url, u.seen_at, (SELECT COUNT(*) FROM lobby_players p WHERE p.code = l.code) AS n, ts.pub, o.online AS opt_online, o.host_plays, u.lang AS host_lang, mt.lang AS meta_lang, tv.status AS voice FROM lobbies l JOIN users u ON u.tg_id = l.host_id LEFT JOIN table_state ts ON ts.code = l.code LEFT JOIN lobby_opts o ON o.code = l.code LEFT JOIN lobby_meta mt ON mt.code = l.code LEFT JOIN table_voice tv ON tv.code = l.code WHERE l.status IN (${all ? "'open', 'dealt', 'live'" : "'open', 'dealt'"}) AND l.created_at > ?1 ORDER BY l.created_at DESC, l.rowid DESC LIMIT 300`).bind(ts - 8 * 3600).all()).results || [];
+  const rows = (await env.DB.prepare(`SELECT l.code, l.host_id, l.status, l.created_at, u.first_name, u.last_name, u.username, u.photo_url, u.seen_at, (SELECT COUNT(*) FROM lobby_players p WHERE p.code = l.code) AS n, ts.pub, o.online AS opt_online, o.host_plays, u.lang AS host_lang, mt.lang AS meta_lang, tv.status AS voice, ag.private AS ag_private FROM lobbies l LEFT JOIN users u ON u.tg_id = l.host_id LEFT JOIN auto_games ag ON ag.code = l.code LEFT JOIN table_state ts ON ts.code = l.code LEFT JOIN lobby_opts o ON o.code = l.code LEFT JOIN lobby_meta mt ON mt.code = l.code LEFT JOIN table_voice tv ON tv.code = l.code WHERE l.status IN (${all ? "'open', 'dealt', 'live'" : "'open', 'dealt'"}) AND l.created_at > ?1 AND (u.tg_id IS NOT NULL OR ag.code IS NOT NULL) ORDER BY l.created_at DESC, l.rowid DESC LIMIT 300`).bind(ts - 8 * 3600).all()).results || [];
   const out = []; const hosts = new Set(); const offs = await officialSet(env); // v77: official tables are marked and come first
   for (const r of rows) {
     if (hosts.has(r.host_id)) { await supersededTable(env, r.code, r.host_id); continue; } hosts.add(r.host_id); // the newest table of each host; older ones are closed
@@ -1535,8 +1543,8 @@ async function apiLobbies(env, bot, body) {
     const via = seated.includes(r.code) ? 'seated' : invited.includes(r.code) ? 'invite' : friends.includes(r.host_id) ? 'friend' : mates.includes(r.host_id) ? 'club' : r.host_id === me ? 'own' : null;
     const pub = parseJSON(r.pub, {}) || {};
     const online = !!(r.opt_online || pub.online);
-    if (all ? !online : !via) continue;
-    out.push({ code: r.code, status: r.status, at: r.created_at * 1000, via, host: { tgId: pub0 ? 0 : r.host_id, name: rowName(r) || (pub0 ? '…' : String(r.host_id)), username: pub0 ? '' : r.username || '', photo: r.photo_url || '', online: ts - (r.seen_at || 0) <= ONLINE_SEC }, players: r.n || 0, seats: Number(pub.n) || null, online, hostPlays: !!r.host_plays, flag: flagOf(r.meta_lang || pickLang(r.host_lang)), discord: r.voice === 'on', mode: pub.mode || null, open: typeof pub.open === 'boolean' ? pub.open : typeof pub.openRoles === 'boolean' ? pub.openRoles : true, phase: pub.phase || 'lobby', alive: Array.isArray(pub.seats) ? pub.seats.filter(x => x.alive !== false).length : null, official: offs.has(r.host_id) });
+    if (all ? !online : !via) continue; const auto = isAuto(r.host_id); if (auto && r.ag_private && !via) continue; // v91: a table opened for friends
+    out.push({ auto: auto || undefined, code: r.code, status: r.status, at: r.created_at * 1000, via, host: auto ? { tgId: 0, name: 'Mafia Pro', username: '', photo: '', online: true } : { tgId: pub0 ? 0 : r.host_id, name: rowName(r) || (pub0 ? '…' : String(r.host_id)), username: pub0 ? '' : r.username || '', photo: r.photo_url || '', online: ts - (r.seen_at || 0) <= ONLINE_SEC }, players: r.n || 0, seats: Number(pub.n) || null, online, hostPlays: !!r.host_plays, flag: flagOf(r.meta_lang || pickLang(r.host_lang)), discord: r.voice === 'on', mode: pub.mode || null, open: typeof pub.open === 'boolean' ? pub.open : typeof pub.openRoles === 'boolean' ? pub.openRoles : true, phase: pub.phase || 'lobby', alive: Array.isArray(pub.seats) ? pub.seats.filter(x => x.alive !== false).length : null, official: offs.has(r.host_id) });
     if (out.length >= 60) break;
   }
   if (all) out.sort((a, b) => (a.status === 'live' ? 1 : 0) - (b.status === 'live' ? 1 : 0) || (b.official ? 1 : 0) - (a.official ? 1 : 0) || b.at - a.at); // joinable first, official tables first among them
@@ -1587,7 +1595,7 @@ async function apiTableJoin(env, bot, body) {
   const lobby = await lobbyAny(env, code); if (!lobby) return json({ ok: false, error: 'not_found' }, 404);
   if (lobby.status !== 'open' && lobby.status !== 'dealt') return json({ ok: false, error: 'lobby_closed' }, 409);
   if (await staleTable(env, lobby)) return json({ ok: false, error: 'lobby_closed' }, 409);
-  const r = await seatPlayer(env, bot, code, v.user, pickLang(v.user.language_code)); if (r === 'host') return json({ ok: false, error: 'host' }, 409);
+  const r = await seatPlayer(env, bot, code, v.user, pickLang(v.user.language_code)); if (r === 'host') return json({ ok: false, error: 'host' }, 409); if (r === 'full') return json({ ok: false, error: 'lobby_closed' }, 409);
   await env.DB.prepare('UPDATE table_invites SET status = ?1 WHERE code = ?2 AND tg_id = ?3 AND status = ?4').bind('accepted', code, v.user.id, 'pending').run();
   return json({ ok: true, joined: r === true, code });
 }
@@ -1636,15 +1644,17 @@ async function apiTableState(env, bot, body) {
   const isHost = lobby.host_id === v.user.id; const seated = isHost || await isAtTable(env, code, v.user.id);
   if (!seated) return json({ ok: false, error: 'not_seated' }, 403);
   await env.DB.prepare('INSERT INTO table_seen (code, tg_id, seen_at) VALUES (?1, ?2, ?3) ON CONFLICT(code, tg_id) DO UPDATE SET seen_at = ?3').bind(code, v.user.id, now()).run();
+  if (isAuto(lobby.host_id) && !isHost) { await autoTables.poll(env, bot, lobby); const l2 = await lobbyAny(env, code); if (l2) lobby.status = l2.status; if (!(await isAtTable(env, code, v.user.id)) && lobby.status === 'open') return json({ ok: false, error: 'not_seated' }, 403); } // v91: the poll moves the game
   const row = await tableRow(env, code); const players = await lobbyPlayers(env, code);
   const host = await userRow(env, lobby.host_id);
   let pub = row ? parseJSON(row.pub, {}) : { phase: 'lobby' }; const priv = row ? parseJSON(row.priv, {}) : {};
   const me = priv[String(v.user.id)] || null;
   const dead = !!(me && me.alive === false) && pub.phase !== 'end';
-  if (dead && !isHost) pub = spectatorPub(pub);
+  const mySay = dead && pub.lastWord && pub.lastWord.seat === me.seat; const pub0 = pub;
+  if (dead && !isHost) { pub = spectatorPub(pub); if (mySay && pub0.auto) Object.assign(pub, { lastWord: pub0.lastWord, lastSeat: pub0.lastSeat, chat: pub0.chat, timer: pub0.timer, online: pub0.online }); if (pub0.auto) pub.auto = { on: true, key: pub0.auto.key, kind: pub0.auto.kind, seat: pub0.auto.seat }; } // v91: the one leaving sees that it is his last word
   const profiles = await seatProfiles(env, players.map(p => p.tgId).concat([lobby.host_id]));
   const since = Number(body.since) || 0;
-  const chat = dead || !row ? [] : await tableChatRows(env, code, since, v.user.id, lobby.host_id);
+  const chat = (dead && !(mySay && pub0.auto)) || !row ? [] : await tableChatRows(env, code, since, v.user.id, lobby.host_id);
   const invites = await pendingInvites(env, v.user.id);
   // peers: teammates' live answers for the keys the host opened to me (the Don's gestures, the family's hands at night) — straight from the queue, without the host's round trip
   const peerKeys = me && Array.isArray(me.peerKeys) ? me.peerKeys.map(String).filter(k => /^[A-Za-z0-9:_.-]{1,64}$/.test(k)).slice(0, 4) : [];
@@ -1656,7 +1666,8 @@ async function apiTableState(env, bot, body) {
   const next = !isHost && (lobby.status === 'finished' || lobby.status === 'closed' || pub.phase === 'end') ? await env.DB.prepare("SELECT l.code FROM lobbies l JOIN lobby_players p ON p.code = l.code AND p.tg_id = ?2 WHERE l.host_id = ?1 AND l.code != ?3 AND l.status IN ('open', 'dealt', 'live') AND l.created_at >= ?4 ORDER BY l.created_at DESC, l.rowid DESC LIMIT 1").bind(lobby.host_id, v.user.id, code, lobby.created_at).first('code') : null;
   let official = null; // v77: an official host's table — what a game here brings me
   if (profiles[lobby.host_id] && profiles[lobby.host_id].official) { const lim = officialLimits(env); const today = isHost ? 0 : (await env.DB.prepare("SELECT COUNT(*) AS n FROM emerald_ledger WHERE tg_id = ?1 AND kind = 'game' AND created_at > ?2").bind(v.user.id, now() - 86400).first('n')) || 0; official = Object.assign({ on: true, left: Math.max(0, lim.dayGames - today), limits: lim }, isHost ? {} : estimateFor(profiles, players.map(p => p.tgId).filter(id => id !== lobby.host_id), v.user.id) || {}); }
-  return json({ ok: true, now: Date.now(), official, peers, next: next || null, code, status: lobby.status, hostPlays: opts.hostPlays, flag, voice, version: row ? row.version : 0, hostId: lobby.host_id, room: await roomOf(env, lobby.host_id), tableSkin: await tableSkinOf(env, lobby.host_id), host: Object.assign({ tgId: lobby.host_id, name: rowName(host) || String(lobby.host_id) }, profiles[lobby.host_id] || {}), isHost, players, profiles, pub, me: dead ? { seat: mySeat, alive: false, roleId: me.roleId } : me, chat, invites });
+  return json({ ok: true, now: Date.now(), official, peers, next: next || null, code, status: lobby.status, hostPlays: opts.hostPlays, flag, voice, version: row ? row.version : 0, hostId: isAuto(lobby.host_id) ? 0 : lobby.host_id, auto: isAuto(lobby.host_id) || undefined, room: await roomOf(env, lobby.host_id), tableSkin: await tableSkinOf(env, lobby.host_id), host: isAuto(lobby.host_id) ? { tgId: 0, name: 'Mafia Pro' } : Object.assign({ tgId: lobby.host_id, name: rowName(host) || String(lobby.host_id) }, profiles[lobby.host_id] || {}), isHost, players, profiles, pub, me: dead ? Object.assign({ seat: mySeat, alive: false, roleId: me.roleId }, pub.auto && me.ask && ['trig', 'bestmove'].includes(me.ask.kind) ? { ask: me.ask } : {}) : me, // v91: without a host the dead man's last action is his own
+     chat, invites });
 }
 async function apiTableAct(env, body) {
   const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401);
@@ -1666,6 +1677,7 @@ async function apiTableAct(env, body) {
   const payload = JSON.stringify(body.payload && typeof body.payload === 'object' ? body.payload : {}).slice(0, 2000);
   await env.DB.prepare('DELETE FROM table_actions WHERE code = ?1 AND tg_id = ?2 AND key = ?3').bind(code, v.user.id, key).run();
   const ins = await env.DB.prepare('INSERT INTO table_actions (code, tg_id, key, payload, created_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(code, v.user.id, key, payload, now()).run();
+  await autoTables.answered(env, code); // v91: a table without a host has something to do
   return json({ ok: true, id: ins.meta.last_row_id, now: Date.now() });
 }
 /* the table chat after `since` (the latest 60 when since is 0 — the host joining the chat mid-game); the host's own lines are marked */
@@ -1722,7 +1734,7 @@ async function apiTableInviteRespond(env, bot, body) {
   if (!accept) return json({ ok: true, joined: false });
   if (inv.kind === 'host') { const lob = await transferHost(env, bot, code, v.user); if (!lob) return json({ ok: false, error: 'lobby_closed' }, 409); const o = await lobbyOpts(env, code); return json({ ok: true, hosting: true, code, online: o.online }); }
   const lobby = await lobbyAny(env, code); if (!lobby || (lobby.status !== 'open' && lobby.status !== 'dealt')) return json({ ok: false, error: 'lobby_closed' }, 409);
-  const seated = await seatPlayer(env, bot, code, v.user, pickLang(v.user.language_code)); if (seated === 'host') return json({ ok: false, error: 'host' }, 409);
+  const seated = await seatPlayer(env, bot, code, v.user, pickLang(v.user.language_code)); if (seated === 'host') return json({ ok: false, error: 'host' }, 409); if (seated === 'full') return json({ ok: false, error: 'lobby_closed' }, 409);
   return json({ ok: true, joined: true, code });
 }
 /* ---------- table flag + Discord voice room (v33, online tables only) ---------- */
@@ -2082,6 +2094,14 @@ async function linkDiscord(env, bot, chat, u, token) {
   return bot.send(chat, `✅ Discord <b>${esc(row.username || row.user_id)}</b> привязан к вашему аккаунту Mafia Pro. Теперь <b>/stats</b> в Discord показывает вашу статистику.`);
 }
 /* host: switch the Discord room on / off, or update its size (seats + 1) */
+/* v91: a table without a host gets its voice room by itself; nobody has to confirm it */
+async function autoVoice(env, bot, code, seats) {
+  if (!discordReady(env)) return; const cur = await voiceRow(env, code); if (cur && cur.status === 'on') return;
+  const made = await createVoice(env, code, await lobbyLang(env, code), seats); if (!made.ok) { console.error('auto voice', made.status, made.error); return; } const ts = now();
+  await env.DB.prepare("INSERT INTO table_voice (code, channel_id, invite, seats, confirmed, status, error, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 1, 'on', NULL, ?5, ?5) ON CONFLICT(code) DO UPDATE SET channel_id = ?2, invite = ?3, seats = ?4, confirmed = 1, status = 'on', error = NULL, updated_at = ?5").bind(code, made.channelId, made.invite, seats, ts).run();
+  await announceTable(env, bot, code, { force: true, seats });
+}
+const autoTables = makeAuto({ json, auth, now, pickLang, randomCode, lobbyPlayers, setLobbyOpts, setLobbyLang, seatPlayer, tableOf, recordResult, announceTable, postResult, tableButton, voiceOpen: autoVoice, t, bg });
 async function apiLobbyDiscord(env, bot, body) {
   const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401);
   const lobby = await hostLobby(env, v, body); if (!lobby) return json({ ok: false, error: 'no_lobby' }, 404);
@@ -2327,6 +2347,8 @@ export default {
           case '/api/admin/club': return wrap(apiAdminClubs(env, bot, body, 'set'));
           case '/api/invoice': return wrap(apiInvoice(env, bot, body));
           case '/api/game/result': return wrap(apiResult(env, bot, body));
+          case '/api/auto/quick': return wrap(autoTables.apiQuick(env, bot, body)); // v91
+          case '/api/auto/ready': return wrap(autoTables.apiReady(env, bot, body));
           case '/api/lobby': return wrap(apiLobbyCreate(env, bot, body));
           case '/api/lobby/status': return wrap(apiLobbyStatus(env, bot, body));
           case '/api/lobby/deal': return wrap(apiLobbyDeal(env, bot, body));
@@ -2370,6 +2392,7 @@ export default {
     if (!minute) ctx.waitUntil(runSeasonCron(env, new Bot(env)).catch(e => console.error('season cron', e && e.stack || e))); // v55: a finished season → results, ratings back to 1000
     if (!minute) ctx.waitUntil(runTournamentCron(env, new Bot(env)).catch(e => console.error('tournament cron', e && e.stack || e))); // v63: Monday 12:00 registration opens, Saturday the games begin, Monday 00:00 prizes
     if (!minute) ctx.waitUntil(runOfficialCron(env, new Bot(env)).catch(e => console.error('official cron', e && e.stack || e))); // v77: the official host's licence ends soon / ended
+    if (minute) ctx.waitUntil(autoTables.cron(env, new Bot(env)).catch(e => console.error('auto cron', e && e.stack || e))); // v91
     if (minute) ctx.waitUntil(runTableMenuCron(env, new Bot(env), async l => await supersededTable(env, l.code, l.host_id) || await staleTable(env, l)).catch(e => console.error('table menu', e && e.stack || e)));
     if (minute || !event || !event.cron) ctx.waitUntil(syncDiscordMembers(env).catch(e => console.error('discord members', e && e.stack || e)));
     if (minute || !event || !event.cron) ctx.waitUntil(runBroadcastCron(env, new Bot(env)).catch(e => console.error('broadcast cron', e && e.stack || e))); // /broadcast: the next portion

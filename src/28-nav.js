@@ -47,7 +47,7 @@ const navT = () => NAV_T[L.code] || NAV_T.en;
     const html = innerHome.apply(this, arguments); const i = html.indexOf('<div class="menu">'); if (i < 0) return html;
     const m = itemsOf(html.slice(i)); const cont = m.continue && m.continue.includes('menu-item primary');
     return html.slice(0, i) + `<div class="menu">${cont ? m.continue : m.new}</div>`
-      + group([cont ? plain(m.new) : '', m['scen-use'], m.tables, m.mini, m.scenarios]) + group([m.tournament, cont ? '' : m.continue]);
+      + group([cont ? plain(m.new) : '', m['scen-use'], m.tables, typeof autoMenuItemHTML === 'function' ? autoMenuItemHTML() : '', m.mini, m.scenarios]) + group([m.tournament, cont ? '' : m.continue]);
   };
 
   /* ---------- the Cards tab: Cards | Skins | Shop ---------- */
