@@ -783,7 +783,7 @@ CREATE TABLE IF NOT EXISTS chat_results (
 CREATE TABLE IF NOT EXISTS ny_gifts (
   tg_id   INTEGER PRIMARY KEY,
   country TEXT NOT NULL,
-  skin    TEXT,
+  skin    TEXT,                      -- NULL: the box is not opened yet
   status  TEXT NOT NULL,             -- pending | working | sent | quiet (news are off) | blocked | failed
   at      INTEGER NOT NULL
 );

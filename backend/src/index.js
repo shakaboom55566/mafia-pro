@@ -69,7 +69,7 @@ import { ownedSkins, equippedSkins, equippedOf, equipSkin, grantSeasonSkin, skin
 import { PACK, isPack, packGrant, boughtPacks, changeStmts, balanceOf, ledgerOf, emeraldsInfo, epicPrice, skinPrice, framePrice, PACKS as EM_PACKS } from './emeralds.js';
 import { officialInfo, officialSet, officialList, pendingApps, applyForm, decideApp, buyLicense, appoint, revoke as revokeOfficial, punish, pardon, penaltiesList, rewardGame, estimateFor, officialsText, runOfficialCron, license as officialLicense, limits as officialLimits, OFFICIAL_RANK_K } from './official.js';
 import { tournamentView, joinTournament, openTournament, drawRound, setTableHost, closeTournament, setTournament, creditGame, borrowsSkins, runTournamentCron, tournamentStatusText, currentTournament, takeTable } from './tournament.js';
-import { runNewYearCron } from './newyear.js';
+import { runNewYearCron, giftOf, openGift } from './newyear.js';
 import { makeChats } from './chats.js'; // v92: Telegram groups — their clubs, results as a GIF
 import { makeAuto, isAuto } from './auto.js'; // v91: tables without a host — the program runs the game
 import { runTableMenuCron } from './table-menu.js'; // v90: «You are at the table» on the bot's menu button
@@ -714,7 +714,7 @@ async function apiMe(env, bot, body, geo) {
   const emeralds = await emeraldsInfo(env, u.id); // v63
   const tournament = await tournamentBrief(env, u.id);
   const official = await officialInfo(env, u.id); // v77
-  return json({ ok: true, official, geo: geo || { country: '', city: '' }, season: seasonInfo(sz), peak, skins, favCard: await favCardOf(env, u.id), emeralds, tournament, table, invites, user: { id: u.id, name: displayName(u), username: u.username || '', lang: u.language_code || '', photo: u.photo_url || '' }, owned, rating, startParam: v.startParam, bot: username, invite: { code, link: `https://t.me/${username}?start=friend_${code}`, ref: `https://t.me/${username}?start=ref_${code}` }, admin: isAdmin(env, u.id), discord: discordReady(env), channel: env.CHANNEL_ID && /^@\w{4,}$/.test(env.CHANNEL_ID) ? 'https://t.me/' + env.CHANNEL_ID.slice(1) : '', credits, club: club ? { id: club.club_id, role: club.role, name: club.name, city: club.city || '', logo: club.logo || '', partner: !!partner } : null });
+  return json({ ok: true, gift: await giftOf(env, u.id), official, geo: geo || { country: '', city: '' }, season: seasonInfo(sz), peak, skins, favCard: await favCardOf(env, u.id), emeralds, tournament, table, invites, user: { id: u.id, name: displayName(u), username: u.username || '', lang: u.language_code || '', photo: u.photo_url || '' }, owned, rating, startParam: v.startParam, bot: username, invite: { code, link: `https://t.me/${username}?start=friend_${code}`, ref: `https://t.me/${username}?start=ref_${code}` }, admin: isAdmin(env, u.id), discord: discordReady(env), channel: env.CHANNEL_ID && /^@\w{4,}$/.test(env.CHANNEL_ID) ? 'https://t.me/' + env.CHANNEL_ID.slice(1) : '', credits, club: club ? { id: club.club_id, role: club.role, name: club.name, city: club.city || '', logo: club.logo || '', partner: !!partner } : null });
 }
 /* a Mini App opened directly with ?startapp=ref_<code> (no /start in the bot): attribute if this account is brand new */
 async function apiRefAttach(env, bot, body) {
@@ -836,6 +836,11 @@ async function profileData(env, id) {
 }
 /* ---------- v56 card skins (skins.js) ---------- */
 const epicSkinIds = () => Object.keys(SKINS).filter(id => SKINS[id].rarity === 'epic');
+/* New Year 2027: the gift box of the app */
+async function apiGiftOpen(env, body) {
+  const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401); const r = await openGift(env, v.user.id); if (!r.ok) return json(r, 404);
+  const borrow = await borrowsSkins(env, v.user.id); return json({ ok: true, skin: r.skin, skins: { owned: await ownedSkins(env, v.user.id, isAdmin(env, v.user.id), borrow ? epicSkinIds() : []), equipped: r.equipped } });
+}
 async function apiSkinEquip(env, body) {
   const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401);
   const borrow = await borrowsSkins(env, v.user.id); // v63: the tournament's weekend — any Epic skin
@@ -2314,6 +2319,7 @@ export default {
           case '/api/profile/fav': return wrap(apiFavCard(env, body));
           case '/api/leaderboard/country': return wrap(apiGeoBoard(env, body)); // v83
           case '/api/leaderboard/city': return wrap(apiCityBoard(env, body)); // v85
+          case '/api/gift/open': return wrap(apiGiftOpen(env, body));
           case '/api/skin/equip': return wrap(apiSkinEquip(env, body));
           case '/api/skins': return wrap(apiSkinsOf(env, body));
           case '/api/skin/buy': return wrap(apiSkinBuy(env, bot, body)); // v63: an Epic skin for emeralds
