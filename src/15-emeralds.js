@@ -53,6 +53,12 @@ const emDate = ms => { try { return new Date(ms).toLocaleDateString(locale(), { 
 const emDay = d => { try { return new Date(Date.UTC(d.y, d.m - 1, d.d)).toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return `${d.d}.${d.m}`; } };
 const emInTg = () => typeof TG !== 'undefined' && !!TG.app && !!apiBase();
 
+/* the Christmas skins on top while they are sold (the owner, 31.12.2026): the Skins tab and both tabs of the shop; list — only these (the tab's filters) */
+function xmasTopHTML(list) {
+  if (Date.now() >= XMAS_END) return ''; const u = U(); list = list || SKINS.filter(s => s.rarity === 'christmas'); if (!list.length) return '';
+  return `<div class="xm-top"><div class="row"><b class="grow">🎄 ${u.xmTitle}</b><span class="hint" style="margin:0">${u.xmTill}</span></div><div class="xm-grid">${list.map(s => { const st = skinStatus(s); return `<div class="xm-card" data-a="skin-sheet" data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.name)}"><img src="${skinUrl(s)}" alt="" decoding="async" draggable="false"><b>${esc(s.name)}</b><small>${esc(ROLE[s.role].name)}</small><span class="em-tag">${st.worn ? u.skWorn : st.own ? u.skOwned || '✓' : '💎 ' + fmtEm(emXmas())}</span></div>`; }).join('')}</div></div>`;
+}
+
 /* ---------- the shop: «Cards & scenarios | Emeralds» ---------- */
 function emPackCardHTML(p) {
   const u = U(); const first = !(S.em.bought || []).includes(p.id); const pct = firstBonusPct(p.usd); const bonus = first ? Math.round(p.emeralds * pct / 100) : 0;
@@ -75,13 +81,13 @@ function emeraldsTabHTML() {
   const bal = `<div class="em-balance"><div class="em-big">💎 <b class="num">${fmtEm(emBalance())}</b></div><div class="hint" style="margin:0">${u.emBalance}</div></div>`;
   const what = `<div class="btn-row" style="margin-top:12px"><button class="btn sm" data-a="skins-open">${u.skSegSkins}</button><button class="btn sm" data-a="go" data-to="tournament">🏆 ${u.trnTitle}</button></div>`;
   const tg = emInTg() ? '' : `<p class="hint">${u.emTgOnly}</p>`;
-  return `<div class="panel em-top">${bal}${what}</div>${tg}
+  return `<div class="panel em-top">${bal}${what}</div>${xmasTopHTML()}${tg}
     <h2 style="margin-top:14px">${u.emPacks}</h2><p class="hint" style="margin:0 0 8px">${u.emFirstHint}</p>
     <div class="em-grid">${EM_PACKS.map(emPackCardHTML).join('')}</div>${emBalance() || (EMR.ledger || []).length ? emLedgerHTML() : `<p class="hint" style="margin-top:12px">${u.emEmpty}</p>`}`;
 }
 function emLedgerLoad() {
   if (!emInTg() || EMR.busy || (EMR.at && Date.now() - EMR.at < 30000)) return;
-  EMR.busy = true; api('/api/emeralds', {}).then(d => { EMR.busy = false; EMR.at = Date.now(); if (d && d.ok) { EMR.ledger = d.ledger || []; S.em = { balance: d.balance || 0, bought: d.bought || [], epic: d.epic || EM_EPIC, mythic: d.mythic || EM_MYTHIC, frame: d.frame || EM_FRAME }; if (S.screen === 'shop' && S.ui.shopTab === 'emeralds') render(); } }).catch(() => { EMR.busy = false; });
+  EMR.busy = true; api('/api/emeralds', {}).then(d => { EMR.busy = false; EMR.at = Date.now(); if (d && d.ok) { EMR.ledger = d.ledger || []; S.em = { balance: d.balance || 0, bought: d.bought || [], epic: d.epic || EM_EPIC, mythic: d.mythic || EM_MYTHIC, frame: d.frame || EM_FRAME, xmas: d.xmas || (S.em && S.em.xmas) }; if (S.screen === 'shop' && S.ui.shopTab === 'emeralds') render(); } }).catch(() => { EMR.busy = false; });
 }
 (function () {
   const orig = shopScreen;
@@ -89,7 +95,7 @@ function emLedgerLoad() {
     const u = U(); const tab = S.ui.shopTab === 'emeralds' ? 'emeralds' : 'cards';
     const seg = `<div class="segment">${[['cards', u.shopSegCards], ['emeralds', u.shopSegEm]].map(([id, l]) => `<button class="${tab === id ? 'active' : ''}" data-a="shop-tab" data-v="${id}">${l}</button>`).join('')}</div>`;
     if (tab === 'emeralds') { emLedgerLoad(); return `${topbar(u.emTitle, u.shopSegEm)}<div class="stack">${seg}${emeraldsTabHTML()}</div>`; }
-    const html = orig(); const k = html.indexOf('<div class="stack">'); return k < 0 ? html : html.slice(0, k + 19) + seg + html.slice(k + 19);
+    const html = orig(); const k = html.indexOf('<div class="stack">'); return k < 0 ? html : html.slice(0, k + 19) + seg + xmasTopHTML() + html.slice(k + 19);
   };
   /* a pack of emeralds goes through the same Stars invoice as the cards (08-telegram.js → tgBuy) */
   if (typeof tgBuy === 'function') {
@@ -109,7 +115,7 @@ function emLedgerLoad() {
   cloudSync = async function () {
     await origSync.apply(this, arguments);
     const d = CLOUD.me; if (!d || !d.ok) return;
-    if (d.emeralds && typeof d.emeralds === 'object') S.em = { balance: Number(d.emeralds.balance) || 0, bought: Array.isArray(d.emeralds.bought) ? d.emeralds.bought.slice() : [], epic: Number(d.emeralds.epic) || EM_EPIC, mythic: Number(d.emeralds.mythic) || EM_MYTHIC, frame: Number(d.emeralds.frame) || EM_FRAME };
+    if (d.emeralds && typeof d.emeralds === 'object') S.em = { balance: Number(d.emeralds.balance) || 0, bought: Array.isArray(d.emeralds.bought) ? d.emeralds.bought.slice() : [], epic: Number(d.emeralds.epic) || EM_EPIC, mythic: Number(d.emeralds.mythic) || EM_MYTHIC, frame: Number(d.emeralds.frame) || EM_FRAME, xmas: Number(d.emeralds.xmas) || 7500 };
     if (d.skins && typeof d.skins === 'object') S.skins.borrowed = Number(d.skins.borrowed) || 0;
     S.cloud = S.cloud || {}; S.cloud.trn = d.tournament || null;
     save(); render();

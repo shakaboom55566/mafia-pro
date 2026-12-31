@@ -284,20 +284,21 @@ function skinsLooksHTML() {
   const team = s => { const t = ROLE[s.role].team; return t === 'red' || t === 'ww' ? 'city' : t; };
   const rarOk = s => rf === 'all' || s.rarity === rf;
   const season = SKINS.filter(s => s.season && rarOk(s)), series = SKINS.filter(s => !s.season && s.rarity === 'epic');
-  const others = SKINS.filter(s => !s.season && !['epic', 'mythic'].includes(s.rarity) && rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f))); // v82: Common and the other rarities, apart from the Epic series
+  const xm = Date.now() < XMAS_END ? SKINS.filter(s => s.rarity === 'christmas' && rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f))) : []; // 31.12.2026: on top while they are sold
+  const others = SKINS.filter(s => !xm.includes(s) && !s.season && !['epic', 'mythic'].includes(s.rarity) && rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f))); // v82: Common and the other rarities, apart from the Epic series
   const mythic = SKINS.filter(s => s.rarity === 'mythic' && rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f))); // v69: Mythic skins on top, each in full
   const list = series.filter(s => rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f)));
   const chip = (id, t) => `<button class="chip ${f === id ? 'active' : ''}" data-a="skin-filter" data-id="${id}">${t}</button>`;
   const rchip = r => `<button class="chip rar-chip ${rf === r.id ? 'active' : ''}" data-a="skin-rar" data-id="${r.id}"><i class="rar-dot rar-${r.id}"></i>${esc((u.skRar || {})[r.id] || r.id)} <b class="rar-ab">${r.abbr}</b></button>`;
   const mine = SKINS.filter(s => own(s.id)).length;
-  return `<p class="hint">${u.skHint}</p>
+  return `${xm.length ? xmasTopHTML(xm) : ''}<p class="hint">${u.skHint}</p>
     <div class="filters sk-rars">${`<button class="chip rar-chip ${rf === 'all' ? 'active' : ''}" data-a="skin-rar" data-id="all">${u.skRarAll}</button>`}${RARITIES.map(rchip).join('')}</div>
 
     ${mythic.length ? `<div class="eyebrow gold">${u.skMythTitle}</div><div class="stack">${mythic.map(skinItemHTML).join('')}</div>` : ''}
     ${season.length && (f === 'all' || (f === 'mine' && season.some(s => own(s.id)))) ? `<div class="eyebrow gold">${u.skSeasonTitle}</div><div class="stack">${season.map(skinItemHTML).join('')}</div>` : ''}
     <div class="eyebrow gold" style="margin-top:6px">${tt(u.skSeriesTitle, { n: series.length })}${rf !== 'all' ? ` · ${esc((u.skRar || {})[rf] || rf)}` : ''}</div>
     <div class="filters">${chip('all', u.fAll)}${mine ? chip('mine', u.skMine + ' · ' + mine) : ''}${chip('black', u.fMafia)}${chip('city', u.fCity)}${chip('neutral', u.fNeutral)}</div>
-    ${list.length ? `<div class="sk-grid">${list.map(skinTileHTML).join('')}</div>` : mythic.length || others.length ? '' : `<p class="hint">${rf !== 'all' ? tt(u.skRarNone, { r: (u.skRar || {})[rf] || rf }) : u.skNone}</p>`}
+    ${list.length ? `<div class="sk-grid">${list.map(skinTileHTML).join('')}</div>` : mythic.length || others.length || xm.length ? '' : `<p class="hint">${rf !== 'all' ? tt(u.skRarNone, { r: (u.skRar || {})[rf] || rf }) : u.skNone}</p>`}
     ${others.length ? `<div class="eyebrow gold" style="margin-top:12px">${tt(u.skOtherTitle, { n: others.length })}</div><div class="sk-grid">${others.map(skinTileHTML).join('')}</div>` : ''}`;
 }
 /* the rarity row scrolls sideways: after each render the chosen rarity is brought into view */

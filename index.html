@@ -54,7 +54,7 @@
 })();
 </script>
 <meta name="mafia-api" content="__MAFIA_API__">
-<meta name="mafia-build" content="1.70.0-b5c112f">
+<meta name="mafia-build" content="1.70.1-58c2a40">
 <meta name="description" content="Игра «Мафия» в Telegram: приложение раздаёт карты, ведёт ночь, день и голосование. 55 ролей, классика на 10, онлайн-столы с голосом. Бесплатно.">
 <link rel="canonical" href="https://mafiapro.app/">
 <meta property="og:type" content="website">
@@ -1632,6 +1632,8 @@ html.lite .amb i, html.lite .topbar.root .title h1 { transition: none; }
 .gs.took { bottom: -14px; } .gs-pic { position: relative; display: block; filter: drop-shadow(0 6px 14px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(180,140,240,.35)); animation: gslean 3.2s ease-in-out infinite; transform-origin: 80% 100%; } .gs-pic .gs-img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 497; } .gs-hrt { position: absolute; left: 10.9%; top: 50.5%; width: 9.5%; animation: gsbeat 1.3s ease-in-out infinite; } .gs-pic + .gs-svg { display: none; } .gs-pic.noimg { display: none; } .gs-pic.noimg + .gs-svg { display: block; } .gs-pill { z-index: 1; } .gs-pic:not(.noimg) ~ .gs-pill { margin-top: -20px; } @keyframes gslean { 0%,100% { transform: rotate(0) translateX(0); } 50% { transform: rotate(-1.6deg) translateX(-2px); } } .gs-heart { transform-box: fill-box; transform-origin: 50% 70%; animation: gsbeat 1.3s ease-in-out infinite; } @keyframes gsbeat { 0%,100% { transform: scale(1); } 30% { transform: scale(1.22); } } .gs-fly { position: absolute; left: 28%; top: 30%; pointer-events: none; } .gs-fly i { position: absolute; width: 20px; animation: gsfly 1.2s ease-out both; } .gs-fly svg { display: block; width: 100%; } @keyframes gsfly { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(var(--x), -92px) scale(1.1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gs-arm, .gs-heart, .gs-pic, .gs-hrt { animation: none; } .gs-fly { display: none; } }
 .ss-epic.rar-christmas { background: linear-gradient(90deg, #b3202e, #e0444f 55%, #2f7d4a); color: #fff; } .rar-dot.rar-christmas { background: #e0444f; } .sk-sheet .sk-name.christmas { text-shadow: 0 0 18px rgba(150,210,255,.65); }
+.xm-top { padding: 12px; border-radius: 20px; border: 1px solid rgba(224,68,79,.55); background: linear-gradient(160deg, rgba(179,32,46,.32), rgba(47,125,74,.22)); } .sk-cats + .xm-top { margin: 12px 0; } .em-top + .xm-top { margin-top: 12px; } .xm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; max-width: 440px; }
+.xm-card { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; cursor: pointer; } .xm-card img { width: 100%; aspect-ratio: 2/3; border-radius: 12px; background: var(--bg-2); display: block; } .xm-card b { margin-top: 7px; font-size: 14px; line-height: 1.2; } .xm-card small { color: var(--muted); font-size: 12px; margin: 1px 0 6px; } .xm-card .em-tag { font-size: 14px; margin-top: auto; }
 </style>
 </head><body>
 <div id="app"></div>
@@ -8076,6 +8078,9 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
   pl: ['Świąteczna skórka: {n} 💎, tylko do 7 stycznia włącznie.', 'Świąteczna sprzedaż zakończyła się 7 stycznia.'],
   hy: ['Սուրբ Ծննդյան սքին․ {n} 💎, միայն մինչև հունվարի 7-ը ներառյալ։', 'Սուրբ Ծննդյան վաճառքն ավարտվել է հունվարի 7-ին։'] };
   Object.keys(H).forEach(l => { I18N[l].ui.xmHow = H[l][0]; I18N[l].ui.xmOver = H[l][1]; }); }
+/* the block on top of the Skins tab and the shop */
+{ const T = { ru: ['Рождественские скины', 'до 7 января'], uk: ['Різдвяні скіни', 'до 7 січня'], en: ['Christmas skins', 'until 7 January'], pl: ['Świąteczne skórki', 'do 7 stycznia'], hy: ['Սուրբ Ծննդյան սքիններ', 'մինչև հունվարի 7-ը'] };
+  Object.keys(T).forEach(l => { I18N[l].ui.xmTitle = T[l][0]; I18N[l].ui.xmTill = T[l][1]; }); }
 /* ============================================================
    CHARACTER ART: flat vector scenes, one per role (200×200).
    Each scene = backdrop by lore + bust of the character + prop.
@@ -13850,20 +13855,21 @@ function skinsLooksHTML() {
   const team = s => { const t = ROLE[s.role].team; return t === 'red' || t === 'ww' ? 'city' : t; };
   const rarOk = s => rf === 'all' || s.rarity === rf;
   const season = SKINS.filter(s => s.season && rarOk(s)), series = SKINS.filter(s => !s.season && s.rarity === 'epic');
-  const others = SKINS.filter(s => !s.season && !['epic', 'mythic'].includes(s.rarity) && rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f))); // v82: Common and the other rarities, apart from the Epic series
+  const xm = Date.now() < XMAS_END ? SKINS.filter(s => s.rarity === 'christmas' && rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f))) : []; // 31.12.2026: on top while they are sold
+  const others = SKINS.filter(s => !xm.includes(s) && !s.season && !['epic', 'mythic'].includes(s.rarity) && rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f))); // v82: Common and the other rarities, apart from the Epic series
   const mythic = SKINS.filter(s => s.rarity === 'mythic' && rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f))); // v69: Mythic skins on top, each in full
   const list = series.filter(s => rarOk(s) && (f === 'all' || (f === 'mine' ? own(s.id) : team(s) === f)));
   const chip = (id, t) => `<button class="chip ${f === id ? 'active' : ''}" data-a="skin-filter" data-id="${id}">${t}</button>`;
   const rchip = r => `<button class="chip rar-chip ${rf === r.id ? 'active' : ''}" data-a="skin-rar" data-id="${r.id}"><i class="rar-dot rar-${r.id}"></i>${esc((u.skRar || {})[r.id] || r.id)} <b class="rar-ab">${r.abbr}</b></button>`;
   const mine = SKINS.filter(s => own(s.id)).length;
-  return `<p class="hint">${u.skHint}</p>
+  return `${xm.length ? xmasTopHTML(xm) : ''}<p class="hint">${u.skHint}</p>
     <div class="filters sk-rars">${`<button class="chip rar-chip ${rf === 'all' ? 'active' : ''}" data-a="skin-rar" data-id="all">${u.skRarAll}</button>`}${RARITIES.map(rchip).join('')}</div>
 
     ${mythic.length ? `<div class="eyebrow gold">${u.skMythTitle}</div><div class="stack">${mythic.map(skinItemHTML).join('')}</div>` : ''}
     ${season.length && (f === 'all' || (f === 'mine' && season.some(s => own(s.id)))) ? `<div class="eyebrow gold">${u.skSeasonTitle}</div><div class="stack">${season.map(skinItemHTML).join('')}</div>` : ''}
     <div class="eyebrow gold" style="margin-top:6px">${tt(u.skSeriesTitle, { n: series.length })}${rf !== 'all' ? ` · ${esc((u.skRar || {})[rf] || rf)}` : ''}</div>
     <div class="filters">${chip('all', u.fAll)}${mine ? chip('mine', u.skMine + ' · ' + mine) : ''}${chip('black', u.fMafia)}${chip('city', u.fCity)}${chip('neutral', u.fNeutral)}</div>
-    ${list.length ? `<div class="sk-grid">${list.map(skinTileHTML).join('')}</div>` : mythic.length || others.length ? '' : `<p class="hint">${rf !== 'all' ? tt(u.skRarNone, { r: (u.skRar || {})[rf] || rf }) : u.skNone}</p>`}
+    ${list.length ? `<div class="sk-grid">${list.map(skinTileHTML).join('')}</div>` : mythic.length || others.length || xm.length ? '' : `<p class="hint">${rf !== 'all' ? tt(u.skRarNone, { r: (u.skRar || {})[rf] || rf }) : u.skNone}</p>`}
     ${others.length ? `<div class="eyebrow gold" style="margin-top:12px">${tt(u.skOtherTitle, { n: others.length })}</div><div class="sk-grid">${others.map(skinTileHTML).join('')}</div>` : ''}`;
 }
 /* the rarity row scrolls sideways: after each render the chosen rarity is brought into view */
@@ -14207,6 +14213,12 @@ const emDate = ms => { try { return new Date(ms).toLocaleDateString(locale(), { 
 const emDay = d => { try { return new Date(Date.UTC(d.y, d.m - 1, d.d)).toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return `${d.d}.${d.m}`; } };
 const emInTg = () => typeof TG !== 'undefined' && !!TG.app && !!apiBase();
 
+/* the Christmas skins on top while they are sold (the owner, 31.12.2026): the Skins tab and both tabs of the shop; list — only these (the tab's filters) */
+function xmasTopHTML(list) {
+  if (Date.now() >= XMAS_END) return ''; const u = U(); list = list || SKINS.filter(s => s.rarity === 'christmas'); if (!list.length) return '';
+  return `<div class="xm-top"><div class="row"><b class="grow">🎄 ${u.xmTitle}</b><span class="hint" style="margin:0">${u.xmTill}</span></div><div class="xm-grid">${list.map(s => { const st = skinStatus(s); return `<div class="xm-card" data-a="skin-sheet" data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.name)}"><img src="${skinUrl(s)}" alt="" decoding="async" draggable="false"><b>${esc(s.name)}</b><small>${esc(ROLE[s.role].name)}</small><span class="em-tag">${st.worn ? u.skWorn : st.own ? u.skOwned || '✓' : '💎 ' + fmtEm(emXmas())}</span></div>`; }).join('')}</div></div>`;
+}
+
 /* ---------- the shop: «Cards & scenarios | Emeralds» ---------- */
 function emPackCardHTML(p) {
   const u = U(); const first = !(S.em.bought || []).includes(p.id); const pct = firstBonusPct(p.usd); const bonus = first ? Math.round(p.emeralds * pct / 100) : 0;
@@ -14229,13 +14241,13 @@ function emeraldsTabHTML() {
   const bal = `<div class="em-balance"><div class="em-big">💎 <b class="num">${fmtEm(emBalance())}</b></div><div class="hint" style="margin:0">${u.emBalance}</div></div>`;
   const what = `<div class="btn-row" style="margin-top:12px"><button class="btn sm" data-a="skins-open">${u.skSegSkins}</button><button class="btn sm" data-a="go" data-to="tournament">🏆 ${u.trnTitle}</button></div>`;
   const tg = emInTg() ? '' : `<p class="hint">${u.emTgOnly}</p>`;
-  return `<div class="panel em-top">${bal}${what}</div>${tg}
+  return `<div class="panel em-top">${bal}${what}</div>${xmasTopHTML()}${tg}
     <h2 style="margin-top:14px">${u.emPacks}</h2><p class="hint" style="margin:0 0 8px">${u.emFirstHint}</p>
     <div class="em-grid">${EM_PACKS.map(emPackCardHTML).join('')}</div>${emBalance() || (EMR.ledger || []).length ? emLedgerHTML() : `<p class="hint" style="margin-top:12px">${u.emEmpty}</p>`}`;
 }
 function emLedgerLoad() {
   if (!emInTg() || EMR.busy || (EMR.at && Date.now() - EMR.at < 30000)) return;
-  EMR.busy = true; api('/api/emeralds', {}).then(d => { EMR.busy = false; EMR.at = Date.now(); if (d && d.ok) { EMR.ledger = d.ledger || []; S.em = { balance: d.balance || 0, bought: d.bought || [], epic: d.epic || EM_EPIC, mythic: d.mythic || EM_MYTHIC, frame: d.frame || EM_FRAME }; if (S.screen === 'shop' && S.ui.shopTab === 'emeralds') render(); } }).catch(() => { EMR.busy = false; });
+  EMR.busy = true; api('/api/emeralds', {}).then(d => { EMR.busy = false; EMR.at = Date.now(); if (d && d.ok) { EMR.ledger = d.ledger || []; S.em = { balance: d.balance || 0, bought: d.bought || [], epic: d.epic || EM_EPIC, mythic: d.mythic || EM_MYTHIC, frame: d.frame || EM_FRAME, xmas: d.xmas || (S.em && S.em.xmas) }; if (S.screen === 'shop' && S.ui.shopTab === 'emeralds') render(); } }).catch(() => { EMR.busy = false; });
 }
 (function () {
   const orig = shopScreen;
@@ -14243,7 +14255,7 @@ function emLedgerLoad() {
     const u = U(); const tab = S.ui.shopTab === 'emeralds' ? 'emeralds' : 'cards';
     const seg = `<div class="segment">${[['cards', u.shopSegCards], ['emeralds', u.shopSegEm]].map(([id, l]) => `<button class="${tab === id ? 'active' : ''}" data-a="shop-tab" data-v="${id}">${l}</button>`).join('')}</div>`;
     if (tab === 'emeralds') { emLedgerLoad(); return `${topbar(u.emTitle, u.shopSegEm)}<div class="stack">${seg}${emeraldsTabHTML()}</div>`; }
-    const html = orig(); const k = html.indexOf('<div class="stack">'); return k < 0 ? html : html.slice(0, k + 19) + seg + html.slice(k + 19);
+    const html = orig(); const k = html.indexOf('<div class="stack">'); return k < 0 ? html : html.slice(0, k + 19) + seg + xmasTopHTML() + html.slice(k + 19);
   };
   /* a pack of emeralds goes through the same Stars invoice as the cards (08-telegram.js → tgBuy) */
   if (typeof tgBuy === 'function') {
@@ -14263,7 +14275,7 @@ function emLedgerLoad() {
   cloudSync = async function () {
     await origSync.apply(this, arguments);
     const d = CLOUD.me; if (!d || !d.ok) return;
-    if (d.emeralds && typeof d.emeralds === 'object') S.em = { balance: Number(d.emeralds.balance) || 0, bought: Array.isArray(d.emeralds.bought) ? d.emeralds.bought.slice() : [], epic: Number(d.emeralds.epic) || EM_EPIC, mythic: Number(d.emeralds.mythic) || EM_MYTHIC, frame: Number(d.emeralds.frame) || EM_FRAME };
+    if (d.emeralds && typeof d.emeralds === 'object') S.em = { balance: Number(d.emeralds.balance) || 0, bought: Array.isArray(d.emeralds.bought) ? d.emeralds.bought.slice() : [], epic: Number(d.emeralds.epic) || EM_EPIC, mythic: Number(d.emeralds.mythic) || EM_MYTHIC, frame: Number(d.emeralds.frame) || EM_FRAME, xmas: Number(d.emeralds.xmas) || 7500 };
     if (d.skins && typeof d.skins === 'object') S.skins.borrowed = Number(d.skins.borrowed) || 0;
     S.cloud = S.cloud || {}; S.cloud.trn = d.tournament || null;
     save(); render();

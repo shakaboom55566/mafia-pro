@@ -57,3 +57,6 @@
   pl: ['Świąteczna skórka: {n} 💎, tylko do 7 stycznia włącznie.', 'Świąteczna sprzedaż zakończyła się 7 stycznia.'],
   hy: ['Սուրբ Ծննդյան սքին․ {n} 💎, միայն մինչև հունվարի 7-ը ներառյալ։', 'Սուրբ Ծննդյան վաճառքն ավարտվել է հունվարի 7-ին։'] };
   Object.keys(H).forEach(l => { I18N[l].ui.xmHow = H[l][0]; I18N[l].ui.xmOver = H[l][1]; }); }
+/* the block on top of the Skins tab and the shop */
+{ const T = { ru: ['Рождественские скины', 'до 7 января'], uk: ['Різдвяні скіни', 'до 7 січня'], en: ['Christmas skins', 'until 7 January'], pl: ['Świąteczne skórki', 'do 7 stycznia'], hy: ['Սուրբ Ծննդյան սքիններ', 'մինչև հունվարի 7-ը'] };
+  Object.keys(T).forEach(l => { I18N[l].ui.xmTitle = T[l][0]; I18N[l].ui.xmTill = T[l][1]; }); }

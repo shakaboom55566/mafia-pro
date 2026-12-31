@@ -902,7 +902,7 @@ const v56 = (async () => { const u = X.U(); const F = m => { fails++; console.lo
   if (nSeries < 7 || !SK.every(x => free.some(r => r.id === x.role)) || new Set(EP.map(x => x.role)).size !== EP.length) F('v57: the series — free cards only, one Epic skin per card (' + SK.length + ')');
   if (SK.some(x => !x.name || x.name === x.id || !x.lore || x.lore === x.id)) F('v57: every skin has a name and a story in this language');
   S.cloud = null; S.skins = { owned: [], equipped: {} }; S.ui.skinFilter = 'all'; A.go(el('go', { to: 'cards' })); A['cards-tab'](el('cards-tab', { v: 'skins' })); check('v57 skins tab'); h = app.innerHTML;
-  const nOther = SK.filter(x => !x.season && !['epic', 'mythic'].includes(x.rarity)).length; // v82: Common and other rarities under «Other looks»
+  const nOther = SK.filter(x => !x.season && !['epic', 'mythic', ...(E('Date.now() < XMAS_END') ? ['christmas'] : [])].includes(x.rarity)).length; // v82: Common and other rarities under «Other looks»
   if ((h.match(/class="sk-tile /g) || []).length !== nSeries + nOther || !h.includes('lilac-doctor-thumb.webp') || !h.includes(X.tt(u.skSeriesTitle, { n: nSeries })) || !h.includes('skin-item')) F('v57: the season skin on top and a tile with a thumbnail for every skin of the series');
   A['skin-filter'](el('skin-filter', { id: 'black' })); check('v57 filter mafia'); h = app.innerHTML;
   if (h.includes('data-id="lilac_doctor"') || !h.includes('data-id="orchid_surgeon"') || h.includes('skin-item')) F('v57: the Mafia filter keeps only mafia skins');
@@ -951,6 +951,7 @@ const v56 = (async () => { const u = X.U(); const F = m => { fails++; console.lo
     const sale = E('Date.now() < XMAS_END'); S.skins = { owned: [], equipped: {} }; S.em = { balance: 9000, bought: [], epic: 7500, mythic: 50000, xmas: 7500 };
     for (const id of ['snow_doctor', 'frost_surgeon']) { S.ui.sheet = { type: 'skin', id }; X.render(); h = app.innerHTML; const b = h.includes(`data-a="em-skin-buy" data-id="${id}"`);
       if (b !== sale || !h.includes(sale ? X.tt(u.xmHow, { n: '7 500' }) : u.xmOver) || !fs.existsSync(__dirname + '/../skins/' + E('SKIN')[id].file + '-depth.png')) F('the Christmas skin in the shop: ' + id); }
+    if (sale) { S.ui.sheet = null; vm.runInContext('EMR.at = Date.now()', ctx); for (const [scr, tab] of [['shop', 'cards'], ['shop', 'emeralds'], ['cards', '']]) { S.screen = scr; S.ui.shopTab = tab || 'cards'; if (!tab) { S.ui.cardsTab = 'skins'; S.ui.skinCat = 'looks'; S.ui.skinFilter = 'all'; S.ui.skinRar = 'all'; } X.render(); check('xmas top ' + scr + tab); h = app.innerHTML; const a = h.indexOf('class="xm-top"'), b2 = ['class="sk-grid"', 'class="shop-grid"', 'class="em-grid"', 'class="skin-item'].map(c => h.indexOf(c)).filter(x => x >= 0); if (a < 0 || b2.some(x => x < a) || (h.match(/class="xm-card"/g) || []).length !== 2) F('the Christmas skins are on top: ' + scr + ' ' + tab); } vm.runInContext('EMR.at = 0', ctx); S.ui.shopTab = 'cards'; S.screen = 'cards'; S.ui.sheet = { type: 'skin', id: 'snow_doctor' }; }
     vm.runInContext('globalThis.__now = Date.now; Date.now = () => XMAS_END', ctx); X.render(); h = app.innerHTML; if (h.includes('data-a="em-skin-buy"') || !h.includes(u.xmOver)) F('the Christmas sale ends after 7 January'); vm.runInContext('Date.now = __now', ctx); }
   vm.runInContext('api = __api; apiBase = __apiBase; TG.app = null', ctx); S.ui.sheet = null; S.em = { balance: 0, bought: [], epic: 7500, mythic: 50000 };
   S.ui.skinFilter = 'all';
@@ -1467,7 +1468,7 @@ try { const u = X.U(); const F = m => { fails++; console.log('FAIL v82 ' + m); }
   if (!sk || sk.role !== 'hookah' || sk.rarity !== 'common' || !sk.name || sk.name === 'silver_smoke' || !sk.lore) F('the skin «Silver Smoke»: Common, for the Hookah master, named');
   ['', '-thumb', '-seal'].forEach(x => { if (!fs2.existsSync(__dirname + '/../skins/silver-smoke' + x + '.webp')) F('skin file ' + x); }); if (!fs2.existsSync(__dirname + '/../skins/silver-smoke-depth.png')) F('skin depth map');
   S.cloud = null; S.skins = { owned: [], equipped: {} }; S.ui.skinFilter = 'all'; S.ui.skinRar = 'all'; A.go(el('go', { to: 'cards' })); A['cards-tab'](el('cards-tab', { v: 'skins' })); h = app.innerHTML;
-  if (!h.includes(X.tt(u.skOtherTitle, { n: 3 })) || !h.includes('sk-tile common') || !h.includes('snow-doctor-thumb.webp') || !h.includes('frost-surgeon-thumb.webp') || !h.includes('silver-smoke-thumb.webp')) F('the Skins tab lists it under «Other looks»');
+  if (!h.includes(X.tt(u.skOtherTitle, { n: E('Date.now() < XMAS_END') ? 1 : 3 })) || !h.includes('sk-tile common') || !h.includes('data-id="snow_doctor"') || !h.includes('data-id="frost_surgeon"') || !h.includes('silver-smoke-thumb.webp')) F('the Skins tab lists it under «Other looks»');
   A['skin-rar'](el('skin-rar', { id: 'common' })); h = app.innerHTML; if (!h.includes('silver-smoke-thumb.webp') || h.includes('lilac-doctor-thumb.webp')) F('the Common filter keeps only it');
   A['skin-rar'](el('skin-rar', { id: 'all' })); if (!E('sealFor')(hk, 'silver_smoke').includes('skr-common')) F('its seal is silver');
   A['cards-tab'](el('cards-tab', { v: 'cards' })); S.screen = 'home'; X.render();
