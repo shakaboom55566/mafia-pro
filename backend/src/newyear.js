@@ -26,7 +26,17 @@ export async function runNewYearCron(env, bot, ts = Math.floor(Date.now() / 1000
     if (r.news) { const L = NY_TEXT[pickLang(r.lang)] || NY_TEXT.ru; try { m = await bot.send(r.tg_id, L.t + '\n\n' + L.g, bot.playButton(L.b, env.APP_URL)); } catch (e) {} st = m && m.ok ? 'sent' : m && m.error_code === 429 ? 'pending' : m && [400, 403].includes(m.error_code) ? 'blocked' : 'failed'; }
     await env.DB.prepare('UPDATE ny_gifts SET status = ?2 WHERE tg_id = ?1').bind(r.tg_id, st).run(); if (st === 'sent') sent++; if (st === 'pending') break; // Telegram asks to slow down: the rest next minute
   }
+  for (const [cc, , at] of on) if (ts >= at + 180) await report(env, bot, cc, at, ts);
   return { sent, taken: rows.length };
+}
+/* once per country, to the admins only: how the greetings went (when the queue is empty, or half an hour after midnight if it is not) */
+const CITY = { AM: '🇦🇲 Армения', UA: '🇺🇦 Украина', PL: '🇵🇱 Польша' };
+async function report(env, bot, cc, at, ts) {
+  const key = 'ny:report:' + cc; if (await env.DB.prepare('SELECT 1 FROM discord_cfg WHERE key = ?1').bind(key).first()) return;
+  const rows = (await env.DB.prepare('SELECT status, COUNT(*) AS n, SUM(skin IS NOT NULL) AS o FROM ny_gifts WHERE country = ?1 GROUP BY status').bind(cc).all()).results || []; const n = s => (rows.find(r => r.status === s) || { n: 0 }).n, all = rows.reduce((a, r) => a + r.n, 0), left = n('pending') + n('working'); if (n('pending') && ts < at + 1800) return;
+  if (!(await env.DB.prepare('INSERT OR IGNORE INTO discord_cfg (key, value, updated_at) VALUES (?1, ?2, ?3)').bind(key, String(ts), ts).run()).meta.changes) return;
+  const text = `🎄 <b>${CITY[cc]}: поздравления</b>\n\nИгроков: ${all}\n✅ Отправлено: ${n('sent')}\n🚫 Не дошло (закрыли бота или не запускали его): ${n('blocked')}\n🔕 Выключили рассылки, коробка ждёт в приложении: ${n('quiet')}\n⚠️ Ошибка отправки: ${n('failed')}\n⏳ Ещё в очереди: ${left}\n🎁 Открыли коробку: ${rows.reduce((a, r) => a + (r.o || 0), 0)}`;
+  for (const id of String(env.ADMIN_IDS || '').split(',').map(x => Number(x.trim())).filter(Boolean)) await bot.send(id, text).catch(() => {});
 }
 
 /* a box not opened yet: /api/me → gift */
