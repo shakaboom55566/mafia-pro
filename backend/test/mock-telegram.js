@@ -32,7 +32,7 @@ export function startMockTelegram(port = 8790) {
           if (state.failChats.has(String(params.chat_id))) return send(400, { ok: false, error_code: 400, description: 'Bad Request: need administrator rights in the channel chat' });
           return send(200, { ok: true, result: { message_id: calls.length, chat: { id: params.chat_id }, caption: params.caption, animation: { file_id: 'anim' } } });
         case 'sendDocument': return send(200, { ok: true, result: { message_id: calls.length, chat: { id: params.chat_id }, document: { file_name: params.document && params.document.name } } });
-        case 'getChatMember': return send(200, { ok: true, result: Object.assign({ user: { id: params.user_id } }, state.member) });
+        case 'getChatMember': return send(200, { ok: true, result: Object.assign({ user: { id: params.user_id } }, state.who ? state.who[params.chat_id + ':' + params.user_id] || { status: 'left' } : state.member) }); // v92: who — members of groups
         case 'createInvoiceLink': return send(200, { ok: true, result: 'https://t.me/$' + Buffer.from(params.payload).toString('base64url') });
         case 'answerPreCheckoutQuery': return send(200, { ok: true, result: true });
         case 'getWebhookInfo': return send(200, { ok: true, result: { url: 'https://api.test/webhook', pending_update_count: 0 } });

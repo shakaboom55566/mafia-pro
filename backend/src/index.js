@@ -69,6 +69,7 @@ import { ownedSkins, equippedSkins, equippedOf, equipSkin, grantSeasonSkin, skin
 import { PACK, isPack, packGrant, boughtPacks, changeStmts, balanceOf, ledgerOf, emeraldsInfo, epicPrice, skinPrice, framePrice, PACKS as EM_PACKS } from './emeralds.js';
 import { officialInfo, officialSet, officialList, pendingApps, applyForm, decideApp, buyLicense, appoint, revoke as revokeOfficial, punish, pardon, penaltiesList, rewardGame, estimateFor, officialsText, runOfficialCron, license as officialLicense, limits as officialLimits, OFFICIAL_RANK_K } from './official.js';
 import { tournamentView, joinTournament, openTournament, drawRound, setTableHost, closeTournament, setTournament, creditGame, borrowsSkins, runTournamentCron, tournamentStatusText, currentTournament, takeTable } from './tournament.js';
+import { makeChats } from './chats.js'; // v92: Telegram groups — their clubs, results as a GIF
 import { makeAuto, isAuto } from './auto.js'; // v91: tables without a host — the program runs the game
 import { runTableMenuCron } from './table-menu.js'; // v90: «You are at the table» on the bot's menu button
 import { CITY_INFO, cityKey, cityLabel } from './cities.js'; // v85: one key per city however it is written
@@ -282,7 +283,7 @@ function cleanClubFields(body) {
 async function notifyAdmins(env, bot, key, vars) {
   for (const adm of String(env.ADMIN_IDS || '').split(',').map(x => Number(x.trim())).filter(Boolean)) { const a = await userRow(env, adm); try { await bot.send(adm, t(pickLang(a && a.lang), key, vars)); } catch (e) {} }
 }
-async function apiClubs(env, body) {
+async function apiClubs(env, bot, body) {
   const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401);
   const rows = (await env.DB.prepare('SELECT * FROM clubs WHERE status = ?1 ORDER BY created_at').bind('active').all()).results || [];
   const clubs = []; for (const c of rows) clubs.push(await clubCard(env, c));
@@ -290,7 +291,7 @@ async function apiClubs(env, body) {
   const mine = await membershipOf(env, v.user.id);
   const own = await env.DB.prepare('SELECT id, name, status FROM clubs WHERE owner_id = ?1 ORDER BY created_at DESC LIMIT 1').bind(v.user.id).first();
   const invites = (await env.DB.prepare('SELECT r.club_id, c.name, c.city, c.logo FROM club_requests r JOIN clubs c ON c.id = r.club_id WHERE r.tg_id = ?1 AND r.kind = ?2 AND r.status = ?3').bind(v.user.id, 'invite', 'pending').all()).results || [];
-  return json({ ok: true, clubs, mine: mine ? { id: mine.club_id, role: mine.role, name: mine.name } : null, own: own ? { id: own.id, name: own.name, status: own.status } : null, invites: invites.map(r => ({ id: r.club_id, name: r.name, city: r.city || '', logo: r.logo || '' })) });
+  return json({ ok: true, clubs, mine: mine ? { id: mine.club_id, role: mine.role, name: mine.name } : null, mineClub: mine && mine.status !== 'active' ? await clubCard(env, await clubRow(env, mine.club_id)) : null, chatLink: `https://t.me/${await botUsername(env, bot)}?startgroup=club`, own: own ? { id: own.id, name: own.name, status: own.status } : null, invites: invites.map(r => ({ id: r.club_id, name: r.name, city: r.city || '', logo: r.logo || '' })) });
 }
 async function apiClub(env, body) {
   const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401);
@@ -331,7 +332,7 @@ async function setClubStatus(env, bot, c, approve) {
   await env.DB.prepare('UPDATE clubs SET status = ?1, approved_at = ?2 WHERE id = ?3').bind(approve ? 'active' : 'rejected', approve ? now() : null, c.id).run();
   const owner = await userRow(env, c.owner_id); const lang = pickLang(owner && owner.lang);
   if (approve) { await addMember(env, c.id, c.owner_id, 'owner'); await clubSystem(env, c.id, '🏛'); await bot.send(c.owner_id, t(lang, 'clubApproved', { name: esc(c.name) }), bot.playButton(t(lang, 'play'), env.APP_URL)); }
-  else await bot.send(c.owner_id, t(lang, 'clubRejected', { name: esc(c.name) }));
+  else { await chats.unlink(env, c.id); await bot.send(c.owner_id, t(lang, 'clubRejected', { name: esc(c.name) })); }
 }
 async function listClubsAdmin(env) {
   const rows = (await env.DB.prepare('SELECT c.*, u.username, u.first_name, u.last_name FROM clubs c LEFT JOIN users u ON u.tg_id = c.owner_id ORDER BY (c.status = ?1) DESC, c.created_at DESC LIMIT 200').bind('pending').all()).results || [];
@@ -410,7 +411,7 @@ async function apiClubKick(env, bot, body) {
   const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401);
   const mine = await membershipOf(env, v.user.id); if (!mine || (mine.role !== 'owner' && mine.role !== 'admin')) return json({ ok: false, error: 'forbidden' }, 403);
   const tgId = Number(body.tgId); const tm = await membershipOf(env, tgId); if (!tm || tm.club_id !== mine.club_id || tm.role === 'owner') return json({ ok: false, error: 'bad_member' }, 400);
-  await env.DB.prepare('DELETE FROM club_members WHERE tg_id = ?1').bind(tgId).run();
+  await env.DB.prepare('DELETE FROM club_members WHERE tg_id = ?1').bind(tgId).run(); await chats.outOf(env, mine.club_id, tgId, 'kicked');
   const target = await userRow(env, tgId); await bot.send(tgId, t(pickLang(target && target.lang), 'clubKicked', { club: esc(mine.name) }));
   return json({ ok: true });
 }
@@ -418,7 +419,7 @@ async function apiClubLeave(env, body) {
   const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401);
   const mine = await membershipOf(env, v.user.id); if (!mine) return json({ ok: true });
   if (mine.role === 'owner') return json({ ok: false, error: 'owner' }, 400);
-  await env.DB.prepare('DELETE FROM club_members WHERE tg_id = ?1').bind(v.user.id).run();
+  await env.DB.prepare('DELETE FROM club_members WHERE tg_id = ?1').bind(v.user.id).run(); await chats.outOf(env, mine.club_id, v.user.id, 'left');
   return json({ ok: true });
 }
 /* chat: last 100 messages, or everything after `since`; a lobby message carries a join code */
@@ -465,17 +466,21 @@ async function botUsername(env, bot) {
   return botUsernameCache || 'MafiaProBot';
 }
 
+const chats = makeChats({ now, esc, pickLang, displayName, touchUser, userRow, membershipOf, clubRow, addMember, clubSystem, notifyAdmins, botUsername, bannedTg, botFlood });
 /* ---------- Telegram updates ---------- */
 async function handleUpdate(env, bot, upd) {
   const msg = upd.message;
   if (upd.pre_checkout_query) return onPreCheckout(env, bot, upd.pre_checkout_query);
   if (msg && msg.successful_payment) return onPaid(env, bot, msg);
   if (msg && msg.text && msg.chat && msg.chat.type === 'private') return onText(env, bot, msg);
+  if (upd.my_chat_member) return chats.onMyMember(env, bot, upd.my_chat_member); // v92
+  if (msg && chats.isGroup(msg.chat)) return chats.onMessage(env, bot, msg);
   if (upd.callback_query) return onCallback(env, bot, upd.callback_query);
 }
 async function onCallback(env, bot, q) {
   const u = q.from || {}; const lang = pickLang(u.language_code);
   if (await bannedTg(env, u.id) || botFlood(env, u.id)) return bot.call('answerCallbackQuery', { callback_query_id: q.id });
+  if (await chats.onCallback(env, bot, q)) return;
   if (/^sec_/.test(q.data || '') && await onSecurityCallback(env, bot, q, id => isAdmin(env, id))) return;
   if (/^pv_/.test(q.data || '') && await onPrivacyCallback(env, bot, q, lang)) return;
   const oh = /^oh_(ok|no)_(\d+)$/.exec(q.data || ''); // v77: an official host's application — the admin's buttons
@@ -575,6 +580,7 @@ async function onText(env, bot, msg) {
     const param = m[1] || '';
     const j = /^join_([A-Z0-9]{4,8})$/i.exec(param);
     if (j) return joinLobby(env, bot, chat, u, lang, j[1].toUpperCase());
+    const gc = /^chat_([0-9a-f]{24})$/.exec(param); if (gc) return chats.onStart(env, bot, u, lang, gc[1], play); // v92
     const dl = /^dlink_([0-9a-f]{24})$/.exec(param);
     if (dl) return linkDiscord(env, bot, chat, u, dl[1]);
     const f = /^(friend|ref)_([A-Z0-9]{6,10})$/i.exec(param);
@@ -694,6 +700,7 @@ async function apiMe(env, bot, body, geo) {
   const u = v.user;
   await trackApp(env, u, v.startParam);
   if (isAdmin(env, u.id)) owned.allUntil = Math.max(owned.allUntil || 0, Date.now() + 3650 * 86400000); // admins own everything
+  try { await Promise.race([chats.onEnter(env, bot, u), new Promise(r => setTimeout(r, 2500))]); } catch (e) { console.error('chats enter', e && e.stack || e); } // v92: the clubs of his chats, before his club is read
   const credits = await creditsFor(env, u.id); const club = await membershipOf(env, u.id);
   const partner = club && club.owner_id ? await env.DB.prepare('SELECT 1 FROM partners WHERE tg_id = ?1 AND status = ?2').bind(club.owner_id, 'active').first() : null;
   if (typeof body.city === 'string') { const city = cleanStr(body.city.trim()).slice(0, 48); /* v85: others see it (seats, the city rating) */ await env.DB.prepare('INSERT INTO user_cities (tg_id, city, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(tg_id) DO UPDATE SET city = ?2, updated_at = ?3').bind(u.id, city, now()).run(); }
@@ -1270,6 +1277,7 @@ async function recordResult(env, bot, hostId, g, auto) {
   if (first && counted && code) { try { official = await rewardGame(env, bot, { gameId, hostId, code, players, before: beforeR }); } catch (e) { console.error('official reward', e); } }
   let tournament = null; // v63: a game at a tournament table (the host's own, by its code) counts in the standings — once per table
   if (first && counted && code) { try { tournament = await creditGame(env, code, hostId, players); } catch (e) { console.error('trn credit', e); } }
+  if (first && counted && players.length) bg(env, chats.sendResult(env, bot, { gameId, side: String(g.winner || ''), classic: g.mode === 'classic', players, hostId })); // v92
   const streaks = {};
   for (const p of (first ? players : credit)) { const tgId = Number(p.tgId); if (!tgId) continue; if (!ratings[tgId]) ratings[tgId] = await ratingFor(env, tgId); const side = String(p.side || ''); if (side) streaks[tgId] = { side, n: (await streaksOf(env, tgId))[side] || 0 }; }
   return { ok: true, recorded: first, counted, ratings, streaks, rankUp, season: seasonInfo(sz), tournament, official };
@@ -2331,7 +2339,7 @@ export default {
           case '/api/partner/apply': return wrap(apiPartner(env, bot, body, 'apply'));
           case '/api/admin/partners': return wrap(apiAdminPartners(env, bot, body, 'list'));
           case '/api/admin/partner': return wrap(apiAdminPartners(env, bot, body, 'set'));
-          case '/api/clubs': return wrap(apiClubs(env, body));
+          case '/api/clubs': return wrap(apiClubs(env, bot, body));
           case '/api/club': return wrap(apiClub(env, body));
           case '/api/club/apply': return wrap(apiClubApply(env, bot, body));
           case '/api/club/update': return wrap(apiClubUpdate(env, body));
@@ -2392,6 +2400,7 @@ export default {
     if (!minute) ctx.waitUntil(runSeasonCron(env, new Bot(env)).catch(e => console.error('season cron', e && e.stack || e))); // v55: a finished season → results, ratings back to 1000
     if (!minute) ctx.waitUntil(runTournamentCron(env, new Bot(env)).catch(e => console.error('tournament cron', e && e.stack || e))); // v63: Monday 12:00 registration opens, Saturday the games begin, Monday 00:00 prizes
     if (!minute) ctx.waitUntil(runOfficialCron(env, new Bot(env)).catch(e => console.error('official cron', e && e.stack || e))); // v77: the official host's licence ends soon / ended
+    if (minute) ctx.waitUntil(chats.cron(env, new Bot(env)).catch(e => console.error('chats cron', e && e.stack || e))); // v92
     if (minute) ctx.waitUntil(autoTables.cron(env, new Bot(env)).catch(e => console.error('auto cron', e && e.stack || e))); // v91
     if (minute) ctx.waitUntil(runTableMenuCron(env, new Bot(env), async l => await supersededTable(env, l.code, l.host_id) || await staleTable(env, l)).catch(e => console.error('table menu', e && e.stack || e)));
     if (minute || !event || !event.cron) ctx.waitUntil(syncDiscordMembers(env).catch(e => console.error('discord members', e && e.stack || e)));

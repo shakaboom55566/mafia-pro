@@ -120,7 +120,7 @@ export async function webhookSecret(env) { const c = await refreshCfg(env); cons
 export async function rotateWebhookSecret(env, bot) {
   const info = await bot.call('getWebhookInfo'); const url = info && info.ok && info.result && info.result.url; if (!url) return { ok: false, error: 'no_webhook' };
   const a = new Uint8Array(32); crypto.getRandomValues(a); const secret = [...a].map(b => b.toString(16).padStart(2, '0')).join('');
-  const r = await bot.call('setWebhook', { url, secret_token: secret, allowed_updates: ['message', 'pre_checkout_query', 'callback_query'] });
+  const r = await bot.call('setWebhook', { url, secret_token: secret, allowed_updates: ['message', 'my_chat_member', 'pre_checkout_query', 'callback_query'] });
   if (!r || !r.ok) return { ok: false, error: (r && r.description) || 'setWebhook' };
   await cfgSet(env, 'sec:hook', JSON.stringify({ secret, base: (await sha256hex(String(env.WEBHOOK_SECRET || ''))).slice(0, 16), at: now() }));
   await refreshCfg(env, true); return { ok: true };

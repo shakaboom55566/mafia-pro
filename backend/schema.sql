@@ -749,3 +749,33 @@ CREATE TABLE IF NOT EXISTS auto_ready (
   at    INTEGER NOT NULL,
   PRIMARY KEY (code, tg_id)
 );
+-- v92: the bot in Telegram groups (backend/src/chats.js): the group, its club, which players are from it, which results were sent there
+CREATE TABLE IF NOT EXISTS tg_chats (
+  chat_id    INTEGER PRIMARY KEY,
+  title      TEXT NOT NULL,
+  username   TEXT NOT NULL DEFAULT '',
+  lang       TEXT NOT NULL,
+  key        TEXT NOT NULL UNIQUE,       -- for the link t.me/<bot>?start=chat_<key>
+  club_id    INTEGER,
+  gif        INTEGER NOT NULL DEFAULT 1, -- results of games come here
+  status     TEXT NOT NULL,              -- in | left
+  greeted_at INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tg_chats_club ON tg_chats (club_id);
+CREATE TABLE IF NOT EXISTS chat_people ( -- only people who use Mafia Pro
+  chat_id INTEGER NOT NULL,
+  tg_id   INTEGER NOT NULL,
+  inside  INTEGER NOT NULL,
+  at      INTEGER NOT NULL,
+  PRIMARY KEY (chat_id, tg_id)
+);
+CREATE INDEX IF NOT EXISTS chat_people_tg ON chat_people (tg_id);
+CREATE TABLE IF NOT EXISTS chat_results (
+  chat_id INTEGER NOT NULL,
+  game_id TEXT NOT NULL,
+  at      INTEGER NOT NULL,
+  sent    INTEGER NOT NULL DEFAULT 0,
+  text    TEXT NOT NULL DEFAULT '',   -- goes instead of the GIF if it could not be made; emptied once sent
+  PRIMARY KEY (chat_id, game_id)
+);

@@ -662,7 +662,7 @@ Object.assign(ACT, {
 });
 /* ---------- clubs: list, club page with members and chat, application / edit form ---------- */
 const CL = { list: null, mine: null, own: null, invites: [], busy: false, at: 0, cur: null, id: null, chat: [], lastId: 0, timer: null, form: { name: '', city: '', about: '', link: '', logo: '' }, invQ: '', msg: '' };
-async function loadClubs(force) { if (!TG.app || !apiBase() || CL.busy || (CL.list && !force && Date.now() - CL.at < 30000)) return; CL.busy = true; const d = await api('/api/clubs', {}); CL.busy = false; if (d.ok) { CL.list = d.clubs; CL.mine = d.mine; CL.own = d.own; CL.invites = d.invites || []; CL.at = Date.now(); } else if (!CL.list) CL.list = []; render(); }
+async function loadClubs(force) { if (!TG.app || !apiBase() || CL.busy || (CL.list && !force && Date.now() - CL.at < 30000)) return; CL.busy = true; const d = await api('/api/clubs', {}); CL.busy = false; if (d.ok) { CL.list = d.clubs; CL.mine = d.mine; CL.own = d.own; CL.invites = d.invites || []; CL.mineClub = d.mineClub || null; CL.chatLink = d.chatLink || ''; CL.at = Date.now(); } else if (!CL.list) CL.list = []; render(); }
 async function loadClub(id, quiet) { const d = await api('/api/club', { id }); if (d.ok) { CL.cur = d; CL.id = id; if (!quiet) render(); } else if (!quiet) { toast(U().tgOffline); } return d.ok; }
 async function loadChat(initial) {
   if (!CL.cur || !CL.cur.myRole) return;
