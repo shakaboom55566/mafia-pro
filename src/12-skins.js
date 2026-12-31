@@ -46,6 +46,9 @@ const SKINS = [
   { id: 'velvet_envelope', role: 'corrupter', rarity: 'epic', file: 'velvet-envelope' },
   // v82: the first Common skin — «Silver Smoke» for the Hookah Master (texts: src/02zg-i18n-hookah.js); shown under «Other looks»
   { id: 'silver_smoke', role: 'hookah', rarity: 'common', file: 'silver-smoke' },
+  // 31.12.2026: the Christmas pair (pictures by the owner, Gemini; texts: src/02zk-i18n-xmas.js) — for emeralds through 7 January 2027 (src/15-emeralds.js XMAS_END)
+  { id: 'snow_doctor', role: 'doctor', rarity: 'christmas', file: 'snow-doctor' },
+  { id: 'frost_surgeon', role: 'mafia_doctor', rarity: 'christmas', file: 'frost-surgeon' },
   // v69: Mythic — 50 000 emeralds, every copy numbered (000001…), the card is animated: the ninja steps out and dodges kunai (src/17-mythic.js)
   // v79: its own back — the Season 1 mythic back (untouchable-back.webp + its depth map), drawn on the 3D card only (src/12-skins.js skinBackHTML)
   { id: 'untouchable', role: 'ninja', rarity: 'mythic', numbered: true, file: 'untouchable', anim: 'dodge', back: 's1' }
@@ -82,7 +85,8 @@ const SKIN = Object.fromEntries(SKINS.map(s => [s.id, s]));
 const RARITIES = [
   { id: 'common', abbr: 'C', plate: 'COMMON' }, { id: 'rare', abbr: 'R', plate: 'RARE' }, { id: 'uncommon', abbr: 'Uc', plate: 'UNIQUE' },
   { id: 'epic', abbr: 'Ep', plate: 'EPIC' }, { id: 'legendary', abbr: 'L', plate: 'LEGENDARY' }, { id: 'sr', abbr: 'SR', plate: 'SR' },
-  { id: 'ssr', abbr: 'SSR', plate: 'SSR' }, { id: 'ur', abbr: 'UR', plate: 'UR' }, { id: 'mythic', abbr: 'Mythical', plate: 'MYTHICAL' }
+  { id: 'ssr', abbr: 'SSR', plate: 'SSR' }, { id: 'ur', abbr: 'UR', plate: 'UR' }, { id: 'mythic', abbr: 'Mythical', plate: 'MYTHICAL' },
+  { id: 'christmas', abbr: '🎄', plate: 'CHRISTMAS' }
 ];
 const RARITY = Object.fromEntries(RARITIES.map(r => [r.id, r]));
 const rarPill = (s, style = '') => `<span class="ss-epic rar-${s.rarity}"${style ? ` style="${style}"` : ''}>${(RARITY[s.rarity] || { plate: String(s.rarity).toUpperCase() }).plate}</span>`;

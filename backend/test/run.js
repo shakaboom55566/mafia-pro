@@ -1728,7 +1728,7 @@ console.log('emeralds (v63): packs for Stars, the first-purchase bonus, an Epic 
   eq([EM.firstBonusPct(0.99), EM.firstBonusPct(4.99), EM.firstBonusPct(9.99), EM.firstBonusPct(39.99), EM.firstBonusPct(99.99)], [100, 100, 40, 40, 20], 'bonus tiers');
   eq(EM.packGrant(EM.PACK.em_3xl, true), { emeralds: 7500, bonus: 3000, total: 10500 }, '7 500 for $39.99, the first time +40 %');
   // the balance in /api/me, a pack for Stars
-  const id = await initData(user(1500)); let me = await (await post('/api/me', { initData: id })).json(); eq(me.emeralds, { balance: 0, bought: [], epic: 7500, mythic: 50000, frame: 3000 }, 'no emeralds yet');
+  const id = await initData(user(1500)); let me = await (await post('/api/me', { initData: id })).json(); eq(me.emeralds, { balance: 0, bought: [], epic: 7500, mythic: 50000, frame: 3000, xmas: 7500 }, 'no emeralds yet');
   let d = await (await post('/api/invoice', { initData: id, kind: 'emeralds', id: 'em_3xl' })).json(); ok(d.ok && d.stars === 2000 && d.emeralds === 7500 && d.bonus === 3000 && d.first === true && d.link, 'invoice: 2 000 Stars, 7 500 + 3 000 bonus the first time');
   eq((await post('/api/invoice', { initData: id, kind: 'emeralds', id: 'em_none' })).status, 400, 'unknown pack');
   await hook({ update_id: 500, pre_checkout_query: { id: 'q50', from: user(1500), currency: 'XTR', total_amount: 2000, invoice_payload: d.payload } }); ok(lastCall('answerPreCheckoutQuery').params.ok === true, 'pre-checkout ok');
@@ -1746,6 +1746,12 @@ console.log('emeralds (v63): packs for Stars, the first-purchase bonus, an Epic 
   ok(b.skins.owned.includes('lilac_doctor') && b.skins.equipped.doctor === 'lilac_doctor', 'owned and put on at once');
   b = await (await post('/api/skin/buy', { initData: id, skin: 'lilac_doctor' })).json(); ok(b.ok && b.owned === true && b.balance === 10500, 'buying it again changes nothing');
   eq((await post('/api/skin/buy', { initData: id, skin: 'amethyst_don' })).status, 400, 'the season reward is not for sale');
+  { // 31.12.2026: the Christmas skins — for emeralds through 7 January 2027, then not sold
+    const E = await import('../src/emeralds.js'); eq([E.skinPrice({}, 'christmas', E.XMAS_END - 1), E.skinPrice({}, 'christmas', E.XMAS_END), E.skinPrice({ EMERALDS_XMAS: '5000' }, 'christmas', E.XMAS_END - 1)], [7500, null, 5000], 'the Christmas price and its last second');
+    const xid = await initData(user(1509)); const xr = await post('/api/skin/buy', { initData: xid, skin: 'snow_doctor' }); eq(xr.status, Date.now() / 1000 < E.XMAS_END ? 402 : 400, 'a Christmas skin: needs emeralds; after the sale — not for sale');
+    if (xr.status === 402) { await E.addEmeralds(env, 1509, 7600, 'admin', null); const xb = await (await post('/api/skin/buy', { initData: xid, skin: 'frost_surgeon' })).json(); ok(xb.ok && xb.price === 7500 && xb.balance === 100 && xb.skins.equipped.mafia_doctor === 'frost_surgeon', 'bought and worn'); }
+    const N = await import('../src/newyear.js'); ok(!N.NY_SKINS.includes('snow_doctor') && !N.NY_SKINS.includes('frost_surgeon'), 'not in the New Year gift box');
+  }
   eq((await post('/api/skin/buy', { initData: id, skin: 'nope' })).status, 400, 'unknown skin');
   const poor = await initData(user(1501)); const r = await post('/api/skin/buy', { initData: poor, skin: 'velvet_cat' }); const pd = await r.json(); ok(r.status === 402 && pd.error === 'not_enough' && pd.short === 7500, 'no emeralds → 402 with the shortfall');
   const led = await (await post('/api/emeralds', { initData: id })).json(); eq(led.ledger.map(x => x.kind), ['skin', 'pack', 'bonus', 'pack'], 'the ledger: pack, bonus, pack, skin'); ok(led.packs.length === 8 && led.balance === 10500, 'the packs come with the ledger');

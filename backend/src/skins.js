@@ -40,6 +40,9 @@ export const SKINS = {
   velvet_envelope: { role: 'corrupter', rarity: 'epic' },
   // v82: the first Common skin — the Hookah Master's «Silver Smoke» (how to get it is decided later; admins own it and can give it)
   silver_smoke: { role: 'hookah', rarity: 'common' },
+  // 31.12.2026: the Christmas pair — for emeralds through 7 January 2027 (emeralds.js XMAS_END), then only an admin's gift; not in the gift box, not lent in the tournament
+  snow_doctor: { role: 'doctor', rarity: 'christmas' },
+  frost_surgeon: { role: 'mafia_doctor', rarity: 'christmas' },
   // v69: Mythic — for emeralds (EMERALDS_MYTHIC, 50 000), every copy numbered 000001, 000002… in the order of purchase; the card is animated in the app
   untouchable: { role: 'ninja', rarity: 'mythic', numbered: true },
   // v71: table backgrounds — the room around the round table (role 'room': one per player, the host's is what everyone at his table sees);
@@ -102,6 +105,8 @@ export const SKIN_NAMES = {
   purple_knuckles: { ru: 'Фиолетовый кастет', uk: 'Фіолетовий кастет', en: 'Purple Knuckles', pl: 'Fioletowy Kastet', hy: 'Մանուշակագույն կաստետ' },
   silent_petal: { ru: 'Тихий лепесток', uk: 'Тиха пелюстка', en: 'Silent Petal', pl: 'Cichy Płatek', hy: 'Լուռ թերթիկ' },
   velvet_envelope: { ru: 'Бархатный конверт', uk: 'Оксамитовий конверт', en: 'Velvet Envelope', pl: 'Aksamitna Koperta', hy: 'Թավշյա ծրար' },
+  snow_doctor: { ru: 'Снежный доктор', uk: 'Сніжна лікарка', en: 'Snow Doctor', pl: 'Śnieżna Doktor', hy: 'Ձյունե բժշկուհի' },
+  frost_surgeon: { ru: 'Морозный хирург', uk: 'Морозна хірургиня', en: 'Frost Surgeon', pl: 'Mroźna Chirurg', hy: 'Սառցե վիրաբույժ' },
   silver_smoke: { ru: 'Серебряный дым', uk: 'Срібний дим', en: 'Silver Smoke', pl: 'Srebrny Dym', hy: 'Արծաթե ծուխ' },
   untouchable: { ru: 'Неуловимая', uk: 'Невловима', en: 'Untouchable', pl: 'Nieuchwytna', hy: 'Անհասանելին' },
   castelmar_club: { ru: 'Клуб «Кастельмар»', uk: 'Клуб «Кастельмар»', en: 'Castelmar Club', pl: 'Klub Castelmar', hy: '«Կաստելմար» ակումբ' },

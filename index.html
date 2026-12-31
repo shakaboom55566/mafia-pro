@@ -54,7 +54,7 @@
 })();
 </script>
 <meta name="mafia-api" content="__MAFIA_API__">
-<meta name="mafia-build" content="1.69.1-ed916c5">
+<meta name="mafia-build" content="1.70.0-b5c112f">
 <meta name="description" content="Игра «Мафия» в Telegram: приложение раздаёт карты, ведёт ночь, день и голосование. 55 ролей, классика на 10, онлайн-столы с голосом. Бесплатно.">
 <link rel="canonical" href="https://mafiapro.app/">
 <meta property="og:type" content="website">
@@ -1631,6 +1631,7 @@ html.lite .amb i, html.lite .topbar.root .title h1 { transition: none; }
 .gs-pill { position: relative; display: flex; flex-direction: column; align-items: center; margin: -6px 4px 0; padding: 5px 8px 6px; border-radius: 14px; background: linear-gradient(#f6dc98, #d9a648); color: #1b1330; line-height: 1.15; } .gs-pill b { font-size: 13px; font-weight: 800; white-space: nowrap; } .gs-pill small { font-size: 11px; font-weight: 600; } .gs-wrap + .w-hi { text-align: left; max-width: calc(100% - 160px); }
 .gs.took { bottom: -14px; } .gs-pic { position: relative; display: block; filter: drop-shadow(0 6px 14px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(180,140,240,.35)); animation: gslean 3.2s ease-in-out infinite; transform-origin: 80% 100%; } .gs-pic .gs-img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 497; } .gs-hrt { position: absolute; left: 10.9%; top: 50.5%; width: 9.5%; animation: gsbeat 1.3s ease-in-out infinite; } .gs-pic + .gs-svg { display: none; } .gs-pic.noimg { display: none; } .gs-pic.noimg + .gs-svg { display: block; } .gs-pill { z-index: 1; } .gs-pic:not(.noimg) ~ .gs-pill { margin-top: -20px; } @keyframes gslean { 0%,100% { transform: rotate(0) translateX(0); } 50% { transform: rotate(-1.6deg) translateX(-2px); } } .gs-heart { transform-box: fill-box; transform-origin: 50% 70%; animation: gsbeat 1.3s ease-in-out infinite; } @keyframes gsbeat { 0%,100% { transform: scale(1); } 30% { transform: scale(1.22); } } .gs-fly { position: absolute; left: 28%; top: 30%; pointer-events: none; } .gs-fly i { position: absolute; width: 20px; animation: gsfly 1.2s ease-out both; } .gs-fly svg { display: block; width: 100%; } @keyframes gsfly { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(var(--x), -92px) scale(1.1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gs-arm, .gs-heart, .gs-pic, .gs-hrt { animation: none; } .gs-fly { display: none; } }
+.ss-epic.rar-christmas { background: linear-gradient(90deg, #b3202e, #e0444f 55%, #2f7d4a); color: #fff; } .rar-dot.rar-christmas { background: #e0444f; } .sk-sheet .sk-name.christmas { text-shadow: 0 0 18px rgba(150,210,255,.65); }
 </style>
 </head><body>
 <div id="app"></div>
@@ -8016,6 +8017,65 @@ Object.assign(I18N.hy.ui, { privacy: 'Գաղտնիություն', privacyD: 'Ի
   };
   Object.keys(R).forEach(code => { const p = I18N[code]; if (p) Object.assign(p.ui, R[code]); });
 })();
+/* 31.12.2026: the Christmas skins — names and stories in 5 languages (the pictures: skins/snow-doctor.webp, skins/frost-surgeon.webp) */
+{ const X = {
+  "snow_doctor": {
+    "ru": {
+      "name": "Снежный доктор",
+      "lore": "В метель скорая не доедет, зато она дойдёт пешком. Говорят, её ладони греют лучше любой печки."
+    },
+    "uk": {
+      "name": "Сніжна лікарка",
+      "lore": "У хуртовину швидка не доїде, зате вона дійде пішки. Кажуть, її долоні гріють краще за будь-яку піч."
+    },
+    "en": {
+      "name": "Snow Doctor",
+      "lore": "No ambulance gets through a blizzard, but she walks. They say her hands are warmer than any stove."
+    },
+    "pl": {
+      "name": "Śnieżna Doktor",
+      "lore": "W zamieci karetka nie dojedzie, ale ona dojdzie pieszo. Podobno jej dłonie grzeją lepiej niż piec."
+    },
+    "hy": {
+      "name": "Ձյունե բժշկուհի",
+      "lore": "Բքին շտապօգնությունը տեղ չի հասնի, իսկ նա կհասնի ոտքով։ Ասում են՝ նրա ափերը վառարանից էլ տաք են։"
+    }
+  },
+  "frost_surgeon": {
+    "ru": {
+      "name": "Морозный хирург",
+      "lore": "Шьёт ровно, вопросов не задаёт. Под Рождество берёт с семьи не деньги, а молчание."
+    },
+    "uk": {
+      "name": "Морозна хірургиня",
+      "lore": "Шиє рівно, питань не ставить. Під Різдво бере з родини не гроші, а мовчання."
+    },
+    "en": {
+      "name": "Frost Surgeon",
+      "lore": "Her stitches are straight and she asks no questions. At Christmas the family pays her in silence."
+    },
+    "pl": {
+      "name": "Mroźna Chirurg",
+      "lore": "Szyje równo i nie zadaje pytań. W święta rodzina płaci jej milczeniem."
+    },
+    "hy": {
+      "name": "Սառցե վիրաբույժ",
+      "lore": "Կարում է հավասար, հարցեր չի տալիս։ Սուրբ Ծննդին ընտանիքից վերցնում է ոչ թե փող, այլ լռություն։"
+    }
+  }
+};
+  Object.keys(X).forEach(id => Object.keys(X[id]).forEach(l => { const p = I18N[l]; p.skins = p.skins || {}; p.skins[id] = X[id][l]; })); }
+/* the rarity chip of the Skins tab */
+{ const R = { ru: 'Рождество', uk: 'Різдво', en: 'Christmas', pl: 'Święta', hy: 'Սուրբ Ծնունդ' };
+  Object.keys(R).forEach(l => { const u = I18N[l].ui; u.skRar = Object.assign({}, u.skRar, { christmas: R[l] }); }); }
+/* how to get them: for emeralds through 7 January 2027 */
+{ const H = {
+  ru: ['Рождественский скин: {n} 💎, только до 7 января включительно.', 'Рождественская продажа закончилась 7 января.'],
+  uk: ['Різдвяний скін: {n} 💎, лише до 7 січня включно.', 'Різдвяний продаж закінчився 7 січня.'],
+  en: ['Christmas skin: {n} 💎, only through 7 January.', 'The Christmas sale ended on 7 January.'],
+  pl: ['Świąteczna skórka: {n} 💎, tylko do 7 stycznia włącznie.', 'Świąteczna sprzedaż zakończyła się 7 stycznia.'],
+  hy: ['Սուրբ Ծննդյան սքին․ {n} 💎, միայն մինչև հունվարի 7-ը ներառյալ։', 'Սուրբ Ծննդյան վաճառքն ավարտվել է հունվարի 7-ին։'] };
+  Object.keys(H).forEach(l => { I18N[l].ui.xmHow = H[l][0]; I18N[l].ui.xmOver = H[l][1]; }); }
 /* ============================================================
    CHARACTER ART: flat vector scenes, one per role (200×200).
    Each scene = backdrop by lore + bust of the character + prop.
@@ -11503,7 +11563,8 @@ function checkAppUpdate() {
     if (!/^https:/.test(location.protocol)) return;
     fetch(new URL('version.json', location.href).href + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
       const b = d && String(d.build || ''); if (!b || b === me) return;
-      const k = 'mp_reloaded_to'; if (localStorage.getItem(k) === b) return; localStorage.setItem(k, b);
+      const k = 'mp_reloaded_to', p = String(localStorage.getItem(k) || '').split('|'); const n = p[0] === b ? Number(p[1]) || 0 : 0; // 31.12.2026: one failed reload (the old page came again) left the old app until the next release — up to 5 tries per build, 2 minutes apart
+      if (p[0] === b && (n >= 5 || Date.now() - (Number(p[2]) || 0) < 120000)) return; localStorage.setItem(k, [b, n + 1, Date.now()].join('|'));
       try { save(); } catch (e) {}
       const u = new URL(location.href); u.searchParams.set('v', b.replace(/[^\w.-]/g, '')); location.replace(u.href);
     }).catch(() => {});
@@ -13551,6 +13612,9 @@ const SKINS = [
   { id: 'velvet_envelope', role: 'corrupter', rarity: 'epic', file: 'velvet-envelope' },
   // v82: the first Common skin — «Silver Smoke» for the Hookah Master (texts: src/02zg-i18n-hookah.js); shown under «Other looks»
   { id: 'silver_smoke', role: 'hookah', rarity: 'common', file: 'silver-smoke' },
+  // 31.12.2026: the Christmas pair (pictures by the owner, Gemini; texts: src/02zk-i18n-xmas.js) — for emeralds through 7 January 2027 (src/15-emeralds.js XMAS_END)
+  { id: 'snow_doctor', role: 'doctor', rarity: 'christmas', file: 'snow-doctor' },
+  { id: 'frost_surgeon', role: 'mafia_doctor', rarity: 'christmas', file: 'frost-surgeon' },
   // v69: Mythic — 50 000 emeralds, every copy numbered (000001…), the card is animated: the ninja steps out and dodges kunai (src/17-mythic.js)
   // v79: its own back — the Season 1 mythic back (untouchable-back.webp + its depth map), drawn on the 3D card only (src/12-skins.js skinBackHTML)
   { id: 'untouchable', role: 'ninja', rarity: 'mythic', numbered: true, file: 'untouchable', anim: 'dodge', back: 's1' }
@@ -13587,7 +13651,8 @@ const SKIN = Object.fromEntries(SKINS.map(s => [s.id, s]));
 const RARITIES = [
   { id: 'common', abbr: 'C', plate: 'COMMON' }, { id: 'rare', abbr: 'R', plate: 'RARE' }, { id: 'uncommon', abbr: 'Uc', plate: 'UNIQUE' },
   { id: 'epic', abbr: 'Ep', plate: 'EPIC' }, { id: 'legendary', abbr: 'L', plate: 'LEGENDARY' }, { id: 'sr', abbr: 'SR', plate: 'SR' },
-  { id: 'ssr', abbr: 'SSR', plate: 'SSR' }, { id: 'ur', abbr: 'UR', plate: 'UR' }, { id: 'mythic', abbr: 'Mythical', plate: 'MYTHICAL' }
+  { id: 'ssr', abbr: 'SSR', plate: 'SSR' }, { id: 'ur', abbr: 'UR', plate: 'UR' }, { id: 'mythic', abbr: 'Mythical', plate: 'MYTHICAL' },
+  { id: 'christmas', abbr: '🎄', plate: 'CHRISTMAS' }
 ];
 const RARITY = Object.fromEntries(RARITIES.map(r => [r.id, r]));
 const rarPill = (s, style = '') => `<span class="ss-epic rar-${s.rarity}"${style ? ` style="${style}"` : ''}>${(RARITY[s.rarity] || { plate: String(s.rarity).toUpperCase() }).plate}</span>`;
@@ -14134,7 +14199,9 @@ const emBalance = () => (S.em && Number(S.em.balance)) || 0;
 const emEpic = () => (S.em && Number(S.em.epic)) || EM_EPIC;
 const emMythic = () => (S.em && Number(S.em.mythic)) || EM_MYTHIC;
 const emFrame = () => (S.em && Number(S.em.frame)) || EM_FRAME;
-const emSkinPrice = s => (s && s.rarity === 'mythic' ? emMythic() : emEpic());
+const XMAS_END = Date.UTC(2027, 0, 7, 23); // the Christmas skins are sold through 7 January (Warsaw) — as in backend/src/emeralds.js
+const emXmas = () => (S.em && Number(S.em.xmas)) || 7500;
+const emSkinPrice = s => (s && s.rarity === 'mythic' ? emMythic() : s && s.rarity === 'christmas' ? emXmas() : emEpic());
 const trnFund = () => (S.cloud && S.cloud.trn && Number(S.cloud.trn.fund)) || PRIZE_FUND;
 const emDate = ms => { try { return new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }); } catch (e) { return ''; } };
 const emDay = d => { try { return new Date(Date.UTC(d.y, d.m - 1, d.d)).toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return `${d.d}.${d.m}`; } };
@@ -14204,7 +14271,7 @@ function emLedgerLoad() {
 })();
 
 /* ---------- the skin sheet: the price, «Buy for 7 500», the weekend's free skins ---------- */
-function emSkinForSale(s) { return !!(s && (s.rarity === 'epic' || s.rarity === 'mythic') && !s.season); }
+function emSkinForSale(s) { return !!(s && (s.rarity === 'epic' || s.rarity === 'mythic' || (s.rarity === 'christmas' && Date.now() < XMAS_END)) && !s.season); }
 /* v69: a numbered skin — «Copy № 000004 · 3 sold» / «You will get № 000004» */
 function emSerialLine(s) {
   if (!s || !s.numbered) return ''; const u = U(); const sold = Number((S.skins.sold || {})[s.id]) || 0; const mine = mySerial(s.id);
@@ -14214,6 +14281,7 @@ function emSerialLine(s) {
   if (typeof skinHowText === 'function') {
     const origHow = skinHowText;
     skinHowText = function (s) {
+      if (s.rarity === 'christmas') return skinStatus(s).own ? '' : emSkinForSale(s) ? tt(U().xmHow, { n: fmtEm(emXmas()) }) : U().xmOver;
       if (!emSkinForSale(s)) return origHow.apply(this, arguments);
       const u = U(); const st = skinStatus(s);
       if (s.rarity === 'mythic') return st.own ? emSerialLine(s) : tt(u.myHow, { n: fmtEm(emMythic()) }) + ' ' + emSerialLine(s);

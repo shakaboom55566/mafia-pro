@@ -120,7 +120,8 @@ function checkAppUpdate() {
     if (!/^https:/.test(location.protocol)) return;
     fetch(new URL('version.json', location.href).href + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
       const b = d && String(d.build || ''); if (!b || b === me) return;
-      const k = 'mp_reloaded_to'; if (localStorage.getItem(k) === b) return; localStorage.setItem(k, b);
+      const k = 'mp_reloaded_to', p = String(localStorage.getItem(k) || '').split('|'); const n = p[0] === b ? Number(p[1]) || 0 : 0; // 31.12.2026: one failed reload (the old page came again) left the old app until the next release — up to 5 tries per build, 2 minutes apart
+      if (p[0] === b && (n >= 5 || Date.now() - (Number(p[2]) || 0) < 120000)) return; localStorage.setItem(k, [b, n + 1, Date.now()].join('|'));
       try { save(); } catch (e) {}
       const u = new URL(location.href); u.searchParams.set('v', b.replace(/[^\w.-]/g, '')); location.replace(u.href);
     }).catch(() => {});

@@ -45,7 +45,9 @@ const emBalance = () => (S.em && Number(S.em.balance)) || 0;
 const emEpic = () => (S.em && Number(S.em.epic)) || EM_EPIC;
 const emMythic = () => (S.em && Number(S.em.mythic)) || EM_MYTHIC;
 const emFrame = () => (S.em && Number(S.em.frame)) || EM_FRAME;
-const emSkinPrice = s => (s && s.rarity === 'mythic' ? emMythic() : emEpic());
+const XMAS_END = Date.UTC(2027, 0, 7, 23); // the Christmas skins are sold through 7 January (Warsaw) — as in backend/src/emeralds.js
+const emXmas = () => (S.em && Number(S.em.xmas)) || 7500;
+const emSkinPrice = s => (s && s.rarity === 'mythic' ? emMythic() : s && s.rarity === 'christmas' ? emXmas() : emEpic());
 const trnFund = () => (S.cloud && S.cloud.trn && Number(S.cloud.trn.fund)) || PRIZE_FUND;
 const emDate = ms => { try { return new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }); } catch (e) { return ''; } };
 const emDay = d => { try { return new Date(Date.UTC(d.y, d.m - 1, d.d)).toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return `${d.d}.${d.m}`; } };
@@ -115,7 +117,7 @@ function emLedgerLoad() {
 })();
 
 /* ---------- the skin sheet: the price, «Buy for 7 500», the weekend's free skins ---------- */
-function emSkinForSale(s) { return !!(s && (s.rarity === 'epic' || s.rarity === 'mythic') && !s.season); }
+function emSkinForSale(s) { return !!(s && (s.rarity === 'epic' || s.rarity === 'mythic' || (s.rarity === 'christmas' && Date.now() < XMAS_END)) && !s.season); }
 /* v69: a numbered skin — «Copy № 000004 · 3 sold» / «You will get № 000004» */
 function emSerialLine(s) {
   if (!s || !s.numbered) return ''; const u = U(); const sold = Number((S.skins.sold || {})[s.id]) || 0; const mine = mySerial(s.id);
@@ -125,6 +127,7 @@ function emSerialLine(s) {
   if (typeof skinHowText === 'function') {
     const origHow = skinHowText;
     skinHowText = function (s) {
+      if (s.rarity === 'christmas') return skinStatus(s).own ? '' : emSkinForSale(s) ? tt(U().xmHow, { n: fmtEm(emXmas()) }) : U().xmOver;
       if (!emSkinForSale(s)) return origHow.apply(this, arguments);
       const u = U(); const st = skinStatus(s);
       if (s.rarity === 'mythic') return st.own ? emSerialLine(s) : tt(u.myHow, { n: fmtEm(emMythic()) }) + ' ' + emSerialLine(s);

@@ -43,6 +43,7 @@ const path = require('path'); const http = require('http');
   ok(await S(() => S.owned.roles.includes('arsonist')), 'arsonist restored from the account');
   ok(await S(() => !S.owned.roles.includes('sniper') && !S.owned.scenarios.includes('chaos') && !(S.owned.packs || []).includes('diplomacy')), 'unpaid purchases remembered by the device are dropped by the account');
   ok(await S(() => S.cloud && S.cloud.user && S.cloud.user.id === 100), 'cloud profile loaded');
+  if (Date.now() < Date.UTC(2027, 0, 7, 23)) ok(await S(() => { const e = document.querySelector('.gs'); if (!e) return false; const r = e.getBoundingClientRect(); return S.screen === 'home' && r.width > 100 && r.top > 0 && r.right < 400 && r.bottom < 844; }), 'the Sheriff with the gift is on the home screen');
   ok(await S(() => !!document.querySelector('.toast')) || true, 'toast (optional)');
 
   console.log('Stars purchase from the shop');
