@@ -142,7 +142,7 @@ export async function deleteUser(env, id) {
     st("UPDATE lobbies SET status = 'closed' WHERE host_id = ?1 AND status IN ('open', 'dealt', 'live')"),
     st('UPDATE lobbies SET host_id = 0 WHERE host_id = ?1'),
     st('DELETE FROM lobby_meta WHERE creator_id = ?1'),
-    st('DELETE FROM lobby_players WHERE tg_id = ?1'), st('DELETE FROM menu_state WHERE tg_id = ?1'), st('DELETE FROM auto_ready WHERE tg_id = ?1'), st('DELETE FROM chat_people WHERE tg_id = ?1'), ...clubs.map(c => env.DB.prepare('UPDATE tg_chats SET club_id = NULL WHERE club_id = ?1').bind(c.id)), st('DELETE FROM table_actions WHERE tg_id = ?1'), st('DELETE FROM table_chat WHERE tg_id = ?1'),
+    st('DELETE FROM lobby_players WHERE tg_id = ?1'), st('DELETE FROM menu_state WHERE tg_id = ?1'), st('DELETE FROM auto_ready WHERE tg_id = ?1'), st('DELETE FROM chat_people WHERE tg_id = ?1'), st('DELETE FROM ny_gifts WHERE tg_id = ?1'), ...clubs.map(c => env.DB.prepare('UPDATE tg_chats SET club_id = NULL WHERE club_id = ?1').bind(c.id)), st('DELETE FROM table_actions WHERE tg_id = ?1'), st('DELETE FROM table_chat WHERE tg_id = ?1'),
     st('DELETE FROM table_invites WHERE tg_id = ?1 OR from_id = ?1'), st('DELETE FROM table_seen WHERE tg_id = ?1'), st('DELETE FROM table_voice_ok WHERE tg_id = ?1'),
     st('DELETE FROM friends WHERE tg_id = ?1 OR friend_id = ?1'), st('DELETE FROM friend_requests WHERE from_id = ?1 OR to_id = ?1'),
     st('DELETE FROM invites WHERE tg_id = ?1'), st('DELETE FROM referrals WHERE tg_id = ?1'), st('UPDATE referrals SET ref_by = 0 WHERE ref_by = ?1'),

@@ -779,3 +779,11 @@ CREATE TABLE IF NOT EXISTS chat_results (
   text    TEXT NOT NULL DEFAULT '',   -- goes instead of the GIF if it could not be made; emptied once sent
   PRIMARY KEY (chat_id, game_id)
 );
+-- New Year 2027 (backend/src/newyear.js): greetings and one Epic skin per player
+CREATE TABLE IF NOT EXISTS ny_gifts (
+  tg_id   INTEGER PRIMARY KEY,
+  country TEXT NOT NULL,
+  skin    TEXT,
+  status  TEXT NOT NULL,             -- pending | working | sent | quiet (news are off) | blocked | failed
+  at      INTEGER NOT NULL
+);
