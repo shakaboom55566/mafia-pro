@@ -153,6 +153,7 @@ function render() {
     case 'table': html = typeof tableScreen === 'function' ? tableScreen() : ''; break;
     case 'tables': html = typeof tablesScreen === 'function' ? tablesScreen() : ''; break;
     case 'auto': html = typeof autoScreen === 'function' ? autoScreen() : homeScreen(); break; // v91: a game without a host
+    case 'roulette': html = typeof rouletteScreen === 'function' ? rouletteScreen() : homeScreen(); break; // v93
     case 'shop': html = shopScreen(); break;
     case 'guide': html = typeof guideScreen === 'function' ? guideScreen() : homeScreen(); break; // v59: the rules and the host's instruction
     case 'tournament': html = typeof tournamentScreen === 'function' ? tournamentScreen() : homeScreen(); break;

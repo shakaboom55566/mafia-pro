@@ -1,7 +1,7 @@
 /* v91: whole games led by the program: players answer at random, stay silent or leave — every game must end, with no stuck moments */
 import { createGame, tick, view, MODES, engine } from '../src/auto-drive.js';
-export function playOne({ mode, n, lang = 'ru', silent = 0, leave = 0, seed }) {
-  let t = 1e12; const players = Array.from({ length: n }, (_, i) => ({ tgId: 100 + i, name: 'P' + (i + 1) })); const g0 = createGame({ code: 'TEST01', mode, lang, players, now: t });
+export function playOne({ mode, n, lang = 'ru', silent = 0, leave = 0, seed, scen }) {
+  let t = 1e12; const players = Array.from({ length: n }, (_, i) => ({ tgId: 100 + i, name: 'P' + (i + 1) })); const g0 = createGame({ code: 'TEST01', mode, lang, players, now: t, scen });
   let g = JSON.parse(JSON.stringify(g0)); let id = 0, steps = 0; const start = t; const kinds = new Set(); const members = new Set(players.map(p => p.tgId)); const mute = new Set(players.slice(0, silent).map(p => p.tgId)); const seen = new Map();
   while (steps++ < 4000) {
     t += 1500; players.forEach(p => { if (!mute.has(p.tgId)) seen.set(p.tgId, t); });

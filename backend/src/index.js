@@ -467,7 +467,7 @@ async function botUsername(env, bot) {
   return botUsernameCache || 'MafiaProBot';
 }
 
-const chats = makeChats({ now, esc, pickLang, displayName, touchUser, userRow, membershipOf, clubRow, addMember, clubSystem, notifyAdmins, botUsername, bannedTg, botFlood });
+const chats = makeChats({ now, esc, pickLang, displayName, touchUser, userRow, membershipOf, clubRow, addMember, clubSystem, notifyAdmins, json, auth, isAtTable, lobbyAny, tableOf, seatsOf: async (env, code) => env.DB.prepare('SELECT a.max_n, a.mode, (SELECT COUNT(*) FROM lobby_players p WHERE p.code = ?1) AS n FROM lobbies l LEFT JOIN auto_games a ON a.code = l.code WHERE l.code = ?1').bind(code).first(), botUsername, bannedTg, botFlood });
 /* ---------- Telegram updates ---------- */
 async function handleUpdate(env, bot, upd) {
   const msg = upd.message;
@@ -2115,7 +2115,7 @@ async function autoVoice(env, bot, code, seats) {
   await env.DB.prepare("INSERT INTO table_voice (code, channel_id, invite, seats, confirmed, status, error, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 1, 'on', NULL, ?5, ?5) ON CONFLICT(code) DO UPDATE SET channel_id = ?2, invite = ?3, seats = ?4, confirmed = 1, status = 'on', error = NULL, updated_at = ?5").bind(code, made.channelId, made.invite, seats, ts).run();
   await announceTable(env, bot, code, { force: true, seats });
 }
-const autoTables = makeAuto({ json, auth, now, pickLang, randomCode, lobbyPlayers, setLobbyOpts, setLobbyLang, seatPlayer, tableOf, recordResult, announceTable, postResult, tableButton, voiceOpen: autoVoice, t, bg });
+const autoTables = makeAuto({ json, auth, now, pickLang, randomCode, lobbyPlayers, setLobbyOpts, setLobbyLang, seatPlayer, tableOf, recordResult, ownedFor, isAdmin, announceTable, postResult, tableButton, voiceOpen: autoVoice, t, bg });
 async function apiLobbyDiscord(env, bot, body) {
   const v = await auth(env, body); if (!v) return json({ ok: false, error: 'unauthorized' }, 401);
   const lobby = await hostLobby(env, v, body); if (!lobby) return json({ ok: false, error: 'no_lobby' }, 404);
@@ -2363,6 +2363,7 @@ export default {
           case '/api/invoice': return wrap(apiInvoice(env, bot, body));
           case '/api/game/result': return wrap(apiResult(env, bot, body));
           case '/api/auto/quick': return wrap(autoTables.apiQuick(env, bot, body)); // v91
+          case '/api/chat/call': return wrap(chats.apiCall(env, bot, body)); // v93: call everybody of a chat to the table
           case '/api/auto/ready': return wrap(autoTables.apiReady(env, bot, body));
           case '/api/lobby': return wrap(apiLobbyCreate(env, bot, body));
           case '/api/lobby/status': return wrap(apiLobbyStatus(env, bot, body));

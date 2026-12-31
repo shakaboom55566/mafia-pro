@@ -54,7 +54,7 @@
 })();
 </script>
 <meta name="mafia-api" content="__MAFIA_API__">
-<meta name="mafia-build" content="1.68.1-a163eba">
+<meta name="mafia-build" content="1.68.1-729b04f">
 <meta name="description" content="Игра «Мафия» в Telegram: приложение раздаёт карты, ведёт ночь, день и голосование. 55 ролей, классика на 10, онлайн-столы с голосом. Бесплатно.">
 <link rel="canonical" href="https://mafiapro.app/">
 <meta property="og:type" content="website">
@@ -1614,6 +1614,19 @@ html.lite .amb i, html.lite .topbar.root .title h1 { transition: none; }
 .gf-bits { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; } .gf-bits i { position: absolute; top: -14px; width: 8px; height: 13px; border-radius: 2px; animation: gffall 2.4s ease-in forwards; }
 @keyframes gfsway { 0%,100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-8px); } } @keyframes gfshake { 0%,100% { transform: translateX(-4px) rotate(-3deg); } 50% { transform: translateX(4px) rotate(3deg); } } @keyframes gflid { 0%,60% { transform: none; } 100% { transform: translateY(-70px) rotate(-18deg); opacity: 0; } } @keyframes gfpop { 0% { transform: translateY(80px) scale(.2); opacity: 0; } 100% { transform: none; opacity: 1; } } @keyframes gfspin { to { transform: rotate(360deg); } } @keyframes gffall { to { transform: translate(var(--x), 105vh) rotate(720deg); opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { .gf-box, .gf-rays, .gf-card, .gf-box.go, .gf-box.go .gf-lid { animation: none; } .gf-bits { display: none; } }
+/* v93: the scenario roulette */
+.rl { position: relative; height: 176px; overflow: hidden; border-radius: 22px; background: rgba(0,0,0,.35); border: 1px solid rgba(240,205,122,.35); -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+.rl-strip { position: absolute; left: 50%; top: 14px; display: flex; will-change: transform; } .rl-t { flex: 0 0 132px; width: 132px; height: 148px; padding: 0 5px; } .rl-t > .rl-a { height: 96px; border-radius: 16px 16px 0 0; overflow: hidden; background: var(--c); } .rl-a svg { width: 100%; height: 100%; display: block; object-fit: cover; } .rl-n { height: 52px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 13px; line-height: 1.15; padding: 0 6px; border-radius: 0 0 16px 16px; background: color-mix(in srgb, var(--c) 62%, #000); color: #fff; overflow: hidden; }
+.rl-t.win > .rl-a { box-shadow: 0 0 0 3px var(--gold-2); } .rl-t.win > .rl-n { box-shadow: 0 0 0 3px var(--gold-2); } .rl-t.win { animation: rlwin .5s cubic-bezier(.2,1.8,.4,1); } @keyframes rlwin { 0% { transform: scale(1); } 45% { transform: scale(1.09); } 100% { transform: scale(1); } }
+.rl-mark { position: absolute; z-index: 2; left: 50%; top: 0; bottom: 0; width: 0; } .rl-mark::before, .rl-mark::after { content: ''; position: absolute; left: -9px; border: 9px solid transparent; } .rl-mark::before { top: 0; border-top-color: var(--gold-2); } .rl-mark::after { bottom: 0; border-bottom-color: var(--gold-2); }
+.rl-won { text-align: center; } .rl-won h2 { margin: 6px 0; } .rl-entry { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 20px; border: 1px solid rgba(240,205,122,.45); background: linear-gradient(120deg, rgba(138,92,240,.35), rgba(240,205,122,.18)); color: var(--fg); } .rl-entry .grow { flex: 1; } .rl-entry b { display: block; font-size: 17px; } .rl-entry small { display: block; color: var(--fg-2); font-size: 13px; margin-top: 2px; } .rl-dice { font-size: 30px; }
+.rl-opts { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scroll-snap-type: x proximity; scrollbar-width: none; } .rl-opts::-webkit-scrollbar { display: none; } .rl-opt { position: relative; flex: 0 0 132px; scroll-snap-align: center; display: flex; flex-direction: column; text-align: left; padding: 0; border-radius: 18px; overflow: hidden; border: 2px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: var(--fg); } .rl-opt.on { border-color: var(--gold-2); } .rl-opt.locked { opacity: .62; } .rl-face { height: 92px; display: flex; align-items: center; justify-content: center; font-size: 46px; overflow: hidden; background: linear-gradient(140deg, #4a2496, #1b1330); } .rl-face svg { width: 100%; height: 100%; } .rl-opt .grow { padding: 8px 10px 10px; } .rl-opt b { display: block; font-size: 14px; line-height: 1.2; } .rl-opt small { display: block; margin-top: 3px; font-size: 12px; color: var(--fg-2); } .rl-ok, .rl-lock { position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--gold-2); color: #1b1330; font-weight: 800; } .rl-lock { background: rgba(0,0,0,.6); color: var(--gold-2); } .rl-lock svg { width: 14px; height: 14px; }
+/* the New Year menu (35-winter.js) */
+#winter { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; } .w-garland { position: absolute; left: 0; top: env(safe-area-inset-top, 0); top: var(--tg-safe-top, env(safe-area-inset-top, 0)); width: 100%; height: 40px; } .w-l { animation: wlight 2.2s ease-in-out infinite; } @keyframes wlight { 0%,100% { opacity: 1; } 50% { opacity: .38; } }
+#winter i { position: absolute; top: -12px; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: var(--o); animation: wsnow var(--d) linear infinite; } @keyframes wsnow { 0% { transform: translate(0, -2vh); } 50% { transform: translate(var(--x), 52vh); } 100% { transform: translate(0, 106vh); } }
+.winter .menu { position: relative; overflow: visible; } .winter .menu::before { content: ''; position: absolute; z-index: 3; left: 10px; right: 10px; top: -7px; height: 21px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 22' preserveAspectRatio='none'%3E%3Cpath d='M8 9C10 2 26 1 40 3c20-4 44-2 62 0 24-4 50-2 74 0 22-3 50-3 72 0 20-3 44-3 62 0 12-1 22 1 22 7 0 5-8 5-11 2-3 7-14 9-19 2-8 5-16 3-20-2-7 12-22 12-27 1-9 5-20 4-25-1-5 9-19 9-24 1-10 6-23 5-28-1-6 11-23 11-29 1-9 5-19 4-24-1-6 8-19 8-24 0-9 6-21 5-26 0-6 10-20 9-24-1-7 4-14 3-17-1-4 5-13 4-16-1z' fill='%23fff'/%3E%3C/svg%3E") center / 100% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(120,150,210,.45)); }
+.w-hi { text-align: center; font-weight: 800; color: #fff; margin: 2px 0 12px; }
+@media (prefers-reduced-motion: reduce) { #winter i, .w-l, .rl-t.win { animation: none; } #winter i { top: auto; bottom: 0; display: none; } }
 </style>
 </head><body>
 <div id="app"></div>
@@ -9083,7 +9096,7 @@ function resolveNight(g) {
   if (thief && thief.stolen) {
     list.forEach(a => { if (a.actorId === thief.targets[0]) a.voided = true; });
     list = list.filter(a => !a.voided);
-    list.push({ id: uid(), actorId: thief.actorId, roleId: 'thief', ability: thief.stolen, targets: [thief.targets[1]], viaThief: true, fam: null });
+    list.push({ id: uid(), actorId: thief.actorId, roleId: 'thief', ability: thief.stolen, targets: [thief.targets[1]].concat(thief.stolen === 'hypno' ? ((list.find(x => x.ability === 'hypno' && x.actorId === thief.targets[0]) || { targets: [] }).targets.filter(x => x !== thief.targets[1]).slice(-1)) : []), viaThief: true, fam: null }); // v93: hypnosis needs two — the second is the one the Hypnotist named
     notes.push(tt(L.e.noteThief, { ability: ABILITY_LABEL[thief.stolen], target: label(P(g, thief.targets[1])) }));
   }
   // 1b. Saboteur block and Jailer: the victim's actions are void
@@ -9155,7 +9168,7 @@ function resolveNight(g) {
   // 6. Next-day effects
   list.filter(a => a.ability === 'drunk').forEach(a => { g.effects.voidVote[a.targets[0]] = g.night; quiet.push(tt(L.e.quietDrunk, { target: label(P(g, a.targets[0])) })); });
   list.filter(a => a.ability === 'altruist').forEach(a => { g.effects.bonusVote[a.targets[0]] = g.night; quiet.push(tt(L.e.quietAltruist, { target: label(P(g, a.targets[0])) })); });
-  list.filter(a => a.ability === 'hypno').forEach(a => { g.effects.hypno[a.targets[0]] = { day: g.night, to: a.targets[1] }; quiet.push(tt(L.e.quietHypno, { target: label(P(g, a.targets[0])), to: label(P(g, a.targets[1])) })); });
+  list.filter(a => a.ability === 'hypno' && a.targets.length > 1).forEach(a => { g.effects.hypno[a.targets[0]] = { day: g.night, to: a.targets[1] }; quiet.push(tt(L.e.quietHypno, { target: label(P(g, a.targets[0])), to: label(P(g, a.targets[1])) })); });
   // diplomacy pack: effects on tomorrow's vote
   list.forEach(a => {
     const t = a.targets && a.targets[0]; if (!t) return; const tl = label(P(g, t)); const actor = P(g, a.actorId);
@@ -9854,6 +9867,7 @@ function render() {
     case 'table': html = typeof tableScreen === 'function' ? tableScreen() : ''; break;
     case 'tables': html = typeof tablesScreen === 'function' ? tablesScreen() : ''; break;
     case 'auto': html = typeof autoScreen === 'function' ? autoScreen() : homeScreen(); break; // v91: a game without a host
+    case 'roulette': html = typeof rouletteScreen === 'function' ? rouletteScreen() : homeScreen(); break; // v93
     case 'shop': html = shopScreen(); break;
     case 'guide': html = typeof guideScreen === 'function' ? guideScreen() : homeScreen(); break; // v59: the rules and the host's instruction
     case 'tournament': html = typeof tournamentScreen === 'function' ? tournamentScreen() : homeScreen(); break;
@@ -15988,12 +16002,13 @@ function autoScreen() {
   return `${topbar(t.item, t.sub)}<div class="stack au-screen">
     <div class="segment n2"><button class="${c ? '' : 'active'}" data-a="au-mode" data-id="role">${t.role}</button><button class="${c ? 'active' : ''}" data-a="au-mode" data-id="classic">${t.classic}</button></div>
     <div class="hint" style="text-align:center">${c ? t.classicD : t.roleD}</div>
+    ${!c && typeof auScenPickHTML === 'function' ? auScenPickHTML() : ''}
     <div class="panel"><ol class="au-how">${t.how.map((x, i) => `<li><b class="num">${i + 1}</b><span>${x}</span></li>`).join('')}</ol></div>
     <button class="btn primary au-go" data-a="au-find" ${AU.busy ? 'disabled' : ''}>${AU.busy ? u.tbLoading : t.find}</button>
     <button class="btn" data-a="au-find" data-fresh="1" ${AU.busy ? 'disabled' : ''}>${t.friends}</button><div class="hint" style="text-align:center;margin-top:-4px">${t.friendsD}</div></div>`;
 }
 async function autoQuick(opt) {
-  if (AU.busy) return; AU.busy = true; render(); let d = null; try { d = await api('/api/auto/quick', Object.assign({ mode: AU.mode, lang: L.code }, opt)); } catch (e) { d = null; } finally { AU.busy = false; }
+  if (AU.busy) return; AU.busy = true; render(); let d = null; try { d = await api('/api/auto/quick', Object.assign({ mode: AU.mode, scen: AU.scen || 'roulette', lang: L.code }, opt)); } catch (e) { d = null; } finally { AU.busy = false; }
   if (!d || !d.ok) { toast(U().tgOffline); render(); return; }
   tgHaptic('success'); S.cloud = S.cloud || {}; S.cloud.table = { code: d.code, status: 'open', host: 'Mafia Pro', auto: true }; LB.at = 0; tableOpen(d.code);
 }
@@ -16001,7 +16016,7 @@ async function autoAct(key, payload) { const d = await api('/api/table/act', { c
 Object.assign(ACT, {
   'au-mode'(el) { AU.mode = el.dataset.id === 'classic' ? 'classic' : 'role'; tgHaptic('light'); render(); },
   'au-find'(el) { return autoQuick(el.dataset.fresh ? { fresh: true } : {}); },
-  'au-again'() { const p = auPub(); if (p) AU.mode = p.mode === 'classic' ? 'classic' : 'role'; return autoQuick({ after: TB.code }); },
+  'au-again'() { const p = auPub(); if (p) { AU.mode = p.mode === 'classic' ? 'classic' : 'role'; } return autoQuick({ after: TB.code }); },
   async 'au-ready'(el) {
     const p = auPub(); if (!p || AU.readyBusy) return; const want = el.dataset.on === '1', id = S.cloud && S.cloud.user ? S.cloud.user.id : 0; AU.readyBusy = true; const was = (p.auto.ready || []).slice();
     p.auto.ready = want ? was.concat(id) : was.filter(x => x !== id); if (!want) p.auto.startAt = 0; tgHaptic(want ? 'success' : 'light'); render();
@@ -16018,13 +16033,14 @@ function autoLobbyHTML(d) {
   const t = auT(), u = U(), pub = d.pub, a = pub.auto, ready = new Set(a.ready || []), myId = S.cloud && S.cloud.user ? S.cloud.user.id : 0; const seats = pub.seats || [], n = seats.filter(s => s.tgId).length, k = ready.size, on = ready.has(myId), mySeat = (seats.find(s => s.tgId === myId) || {}).seat;
   const marks = {}; seats.forEach(s => { marks[s.seat] = { mine: s.seat === mySeat, joined: !!s.tgId && ready.has(s.tgId) }; });
   const line = a.startAt ? '' : n < a.min ? tt(t.need, { n: a.min - n }) : a.kickAt ? tt(t.kick, { s: `<b class="num" id="au-kick">${auLeft(a.kickAt)}</b>` }) : t.waitR;
-  const center = a.startAt ? `<div class="rt-host">${t.gather}</div><div class="au-cd num" id="au-cd">${auLeft(a.startAt) || '…'}</div>` : `<div class="rt-brand">Mafia <em>PRO</em></div><div class="rt-host">${t.noHost}</div><div class="rt-n">${tt(t.readyN, { k, n: Math.max(n, a.min) })}</div>`;
+  const center = a.startAt ? `<div class="rt-host">${t.gather}</div><div class="au-cd num" id="au-cd">${auLeft(a.startAt) || '…'}</div>` : `<div class="rt-brand">Mafia <em>PRO</em></div><div class="rt-host">${a.scen && a.scen !== 'classic' && typeof rlInfo === 'function' ? esc(rlInfo(a.scen, 11).name) : t.noHost}</div><div class="rt-n">${tt(t.readyN, { k, n: Math.max(n, a.min) })}</div>`;
   return `${topbar(tt(u.tbTitle, { code: TB.code }), `${d.flag ? d.flag + ' ' : ''}${pub.mode === 'classic' ? t.classic : t.role} · ${t.gather}`)}<div class="stack au-lobby">
+    ${a.startAt && typeof auSpinHTML === 'function' ? auSpinHTML(a, n) : ''}
     ${roundTableHTML(seats, d.profiles || {}, center, marks, typeof tbRoom === 'function' ? tbRoom() : null, typeof tbTable === 'function' ? tbTable() : null)}
     <div class="au-line">${a.startAt ? tt(t.start, { s: `<b class="num" id="au-st">${auLeft(a.startAt)}</b>` }) : line}</div>
     ${on ? `<div class="okbox au-on">✓ ${t.iam}</div><button class="btn ghost sm" data-a="au-ready" data-on="0">${t.notReady}</button>` : `<button class="btn primary au-go" data-a="au-ready" data-on="1">${t.ready}</button>`}
     <div class="hint" style="text-align:center">${t.stay}</div>
-    <button class="btn" data-a="au-invite">${t.invite}</button>
+    <button class="btn" data-a="au-invite">${t.invite}</button>${typeof chatCallHTML === 'function' ? chatCallHTML(TB.code) : ''}
     ${typeof tbVoiceHTML === 'function' ? tbVoiceHTML(d, true) : ''}
     ${tbChatHTML(pub, d.me || { alive: true })}
     <div class="btn-row" style="justify-content:center"><button class="btn ghost sm" data-a="tb-leave" data-code="${esc(TB.code)}">${u.tbLeaveTable}</button></div></div>`;
@@ -16149,6 +16165,120 @@ function giftClick(e) {
 function giftCheck() { const g = typeof CLOUD !== 'undefined' && CLOUD.me && CLOUD.me.gift; if (!g || GF.st || GF.later || GF.busy) return; if (S.screen === 'table' || (S.screen === 'game' && S.game && !S.game.winner)) return; GF.st = 'box'; giftDraw(); }
 { const inner = cloudSync; cloudSync = async function () { const r = await inner.apply(this, arguments); try { giftCheck(); } catch (e) {} return r; }; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && TG.app && Date.now() > 1798740000000 && Date.now() < 1798740000000 + 86400000 && !GF.st && !GF.later) cloudSync(); }); // the app was already open at midnight
+/* ============================================================
+   v93 THE SCENARIO ROULETTE (the owner's request, 31.12.2026) — the line-up is drawn on a running reel, like the choice of a mode in arcade games
+   · screen «roulette»: a host picks the number of players, spins, creates the game with what came out
+   · a table without a host (30-auto.js): the server draws at the countdown, every phone shows the same reel stopping at the same moment
+   The reel is painted from the clock (rlPaint), so a repaint of the screen or a late phone never breaks it.
+   ============================================================ */
+const RL_T = {
+  ru: { t: 'Рулетка сценариев', d: 'Сценарий выберет случай', players: 'Игроков', spin: 'Крутить', again: 'Ещё раз', use: 'Создать игру', any: 'Рулетка', anyD: 'Сценарий выпадет перед стартом', std: 'Стандартный город', stdD: 'Проверенный состав под число игроков', pick: 'Сценарий', got: 'Выпал сценарий', min: 'от {a} игроков', range: '{a}–{b} игроков', mine: 'Ваши сценарии', lock: 'Откройте этот сценарий в магазине', own: 'Участвуют бесплатные составы и сценарии, которые вы купили' },
+  uk: { t: 'Рулетка сценаріїв', d: 'Сценарій обере випадок', players: 'Гравців', spin: 'Крутити', again: 'Ще раз', use: 'Створити гру', any: 'Рулетка', anyD: 'Сценарій випаде перед стартом', std: 'Стандартне місто', stdD: 'Перевірений склад під кількість гравців', pick: 'Сценарій', got: 'Випав сценарій', min: 'від {a} гравців', range: '{a}–{b} гравців', mine: 'Ваші сценарії', lock: 'Відкрийте цей сценарій у магазині', own: 'Беруть участь безкоштовні склади та сценарії, які ви купили' },
+  en: { t: 'Scenario roulette', d: 'Chance picks the scenario', players: 'Players', spin: 'Spin', again: 'Again', use: 'Create the game', any: 'Roulette', anyD: 'The scenario comes out right before the start', std: 'Standard city', stdD: 'A tested line-up for the number of players', pick: 'Scenario', got: 'The scenario is', min: 'from {a} players', range: '{a}–{b} players', mine: 'Your scenarios', lock: 'Open this scenario in the shop', own: 'Free line-ups and the scenarios you bought take part' },
+  pl: { t: 'Ruletka scenariuszy', d: 'Scenariusz wybierze los', players: 'Graczy', spin: 'Zakręć', again: 'Jeszcze raz', use: 'Utwórz grę', any: 'Ruletka', anyD: 'Scenariusz wypadnie tuż przed startem', std: 'Standardowe miasto', stdD: 'Sprawdzony skład pod liczbę graczy', pick: 'Scenariusz', got: 'Wypadł scenariusz', min: 'od {a} graczy', range: '{a}–{b} graczy', mine: 'Twoje scenariusze', lock: 'Otwórz ten scenariusz w sklepie', own: 'Biorą udział darmowe składy i scenariusze, które masz' },
+  hy: { t: 'Սցենարների ռուլետկա', d: 'Սցենարը կընտրի պատահականությունը', players: 'Խաղացողներ', spin: 'Պտտել', again: 'Եվս մեկ անգամ', use: 'Ստեղծել խաղ', any: 'Ռուլետկա', anyD: 'Սցենարը կընկնի մեկնարկից առաջ', std: 'Ստանդարտ քաղաք', stdD: 'Ստուգված կազմ՝ ըստ խաղացողների թվի', pick: 'Սցենար', got: 'Ընկավ սցենարը', min: '{a} խաղացողից', range: '{a}–{b} խաղացող', mine: 'Ձեր սցենարները', lock: 'Բացեք այս սցենարը խանութում', own: 'Մասնակցում են անվճար կազմերը և ձեր գնած սցենարները' }
+};
+const rlT = () => RL_T[L.code] || RL_T.en;
+const RL_FACE = { std: 'don', i_first: 'doctor', i_detective: 'sheriff', i_guard: 'bodyguard', i_trumps: 'judge', i_third: 'werewolf', c_town: 'mayor', c_maniac: 'maniac' };
+const RL_TINT = ['#7a2b3a', '#3a3f86', '#6a4a1c', '#2c6a55', '#5b2f86', '#7a4a2a', '#2f5f7a', '#6b2f5c'];
+/* a line-up by its id (the same ids as on the server): std, i_<theme>, c_<version>, p_<scenario> */
+function rlInfo(id, n) {
+  const k = String(id || ''); if (k === 'roulette') return { id: k, name: '🎲 ' + rlT().any, lore: rlT().anyD, face: 'jester' }; const x = k.slice(2);
+  if (k.startsWith('i_') && INTRO_THEMES.includes(x)) { const s = introText(x); return { id: k, name: s.name, lore: s.lore, face: RL_FACE[k] }; }
+  if (k.startsWith('c_') && CIT_THEMES.includes(x)) { const s = citFor(n && n >= 11 ? n : 11).find(y => y.id === x); if (s) return { id: k, name: s.name, lore: s.lore, face: RL_FACE[k] }; }
+  if (k.startsWith('p_') && Object.prototype.hasOwnProperty.call(SCENARIO, x)) { const s = SCENARIO[x]; return { id: k, name: s.name, lore: s.lore, face: s.roles[0] }; }
+  return { id: 'std', name: rlT().std, lore: rlT().stdD, face: 'don' };
+}
+/* what may come out for n players on this phone: the free line-ups and the scenarios this person has */
+function rlPool(n) { return ['std'].concat(introFor(n).map(s => 'i_' + s.id), citFor(n).map(s => 'c_' + s.id), SCENARIOS.filter(s => ownsScen(s.id) && n >= s.min && n <= s.max).map(s => 'p_' + s.id)); }
+
+/* ---------- the reel ---------- */
+const RL = { n: 0, at: 0, dur: 0, pick: '', order: [], raf: 0, tick: -1, done: false, key: '' }; const RL_STOP = 34, RL_W = 132;
+const rlSeed = s => { let h = 7; for (const c of String(s)) h = h * 31 + c.charCodeAt(0) >>> 0; return () => { h = h * 1664525 + 1013904223 >>> 0; return h / 4294967296; }; };
+function rlSet(key, pool, pick, at, dur) { // the same key — the same order on every phone
+  if (RL.key === key) return; const r = rlSeed(key), list = pool.length > 1 ? pool : pool.concat(pool); const order = []; for (let i = 0; i < RL_STOP + 5; i++) { let v; do { v = list[Math.floor(r() * list.length)]; } while (pool.length > 1 && v === order[i - 1]); order.push(v); }
+  order[RL_STOP] = pick; for (const i of [RL_STOP - 1, RL_STOP + 1]) if (order[i] === pick && pool.length > 1) order[i] = pool.find(x => x !== pick); Object.assign(RL, { key, order, pick, at, dur, tick: -1, done: false });
+}
+const rlTile = (id, i) => { const s = rlInfo(id), c = RL_TINT[Math.max(0, [...String(id)].reduce((a, x) => a + x.charCodeAt(0), 0)) % RL_TINT.length]; return `<div class="rl-t" style="--c:${c}" data-i="${i}"><div class="rl-a">${ROLE[s.face] ? roleArt(s.face, 'portrait') : ''}</div><div class="rl-n">${esc(s.name)}</div></div>`; };
+function rlReelHTML() { return `<div class="rl"><div class="rl-mark"></div><div class="rl-strip" id="rl-strip">${RL.order.map(rlTile).join('')}</div></div>`; }
+const rlNow = () => (typeof auNow === 'function' && RL.key.startsWith('t:') ? auNow() : Date.now());
+function rlPos() { const k = RL.dur ? Math.max(0, Math.min(1, (rlNow() - RL.at) / RL.dur)) : 1; return { k, x: (1 - Math.pow(1 - k, 3.6)) * RL_STOP }; }
+function rlPaint() {
+  RL.raf = 0; const el = document.querySelector('#rl-strip'); if (!el || !RL.order.length) return; const { k, x } = rlPos(); el.style.transform = `translate3d(${-(x * RL_W + RL_W / 2)}px,0,0)`;
+  const i = Math.round(x); if (i !== RL.tick) { if (RL.tick >= 0 && !RL.done) tgHaptic('select'); RL.tick = i; }
+  if (k >= 1) { const w = el.querySelector(`[data-i="${RL_STOP}"]`); if (w && !w.classList.contains('win')) w.classList.add('win'); if (!RL.done) { RL.done = true; tgHaptic('success'); if (S.screen === 'roulette') render(); } return; }
+  if (typeof requestAnimationFrame === 'function') RL.raf = requestAnimationFrame(rlPaint);
+}
+{ const inner = render; render = function () { const r = inner.apply(this, arguments); if (!RL.raf && RL.order.length && document.querySelector('#rl-strip')) rlPaint(); return r; }; }
+
+/* ---------- the host's roulette ---------- */
+function rouletteScreen() {
+  const t = rlT(), u = U(); const n = RL.n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, RL.n || S.setup.n || 10)); if (!RL.key.startsWith('h:')) { const p = rlPool(n); rlSet('h:0:' + n, p, p[0], 0, 0); RL.done = true; RL.idle = true; }
+  const run = !RL.idle && !RL.done, s = rlInfo(RL.pick, n), won = RL.done && !RL.idle;
+  return `${topbar(t.t, t.d)}<div class="stack rl-screen">
+    <div class="stepper"><div><div class="lbl">${t.players}</div><div class="val num">${n}</div></div><div class="ctl"><button data-a="rl-n" data-d="-1" aria-label="${u.less}" ${run || n <= MIN_PLAYERS ? 'disabled' : ''}>−</button><button data-a="rl-n" data-d="1" aria-label="${u.more}" ${run || n >= MAX_PLAYERS ? 'disabled' : ''}>+</button></div></div>
+    ${rlReelHTML()}
+    ${won ? `<div class="panel rl-won"><div class="eyebrow gold">${t.got}</div><h2>${esc(s.name)}</h2><div class="hint">${s.lore}</div></div><button class="btn primary au-go" data-a="rl-use">${t.use}</button><button class="btn ghost" data-a="rl-spin">${t.again}</button>` : `<button class="btn primary au-go" data-a="rl-spin" ${run ? 'disabled' : ''}>🎲 ${t.spin}</button><div class="hint" style="text-align:center">${t.own}</div>`}</div>`;
+}
+Object.assign(ACT, {
+  'rl-n'(el) { RL.n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, RL.n + Number(el.dataset.d))); RL.key = ''; tgHaptic('light'); render(); },
+  'rl-spin'() { if (!RL.idle && !RL.done && RL.key.startsWith('h:')) return; const p = rlPool(RL.n), other = p.filter(x => RL.idle || x !== RL.pick); const pick = (other.length ? other : p)[Math.floor(Math.random() * (other.length || p.length))]; RL.idle = false; rlSet(`h:${Date.now()}:${RL.n}`, p, pick, Date.now(), 5200); tgHaptic('light'); render(); },
+  'rl-use'() { const id = RL.pick, n = RL.n, x = id.slice(2), d = { dataset: { n: String(n), id: x } }; RL.key = ''; if (id.startsWith('i_')) return ACT['intro-use'](d); if (id.startsWith('c_')) return ACT['cit-use'](d); if (id.startsWith('p_')) { applyScenario(x, n); S.ui.showAll = false; return go('setup'); } S.setup.scenario = null; S.setup.n = n; S.setup.comp = presetFor(n); S.ui.showAll = false; go('setup'); }
+});
+/* the way in: the top of the Scenarios screen */
+{ const inner = scenariosScreen; scenariosScreen = function () { const t = rlT(); return inner.apply(this, arguments).replace('<div class="stack">', () => `<div class="stack"><button class="rl-entry" data-a="go" data-to="roulette"><span class="rl-dice">🎰</span><span class="grow"><b>${t.t}</b><small>${t.d}</small></span><span class="chev">${I.chev}</span></button>`); }; }
+
+/* ---------- a table without a host: which scenario ---------- */
+const AU_SCEN = ['roulette', 'std', 'i_first', 'i_detective', 'i_guard', 'i_trumps', 'i_third', 'c_town', 'c_maniac'];
+const auScenRange = id => { const k = id.slice(2); if (id === 'c_town') return [9, 12]; if (id === 'c_maniac') return [11, 12]; if (id.startsWith('p_')) return [Math.max(7, SCENARIO[k].min), Math.min(12, SCENARIO[k].max)]; return [7, 12]; };
+function auScenPickHTML() {
+  const t = rlT(); const paid = SCENARIOS.filter(s => !s.pack && s.min <= 12).map(s => 'p_' + s.id); const sel = AU.scen || 'roulette';
+  const row = id => { const s = rlInfo(id, 11), [a, b] = auScenRange(id), own = !id.startsWith('p_') || ownsScen(id.slice(2)); return `<button class="rl-opt ${sel === id ? 'on' : ''} ${own ? '' : 'locked'}" data-a="au-scen" data-id="${id}"><span class="rl-face">${id === 'roulette' ? '🎰' : roleArt(s.face, 'portrait')}</span><span class="grow"><b>${esc(id === 'roulette' ? t.any : s.name)}</b><small>${id === 'roulette' ? t.anyD : tt(a === b ? '{a}' : t.range, { a, b })}</small></span>${own ? (sel === id ? '<span class="rl-ok">✓</span>' : '') : `<span class="rl-lock">${LOCK}</span>`}</button>`; };
+  return `<div class="eyebrow">${t.pick}</div><div class="rl-opts">${AU_SCEN.concat(paid).map(row).join('')}</div>`;
+}
+ACT['au-scen'] = function (el) { const id = el.dataset.id; if (id.startsWith('p_') && !ownsScen(id.slice(2))) { toast(rlT().lock); return go('shop'); } AU.scen = id; tgHaptic('light'); render(); };
+/* the reel of the countdown: pub.auto.spin { pick, at } — server time */
+function auSpinHTML(a, n) { const s = a.spin; if (!s || !s.pick) return ''; const pool = AU_SCEN.slice(1).filter(id => { const [x, y] = auScenRange(id); return n >= x && n <= y; }); rlSet(`t:${TB.code}:${s.at}`, pool, s.pick, s.at, 6200); return `<div class="au-spin">${rlReelHTML()}</div>`; }
+/* ============================================================
+   v93 CALL EVERYBODY — from the table to the Telegram chat: the bot writes there that a game is gathering, with a button to this table
+   (backend/src/chats.js, /api/chat/call). For admins of the chat and officers of its club, once in ten minutes.
+   ============================================================ */
+const CC_T = {
+  ru: { b: '📣 Позвать чат', pick: 'Какой чат позвать?', all: 'Весь чат «{chat}» получил уведомление', some: 'Написали в «{chat}» и упомянули: {n}. Чтобы звать весь чат, дайте боту право закреплять сообщения', wait: 'Чат уже звали. Снова можно через {n} мин', no: 'Позвать всех может администратор чата или глава его клуба', none: 'Добавьте бота в ваш чат — тогда сможете звать всех одной кнопкой', add: 'Добавить в чат' },
+  uk: { b: '📣 Покликати чат', pick: 'Який чат покликати?', all: 'Увесь чат «{chat}» отримав сповіщення', some: 'Написали в «{chat}» і згадали: {n}. Щоб кликати весь чат, дайте боту право закріплювати повідомлення', wait: 'Чат уже кликали. Знову можна через {n} хв', no: 'Покликати всіх може адміністратор чату або голова його клубу', none: 'Додайте бота до вашого чату — тоді зможете кликати всіх однією кнопкою', add: 'Додати до чату' },
+  en: { b: '📣 Call the chat', pick: 'Which chat to call?', all: 'The whole chat “{chat}” is notified', some: 'Posted in “{chat}”, mentioned: {n}. To call the whole chat, let the bot pin messages', wait: 'The chat has just been called. Again in {n} min', no: 'An admin of the chat or the head of its club can call everybody', none: 'Add the bot to your chat, then you can call everybody with one button', add: 'Add to a chat' },
+  pl: { b: '📣 Zawołaj czat', pick: 'Który czat zawołać?', all: 'Cały czat „{chat}” dostał powiadomienie', some: 'Napisaliśmy na „{chat}”, wspomniano: {n}. Aby wołać cały czat, pozwól botowi przypinać wiadomości', wait: 'Czat był już wołany. Znowu można za {n} min', no: 'Wszystkich może zawołać administrator czatu albo szef jego klubu', none: 'Dodaj bota do swojego czatu, a zawołasz wszystkich jednym przyciskiem', add: 'Dodaj do czatu' },
+  hy: { b: '📣 Կանչել չատը', pick: 'Ո՞ր չատը կանչել', all: '«{chat}» ամբողջ չատը ծանուցում ստացավ', some: 'Գրեցինք «{chat}» չատում և նշեցինք՝ {n}։ Ամբողջ չատը կանչելու համար բոտին տվեք հաղորդագրություններ ամրացնելու իրավունք', wait: 'Չատն արդեն կանչել են։ Կրկին կարելի է {n} րոպեից', no: 'Բոլորին կարող է կանչել չատի ադմինիստրատորը կամ նրա ակումբի ղեկավարը', none: 'Ավելացրեք բոտը ձեր չատում, և կկարողանաք կանչել բոլորին մեկ կոճակով', add: 'Ավելացնել չատ' }
+};
+const ccT = () => CC_T[L.code] || CC_T.en; const CC = { busy: false, code: '', choose: null, link: '' };
+function chatCallHTML(code) {
+  if (!code || !TG.app || !apiBase()) return ''; const t = ccT(), mine = CC.code === code;
+  if (mine && CC.choose) return `<div class="panel"><div class="eyebrow">${t.pick}</div><div class="stack-s" style="margin-top:8px">${CC.choose.map(c => `<button class="btn" data-a="chat-call" data-code="${esc(code)}" data-key="${esc(c.key)}">${esc(c.title)}</button>`).join('')}</div></div>`;
+  if (mine && CC.link) return `<div class="panel"><div class="hint" style="margin:0 0 10px">${t.none}</div><button class="btn" data-a="chat-call-add">${t.add}</button></div>`;
+  return `<button class="btn" data-a="chat-call" data-code="${esc(code)}" ${CC.busy ? 'disabled' : ''}>${t.b}</button>`;
+}
+ACT['chat-call'] = async function (el) {
+  if (CC.busy) return; const t = ccT(), code = el.dataset.code; CC.busy = true; CC.code = code; CC.choose = null; CC.link = ''; render(); let d = null; try { d = await api('/api/chat/call', { code, key: el.dataset.key || undefined }); } catch (e) { d = null; } CC.busy = false;
+  if (d && d.choose) CC.choose = d.choose; else if (d && d.ok) { toast(tt(d.everyone ? t.all : t.some, { chat: d.chat, n: d.n || 0 })); tgHaptic('success'); } else if (d && d.error === 'no_chat') CC.link = d.link || ''; else toast(d && d.error === 'cooldown' ? tt(t.wait, { n: Math.ceil((d.left || 60) / 60) }) : d && d.error === 'not_admin' ? t.no : U().tgOffline); render();
+};
+ACT['chat-call-add'] = function () { try { if (TG.app && TG.app.openTelegramLink) TG.app.openTelegramLink(CC.link); else window.open(CC.link, '_blank', 'noopener'); } catch (e) {} };
+/* the host's own table: under «Share» wherever the open table is shown */
+{ const inner = lobbyPanelHTML; lobbyPanelHTML = function (g) { const h = inner.apply(this, arguments); return g && g.tg && g.tg.code && lobbyIsOpen() ? h + chatCallHTML(g.tg.code) : h; }; }
+/* ============================================================
+   THE NEW YEAR MENU (the owner's request, 31.12.2026) — 24 December … 14 January, by itself, every year: a garland, snow, frost on the buttons,
+   greetings. Only the three main tabs; the game itself looks as always. Nothing here takes taps; «less motion» in the phone's settings stops it.
+   ============================================================ */
+const NY_HI = { ru: 'С Новым годом!', uk: 'З Новим роком!', en: 'Happy New Year!', pl: 'Szczęśliwego Nowego Roku!', hy: 'Շնորհավոր Նոր տարի' };
+const WINTER = { force: null }; const winterOn = () => { if (WINTER.force != null) return WINTER.force; const d = new Date(), m = d.getMonth(), k = d.getDate(); return m === 11 && k >= 24 || m === 0 && k <= 14; };
+const WINTER_LIGHTS = (() => { const c = ['#ff6b6b', '#ffd166', '#6be38f', '#6bb7ff', '#d68bff']; let h = ''; for (let i = 0; i < 13; i++) { const x = 10 + i * 28.5, y = 9 + Math.sin(i / 12 * Math.PI * 3) ** 2 * 11; h += `<g class="w-l" style="animation-delay:${-(i % 5) * .45}s"><rect x="${x - 2}" y="${y}" width="4" height="4" rx="1" fill="#2b3a2c"/><ellipse cx="${x}" cy="${y + 9}" rx="4.6" ry="6.6" fill="${c[i % 5]}"/><ellipse cx="${x}" cy="${y + 9}" rx="10" ry="12" fill="${c[i % 5]}" opacity=".22"/></g>`; } let p = 'M0 6'; for (let i = 0; i <= 72; i++) { const x = i * 5, t = (x - 10) / 28.5; p += ` L${x} ${(9 + Math.sin(t / 12 * Math.PI * 3) ** 2 * 11).toFixed(1)}`; } return `<svg class="w-garland" viewBox="0 0 360 40" preserveAspectRatio="none" aria-hidden="true"><path d="${p}" fill="none" stroke="#3d5a40" stroke-width="2.4"/>${h}</svg>`; })();
+const WINTER_SNOW = (() => { let h = ''; for (let i = 0; i < 26; i++) { const r = n => { const x = Math.sin(i * 91.7 + n * 47.3) * 9973; return x - Math.floor(x); }; h += `<i style="left:${(r(1) * 100).toFixed(1)}%;--s:${(3 + r(2) * 5).toFixed(1)}px;--d:${(9 + r(3) * 11).toFixed(1)}s;--o:${(.35 + r(4) * .5).toFixed(2)};--x:${Math.round(r(5) * 60 - 30)}px;animation-delay:${(-r(6) * 20).toFixed(1)}s"></i>`; } return h; })();
+/* outside #app, so the snow does not start over with every repaint */
+function winterPaint() {
+  const on = winterOn() && ['home', 'cards', 'me'].includes(S.screen); const b = document.body; if (!b || !b.classList) return; b.classList.toggle('winter', on); let el = document.querySelector('#winter'); if (!on) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'winter'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = WINTER_LIGHTS + WINTER_SNOW; b.appendChild(el); }
+}
+{ const inner = render; render = function () { const r = inner.apply(this, arguments); try { winterPaint(); } catch (e) {} return r; };
+  const home = homeScreen; homeScreen = function () { const h = home.apply(this, arguments); if (!winterOn()) return h; const i = h.indexOf('<div class="menu">'); return i < 0 ? h : h.slice(0, i) + `<div class="w-hi">🎄 ${NY_HI[L.code] || NY_HI.en}</div>` + h.slice(i); }; }
 /* ============================================================
    v89 LIQUID GLASS — the living part of the shell (styles: the end of 01-head.html)
    · .amb        the ambient light behind the glass: club / night / day, follows the phase header on the screen

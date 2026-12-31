@@ -18,12 +18,15 @@ const seatOfTg = (g, id) => Number(g.tg.map[id]) || 0;
 const playerOf = (g, id) => g.players.find(p => p.seat === seatOfTg(g, id)) || null;
 const tgOf = (g, p) => X.seatTg(g, p.seat);
 
-export function createGame({ code, mode, lang, players, now }) { // players: [{ tgId, name }] in seat order
+/* v93: { id: { min, max } } of every line-up for 7–12 players; the roulette takes a free one that fits the number at the table */
+let SC = null; export const scens = () => { if (!SC) { engine(); SC = {}; for (let n = MODES.role.min; n <= MODES.role.max; n++) for (const s of X.autoScens(n)) { const o = SC[s.id] = SC[s.id] || { min: n, max: n }; o.max = n; } } return SC; };
+export const spinFor = (n, not) => { const l = Object.keys(scens()).filter(id => !id.startsWith('p_') && n >= SC[id].min && n <= SC[id].max), f = l.filter(id => id !== not); return (f.length ? f : l)[Math.floor(Math.random() * (f.length || l.length))]; };
+export function createGame({ code, mode, lang, players, now, scen }) { // players: [{ tgId, name }] in seat order
   engine(); X.setLang(lang); const n = players.length; const classic = mode === 'classic';
-  const comp = classic ? X.CLASSIC.comp.slice() : X.presetFor(n);
-  const g = X.newGame(n, comp, players.map(p => p.name), {}, [], classic ? Object.assign({}, X.CLASSIC.mods || {}, { classic: true }) : {});
+  const sc = classic ? null : X.autoScens(n).find(s => s.id === scen) || X.autoScens(n)[0]; const comp = classic ? X.CLASSIC.comp.slice() : sc.comp;
+  const g = X.newGame(n, comp, players.map(p => p.name), {}, [], classic ? Object.assign({}, X.CLASSIC.mods || {}, { classic: true }) : sc.mods);
   g.online = true; g.openRoles = !classic; g.createdAt = now; g.tg = { code, map: {} }; players.forEach((p, i) => { g.tg.map[p.tgId] = i + 1; });
-  g.auto = { lang, m: null, ans: {}, next: {}, miss: {}, since: 0, seq: 0, last: now };
+  g.auto = { lang, scen: sc ? sc.id : '', m: null, ans: {}, next: {}, miss: {}, since: 0, seq: 0, last: now };
   enter(g, 'deal', now, SEC.deal); return g;
 }
 
@@ -204,10 +207,10 @@ export function tick(g, t, ctx) {
 /* ---------- what everybody and each one sees ---------- */
 export function view(g, t) {
   engine(); X.setLang(g.auto.lang || 'ru'); X.S.game = g; const asks = asksOf(g), m = g.auto.m;
-  const pub = X.tablePub(g), priv = X.tablePriv(g); pub.auto = { on: true };
+  const pub = X.tablePub(g), priv = X.tablePriv(g); pub.auto = { on: true, scen: g.auto.scen || '' };
   if (g.winner || !m) return { pub, priv };
   pub.timer = { key: m.key, total: Math.round((m.until - m.at) / 1000), left: Math.max(0, Math.ceil((m.until - t) / 1000)), running: true, at: t };
-  pub.auto = Object.assign({ on: true, key: m.key, kind: m.kind }, m.seat ? { seat: m.seat } : {}, ['talk', 'morning', 'deal', 'meet'].includes(m.kind) ? nextState(g) : {});
+  pub.auto = Object.assign({ on: true, scen: g.auto.scen || '', key: m.key, kind: m.kind }, m.seat ? { seat: m.seat } : {}, ['talk', 'morning', 'deal', 'meet'].includes(m.kind) ? nextState(g) : {});
   if (m.kind === 'verdict') pub.auto.target = X.P(g, m.id).seat;
   if (g.auto.gone && g.auto.gone.length) pub.auto.gone = g.auto.gone.slice(-3);
   if (g.phase === 'night' || g.phase === 'night0') { pub.step = { i: 0, n: 1, roleId: null, type: 'act' }; pub.waiting = []; pub.chat = false; } // nobody learns who acts tonight

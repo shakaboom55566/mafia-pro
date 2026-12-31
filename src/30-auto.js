@@ -35,12 +35,13 @@ function autoScreen() {
   return `${topbar(t.item, t.sub)}<div class="stack au-screen">
     <div class="segment n2"><button class="${c ? '' : 'active'}" data-a="au-mode" data-id="role">${t.role}</button><button class="${c ? 'active' : ''}" data-a="au-mode" data-id="classic">${t.classic}</button></div>
     <div class="hint" style="text-align:center">${c ? t.classicD : t.roleD}</div>
+    ${!c && typeof auScenPickHTML === 'function' ? auScenPickHTML() : ''}
     <div class="panel"><ol class="au-how">${t.how.map((x, i) => `<li><b class="num">${i + 1}</b><span>${x}</span></li>`).join('')}</ol></div>
     <button class="btn primary au-go" data-a="au-find" ${AU.busy ? 'disabled' : ''}>${AU.busy ? u.tbLoading : t.find}</button>
     <button class="btn" data-a="au-find" data-fresh="1" ${AU.busy ? 'disabled' : ''}>${t.friends}</button><div class="hint" style="text-align:center;margin-top:-4px">${t.friendsD}</div></div>`;
 }
 async function autoQuick(opt) {
-  if (AU.busy) return; AU.busy = true; render(); let d = null; try { d = await api('/api/auto/quick', Object.assign({ mode: AU.mode, lang: L.code }, opt)); } catch (e) { d = null; } finally { AU.busy = false; }
+  if (AU.busy) return; AU.busy = true; render(); let d = null; try { d = await api('/api/auto/quick', Object.assign({ mode: AU.mode, scen: AU.scen || 'roulette', lang: L.code }, opt)); } catch (e) { d = null; } finally { AU.busy = false; }
   if (!d || !d.ok) { toast(U().tgOffline); render(); return; }
   tgHaptic('success'); S.cloud = S.cloud || {}; S.cloud.table = { code: d.code, status: 'open', host: 'Mafia Pro', auto: true }; LB.at = 0; tableOpen(d.code);
 }
@@ -48,7 +49,7 @@ async function autoAct(key, payload) { const d = await api('/api/table/act', { c
 Object.assign(ACT, {
   'au-mode'(el) { AU.mode = el.dataset.id === 'classic' ? 'classic' : 'role'; tgHaptic('light'); render(); },
   'au-find'(el) { return autoQuick(el.dataset.fresh ? { fresh: true } : {}); },
-  'au-again'() { const p = auPub(); if (p) AU.mode = p.mode === 'classic' ? 'classic' : 'role'; return autoQuick({ after: TB.code }); },
+  'au-again'() { const p = auPub(); if (p) { AU.mode = p.mode === 'classic' ? 'classic' : 'role'; } return autoQuick({ after: TB.code }); },
   async 'au-ready'(el) {
     const p = auPub(); if (!p || AU.readyBusy) return; const want = el.dataset.on === '1', id = S.cloud && S.cloud.user ? S.cloud.user.id : 0; AU.readyBusy = true; const was = (p.auto.ready || []).slice();
     p.auto.ready = want ? was.concat(id) : was.filter(x => x !== id); if (!want) p.auto.startAt = 0; tgHaptic(want ? 'success' : 'light'); render();
@@ -65,13 +66,14 @@ function autoLobbyHTML(d) {
   const t = auT(), u = U(), pub = d.pub, a = pub.auto, ready = new Set(a.ready || []), myId = S.cloud && S.cloud.user ? S.cloud.user.id : 0; const seats = pub.seats || [], n = seats.filter(s => s.tgId).length, k = ready.size, on = ready.has(myId), mySeat = (seats.find(s => s.tgId === myId) || {}).seat;
   const marks = {}; seats.forEach(s => { marks[s.seat] = { mine: s.seat === mySeat, joined: !!s.tgId && ready.has(s.tgId) }; });
   const line = a.startAt ? '' : n < a.min ? tt(t.need, { n: a.min - n }) : a.kickAt ? tt(t.kick, { s: `<b class="num" id="au-kick">${auLeft(a.kickAt)}</b>` }) : t.waitR;
-  const center = a.startAt ? `<div class="rt-host">${t.gather}</div><div class="au-cd num" id="au-cd">${auLeft(a.startAt) || '…'}</div>` : `<div class="rt-brand">Mafia <em>PRO</em></div><div class="rt-host">${t.noHost}</div><div class="rt-n">${tt(t.readyN, { k, n: Math.max(n, a.min) })}</div>`;
+  const center = a.startAt ? `<div class="rt-host">${t.gather}</div><div class="au-cd num" id="au-cd">${auLeft(a.startAt) || '…'}</div>` : `<div class="rt-brand">Mafia <em>PRO</em></div><div class="rt-host">${a.scen && a.scen !== 'classic' && typeof rlInfo === 'function' ? esc(rlInfo(a.scen, 11).name) : t.noHost}</div><div class="rt-n">${tt(t.readyN, { k, n: Math.max(n, a.min) })}</div>`;
   return `${topbar(tt(u.tbTitle, { code: TB.code }), `${d.flag ? d.flag + ' ' : ''}${pub.mode === 'classic' ? t.classic : t.role} · ${t.gather}`)}<div class="stack au-lobby">
+    ${a.startAt && typeof auSpinHTML === 'function' ? auSpinHTML(a, n) : ''}
     ${roundTableHTML(seats, d.profiles || {}, center, marks, typeof tbRoom === 'function' ? tbRoom() : null, typeof tbTable === 'function' ? tbTable() : null)}
     <div class="au-line">${a.startAt ? tt(t.start, { s: `<b class="num" id="au-st">${auLeft(a.startAt)}</b>` }) : line}</div>
     ${on ? `<div class="okbox au-on">✓ ${t.iam}</div><button class="btn ghost sm" data-a="au-ready" data-on="0">${t.notReady}</button>` : `<button class="btn primary au-go" data-a="au-ready" data-on="1">${t.ready}</button>`}
     <div class="hint" style="text-align:center">${t.stay}</div>
-    <button class="btn" data-a="au-invite">${t.invite}</button>
+    <button class="btn" data-a="au-invite">${t.invite}</button>${typeof chatCallHTML === 'function' ? chatCallHTML(TB.code) : ''}
     ${typeof tbVoiceHTML === 'function' ? tbVoiceHTML(d, true) : ''}
     ${tbChatHTML(pub, d.me || { alive: true })}
     <div class="btn-row" style="justify-content:center"><button class="btn ghost sm" data-a="tb-leave" data-code="${esc(TB.code)}">${u.tbLeaveTable}</button></div></div>`;

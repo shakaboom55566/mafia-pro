@@ -311,7 +311,7 @@ function resolveNight(g) {
   if (thief && thief.stolen) {
     list.forEach(a => { if (a.actorId === thief.targets[0]) a.voided = true; });
     list = list.filter(a => !a.voided);
-    list.push({ id: uid(), actorId: thief.actorId, roleId: 'thief', ability: thief.stolen, targets: [thief.targets[1]], viaThief: true, fam: null });
+    list.push({ id: uid(), actorId: thief.actorId, roleId: 'thief', ability: thief.stolen, targets: [thief.targets[1]].concat(thief.stolen === 'hypno' ? ((list.find(x => x.ability === 'hypno' && x.actorId === thief.targets[0]) || { targets: [] }).targets.filter(x => x !== thief.targets[1]).slice(-1)) : []), viaThief: true, fam: null }); // v93: hypnosis needs two — the second is the one the Hypnotist named
     notes.push(tt(L.e.noteThief, { ability: ABILITY_LABEL[thief.stolen], target: label(P(g, thief.targets[1])) }));
   }
   // 1b. Saboteur block and Jailer: the victim's actions are void
@@ -383,7 +383,7 @@ function resolveNight(g) {
   // 6. Next-day effects
   list.filter(a => a.ability === 'drunk').forEach(a => { g.effects.voidVote[a.targets[0]] = g.night; quiet.push(tt(L.e.quietDrunk, { target: label(P(g, a.targets[0])) })); });
   list.filter(a => a.ability === 'altruist').forEach(a => { g.effects.bonusVote[a.targets[0]] = g.night; quiet.push(tt(L.e.quietAltruist, { target: label(P(g, a.targets[0])) })); });
-  list.filter(a => a.ability === 'hypno').forEach(a => { g.effects.hypno[a.targets[0]] = { day: g.night, to: a.targets[1] }; quiet.push(tt(L.e.quietHypno, { target: label(P(g, a.targets[0])), to: label(P(g, a.targets[1])) })); });
+  list.filter(a => a.ability === 'hypno' && a.targets.length > 1).forEach(a => { g.effects.hypno[a.targets[0]] = { day: g.night, to: a.targets[1] }; quiet.push(tt(L.e.quietHypno, { target: label(P(g, a.targets[0])), to: label(P(g, a.targets[1])) })); });
   // diplomacy pack: effects on tomorrow's vote
   list.forEach(a => {
     const t = a.targets && a.targets[0]; if (!t) return; const tl = label(P(g, t)); const actor = P(g, a.actorId);

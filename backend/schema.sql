@@ -787,3 +787,15 @@ CREATE TABLE IF NOT EXISTS ny_gifts (
   status  TEXT NOT NULL,             -- pending | working | sent | quiet (news are off) | blocked | failed
   at      INTEGER NOT NULL
 );
+-- v93: the line-up of a table without a host ('roulette' — drawn at the countdown); the last call of a group
+CREATE TABLE IF NOT EXISTS auto_scen (
+  code TEXT PRIMARY KEY,
+  scen TEXT NOT NULL,
+  pick TEXT
+);
+CREATE TABLE IF NOT EXISTS chat_calls (
+  chat_id INTEGER PRIMARY KEY,
+  at      INTEGER NOT NULL,
+  by_id   INTEGER NOT NULL,
+  msg_id  INTEGER                     -- pinned by the bot, taken off after three hours
+);
