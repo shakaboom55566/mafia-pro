@@ -32,7 +32,7 @@ function giftBits(el) { const c = ['#f0cd7a', '#b48cf0', '#ec6864', '#96dca0', '
 async function giftOpen() {
   if (GF.busy) return; GF.busy = true; GF.st = 'box'; giftDraw(); tgHaptic('light'); const [d] = await Promise.all([api('/api/gift/open', {}), new Promise(r => setTimeout(r, 1100))]); GF.busy = false;
   if (!d || !d.ok) { GF.st = 'err'; tgHaptic('error'); giftDraw(); return; }
-  if (d.skins) { S.skins.owned = d.skins.owned || S.skins.owned; S.skins.equipped = d.skins.equipped || S.skins.equipped; } if (S.cloud) S.cloud.gift = null; if (typeof CLOUD !== 'undefined' && CLOUD.me) CLOUD.me.gift = null;
+  if (d.skins) { S.skins.owned = d.skins.owned || S.skins.owned; S.skins.equipped = d.skins.equipped || S.skins.equipped; } if (typeof CLOUD !== 'undefined' && CLOUD.me) CLOUD.me.gift = { kind: 'taken' };
   GF.skin = d.skin || ''; GF.st = 'open'; save(); render(); giftDraw(); const el = document.querySelector('#gift'); if (el) giftBits(el); tgHaptic('success');
 }
 function giftClick(e) {
@@ -41,6 +41,23 @@ function giftClick(e) {
   if (a === 'later') GF.later = true; if (GF.busy) return; GF.st = ''; giftDraw();
 }
 /* a gift waits: shown over the app once per opening; never over a running game */
-function giftCheck() { const g = typeof CLOUD !== 'undefined' && CLOUD.me && CLOUD.me.gift; if (!g || GF.st || GF.later || GF.busy) return; if (S.screen === 'table' || (S.screen === 'game' && S.game && !S.game.winner)) return; GF.st = 'box'; giftDraw(); }
+function giftCheck() { const g = typeof CLOUD !== 'undefined' && CLOUD.me && CLOUD.me.gift; if (!g || g.kind !== 'ny2027' || GF.st || GF.later || GF.busy) return; if (S.screen === 'table' || (S.screen === 'game' && S.game && !S.game.winner)) return; GF.st = 'box'; giftDraw(); }
 { const inner = cloudSync; cloudSync = async function () { const r = await inner.apply(this, arguments); try { giftCheck(); } catch (e) {} return r; }; }
+/* the Sheriff on the home screen (the owner, 31.12): leans out of his card and holds the gift out; once it is taken he stays and shows a heart with his fingers till the promotion ends */
+const GS_HEART = 'M0 5C-5-3-15 1-12 10-10 17-3 20 0 25 3 20 10 17 12 10 15 1 5-3 0 5z';
+const GS_HAND = `<g transform="translate(6 34) rotate(-6 50 60)" stroke="#a87850" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M31 66C29 52 40 45 54 46l18 3c11 2 15 12 14 26-1 17-9 28-23 30l-17-1C35 99 32 82 31 66z" fill="#e8c4a0"/><path d="M66 63L42 20" stroke="#a87850" stroke-width="17"/><path d="M66 63L42 20" stroke="#e8c4a0" stroke-width="13.6"/><path d="M38 17l5-3" stroke="#f6dfc6" stroke-width="5"/><path d="M40 80L60 24" stroke="#a87850" stroke-width="18"/><path d="M40 80L60 24" stroke="#edcdab" stroke-width="14.6"/><path d="M59 20l5 2" stroke="#fbe9d6" stroke-width="5.5"/><g fill="#e8c4a0"><rect x="56" y="56" width="32" height="16" rx="8"/><rect x="56" y="71" width="31" height="15.5" rx="7.7"/><rect x="55" y="85.5" width="27" height="14.5" rx="7.2"/></g></g><g class="gs-heart"><path transform="translate(52 6)" d="${GS_HEART}" fill="#ff4d5e" stroke="#fff" stroke-width="1.6"/></g>`;
+const GS_T = { ru: ['Забрать подарок', 'до 7 января'], uk: ['Забрати подарунок', 'до 7 січня'], en: ['Take your gift', 'until 7 January'], pl: ['Odbierz prezent', 'do 7 stycznia'], hy: ['Վերցնել նվերը', 'մինչև հունվարի 7-ը'] };
+function giftSheriffHTML() {
+  if (!TG.app || typeof CLOUD === 'undefined' || !CLOUD.me || !CLOUD.me.gift) return ''; const took = CLOUD.me.gift.kind === 'taken', t = GS_T[L.code] || GS_T.en;
+  const man = roleArt('sheriff', 'scene').replace(/^<svg [^>]*>/, '<svg x="74" y="10" width="78" height="100" viewBox="34 20 132 169" preserveAspectRatio="xMidYMid slice">'), box = GF_BOX.replace('<svg viewBox="0 0 240 240" class="gf-svg" aria-hidden="true">', '<svg x="0" y="42" width="78" height="78" viewBox="0 0 240 240">');
+  const pic = `<span class="gs-pic"><img class="gs-img" src="${SKIN_BASE}gift-sheriff${took ? '-love' : ''}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('noimg')">${took ? `<img class="gs-hrt" src="${SKIN_BASE}gift-heart.webp" alt="" draggable="false">` : ''}</span>`; // painted by the owner in Gemini (31.12.2026); the drawn one below shows only if the picture did not load
+  return `<div class="gs-wrap"><button class="gs${took ? ' took' : ''}" data-a="${took ? 'gift-heart' : 'gift-take'}" aria-label="${took ? '🫰' : t[0] + ', ' + t[1]}">${pic}<svg class="gs-svg" viewBox="0 0 160 124" aria-hidden="true"><defs><linearGradient id="gsf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3a0"/><stop offset=".5" stop-color="#a8701f"/><stop offset="1" stop-color="#f0cd7a"/></linearGradient></defs>
+    <g transform="rotate(5 113 60)"><rect x="68" y="4" width="90" height="112" rx="11" fill="url(#gsf)"/><rect x="72" y="8" width="82" height="104" rx="8" fill="#17111c"/>${man}</g>
+    <g class="gs-arm"><path d="M124 118C104 122 84 116 70 104l8-17c12 8 26 11 40 8z" fill="#4a3a26"/><path d="M124 118C104 122 84 116 70 104l3-6c14 11 32 16 50 13z" fill="#33271a"/><path d="M80 88l-9 17-6-4 8-17z" fill="#efe6d6"/>${took ? `<g transform="translate(8 30) scale(.78)">${GS_HAND}</g>` : `${box}<path d="M73 86c-6-5-14-6-19-3-3 2-2 6 1 6l7 1c-4 1-8 3-7 6 1 2 4 2 7 1-3 2-4 5-2 6 3 2 9 0 13-3z" fill="#e8c4a0" stroke="#b98d64" stroke-width="1.2" stroke-linejoin="round"/>`}</g></svg>
+    ${took ? '' : `<span class="gs-pill"><b>${t[0]}</b><small>${t[1]}</small></span>`}</button></div>`;
+}
+/* a tap on the Sheriff with the heart: a few hearts fly up */
+ACT['gift-heart'] = function (el) { tgHaptic('light'); if (!el || !el.appendChild || el.querySelector('.gs-fly')) return; const d = document.createElement('span'); d.className = 'gs-fly'; d.innerHTML = [0, 1, 2, 3, 4].map(i => `<i style="--x:${[-34, 14, -10, 34, -22][i]}px;animation-delay:${i * .09}s"><svg viewBox="-15 -2 30 28"><path d="${GS_HEART}" fill="#ff4d5e"/></svg></i>`).join(''); el.appendChild(d); setTimeout(() => d.remove(), 1700); };
+ACT['gift-take'] = function () { if (GF.busy) return; GF.later = false; GF.st = 'box'; giftOpen(); };
+{ const inner = homeScreen; homeScreen = function () { const h = inner.apply(this, arguments), s = giftSheriffHTML(), i = s ? h.indexOf('<div class="menu">') : -1; return i < 0 ? h : h.slice(0, i) + s + h.slice(i); }; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && TG.app && Date.now() > 1798740000000 && Date.now() < 1798740000000 + 86400000 && !GF.st && !GF.later) cloudSync(); }); // the app was already open at midnight

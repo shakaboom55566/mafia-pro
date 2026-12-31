@@ -7,6 +7,7 @@ import { newsOptOutSql } from './privacy.js';
 import { pickLang } from './texts.js';
 
 export const NY = [['AM', 'hy', Date.UTC(2026, 11, 31, 20) / 1000], ['UA', 'uk', Date.UTC(2026, 11, 31, 22) / 1000], ['PL', 'pl', Date.UTC(2026, 11, 31, 23) / 1000]]; // [country, its language, midnight]
+export const PROMO_END = Date.UTC(2027, 0, 7, 23) / 1000; // the owner, 31.12 21:45: whoever got no gift takes it from the Sheriff on the home screen, through 7 January (Warsaw); one gift per account
 const LAST = 12 * 3600; // the queue is served for 12 hours, new names are added in the first hour only
 export const NY_SKINS = Object.keys(SKINS).filter(id => SKINS[id].rarity === 'epic' && !SKINS[id].season && !isRoom(id) && !isFrame(id) && !isTable(id));
 export const NY_TEXT = {
@@ -18,12 +19,12 @@ export const NY_TEXT = {
 };
 export async function runNewYearCron(env, bot, ts = Math.floor(Date.now() / 1000)) {
   const on = NY.filter(x => ts >= x[2] && ts < x[2] + LAST); if (!on.length) return null;
-  for (const [cc, lang, at] of on) if (ts < at + 3600) await env.DB.prepare("INSERT OR IGNORE INTO ny_gifts (tg_id, country, status, at) SELECT u.tg_id, ?1, 'pending', ?3 FROM users u LEFT JOIN user_countries c ON c.tg_id = u.tg_id WHERE c.country = ?1 OR (COALESCE(c.country, '') = '' AND substr(COALESCE(u.lang, ''), 1, 2) = ?2)").bind(cc, lang, ts).run();
-  const rows = (await env.DB.prepare(`SELECT g.tg_id, g.country, u.lang, (u.${newsOptOutSql}) AS news FROM ny_gifts g JOIN users u ON u.tg_id = g.tg_id WHERE g.status = 'pending' ORDER BY u.seen_at DESC LIMIT ?1`).bind(Math.max(1, Number(env.NY_BATCH) || 35)).all()).results || []; let sent = 0;
+  for (const [cc, lang, at] of on) if (ts < at + 3600) await env.DB.prepare("INSERT INTO ny_gifts (tg_id, country, status, at) SELECT u.tg_id, ?1, 'pending', ?3 FROM users u LEFT JOIN user_countries c ON c.tg_id = u.tg_id WHERE c.country = ?1 OR (COALESCE(c.country, '') = '' AND substr(COALESCE(u.lang, ''), 1, 2) = ?2) ON CONFLICT(tg_id) DO UPDATE SET country = ?1, status = 'pending' WHERE ny_gifts.status = 'promo' AND ny_gifts.at < ?4").bind(cc, lang, ts, at).run(); // took the gift before midnight: the greetings still come, without a second gift
+  const rows = (await env.DB.prepare(`SELECT g.tg_id, g.country, g.skin, u.lang, (u.${newsOptOutSql}) AS news FROM ny_gifts g JOIN users u ON u.tg_id = g.tg_id WHERE g.status = 'pending' ORDER BY u.seen_at DESC LIMIT ?1`).bind(Math.max(1, Number(env.NY_BATCH) || 35)).all()).results || []; let sent = 0;
   for (const r of rows) {
     if (!(await env.DB.prepare("UPDATE ny_gifts SET status = 'working', at = ?2 WHERE tg_id = ?1 AND status = 'pending'").bind(r.tg_id, ts).run()).meta.changes) continue;
     let st = 'quiet', m = null;
-    if (r.news) { const L = NY_TEXT[pickLang(r.lang)] || NY_TEXT.ru; try { m = await bot.send(r.tg_id, L.t + '\n\n' + L.g, bot.playButton(L.b, env.APP_URL)); } catch (e) {} st = m && m.ok ? 'sent' : m && m.error_code === 429 ? 'pending' : m && [400, 403].includes(m.error_code) ? 'blocked' : 'failed'; }
+    if (r.news) { const L = NY_TEXT[pickLang(r.lang)] || NY_TEXT.ru; try { m = await bot.send(r.tg_id, L.t + (r.skin == null ? '\n\n' + L.g : ''), bot.playButton(r.skin == null ? L.b : '🎲 Mafia Pro', env.APP_URL)); } catch (e) {} st = m && m.ok ? 'sent' : m && m.error_code === 429 ? 'pending' : m && [400, 403].includes(m.error_code) ? 'blocked' : 'failed'; }
     await env.DB.prepare('UPDATE ny_gifts SET status = ?2 WHERE tg_id = ?1').bind(r.tg_id, st).run(); if (st === 'sent') sent++; if (st === 'pending') break; // Telegram asks to slow down: the rest next minute
   }
   for (const [cc, , at] of on) if (ts >= at + 180) await report(env, bot, cc, at, ts);
@@ -40,9 +41,10 @@ async function report(env, bot, cc, at, ts) {
 }
 
 /* a box not opened yet: /api/me → gift */
-export async function giftOf(env, tgId) { const r = await env.DB.prepare('SELECT 1 FROM ny_gifts WHERE tg_id = ?1 AND skin IS NULL').bind(tgId).first(); return r ? { kind: 'ny2027' } : null; }
+export async function giftOf(env, tgId, ts = Math.floor(Date.now() / 1000)) { const r = await env.DB.prepare('SELECT skin FROM ny_gifts WHERE tg_id = ?1').bind(tgId).first(); return r ? (r.skin == null ? { kind: 'ny2027' } : ts < PROMO_END ? { kind: 'taken' } : null) : ts < PROMO_END ? { kind: 'promo' } : null; }
 /* open it: the skin is drawn once and given once, however many times the button is tapped or the answer is lost */
 export async function openGift(env, tgId, ts = Math.floor(Date.now() / 1000)) {
+  if (ts < PROMO_END) await env.DB.prepare("INSERT OR IGNORE INTO ny_gifts (tg_id, country, status, at) VALUES (?1, 'XX', 'promo', ?2)").bind(tgId, ts).run(); // no gift yet — the promotion
   const row = await env.DB.prepare('SELECT skin FROM ny_gifts WHERE tg_id = ?1').bind(tgId).first(); if (!row) return { ok: false, error: 'no_gift' };
   const own = await ownedSkins(env, tgId, false), free = NY_SKINS.filter(x => !own.includes(x)); const pick = free.length ? free[crypto.getRandomValues(new Uint32Array(1))[0] % free.length] : '';
   await env.DB.batch([env.DB.prepare('UPDATE ny_gifts SET skin = ?2 WHERE tg_id = ?1 AND skin IS NULL').bind(tgId, pick),
