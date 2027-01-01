@@ -449,6 +449,14 @@ console.log('admin: full access grants (bot commands + API)');
   const rv = await (await post('/api/admin/revoke', { initData: adm, q: '601' })).json(); ok(rv.ok && !rv.grants.some(x => x.tgId === 601) && rv.grants.some(x => x.tgId === 603), 'revoke via API by id');
   eq((await (await post('/api/me', { initData: usr })).json()).owned.allUntil, 0, 'allUntil cleared');
   await hook(msg(user(777, 'ru'), '/help')); ok(lastTo(777).params.text.includes('/grant'), 'admin help');
+  // 31.12.2026: the VIP list — apart from the admins, with who gave the access
+  const vl = (await (await post('/api/admin/grants', { initData: adm })).json()).grants; ok(vl.find(x => x.tgId === 603).by === 'admin' && vl.every(x => ['admin', 'invite'].includes(x.by)), 'VIP: who gave it');
+  await hook(msg(user(777, 'ru'), '/vip')); ok(lastTo(777).params.text.includes('VIP-список') && lastTo(777).params.text.includes('Выдали вы'), '/vip lists');
+  await hook(msg(user(777, 'ru'), '/vip @marek_w 7')); ok(lastTo(777).params.text.includes('Marek') && (await listOf()).includes(602), '/vip adds');
+  const mk = await (await post('/api/me', { initData: await initData(U602) })).json(); ok(mk.admin === false && mk.owned.allUntil > Date.now(), 'VIP opens the cards and does not make an admin');
+  await hook(msg(user(777, 'ru'), '/vip @marek_w off')); ok(!(await listOf()).includes(602), '/vip off removes');
+  await hook(msg(U601, '/vip @maria_k 30')); ok(!(await listOf()).includes(601), 'a player cannot give himself VIP');
+  async function listOf() { return (await (await post('/api/admin/grants', { initData: adm })).json()).grants.map(x => x.tgId); }
   // expired grants do not count
   await env.DB.prepare('UPDATE grants SET until = ?1 WHERE tg_id = 603').bind(now() - 10).run();
   ok(!(await (await post('/api/admin/grants', { initData: adm })).json()).grants.some(x => x.tgId === 603), 'expired grant not listed');

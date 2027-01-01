@@ -140,8 +140,14 @@ async function setGrant(env, bot, adminId, target, days, revoke) {
   return until;
 }
 async function listGrants(env) {
-  return ((await env.DB.prepare('SELECT g.tg_id, g.until, g.created_at, u.username, u.first_name, u.last_name FROM grants g LEFT JOIN users u ON u.tg_id = g.tg_id WHERE g.until > ?1 ORDER BY g.until').bind(now()).all()).results || [])
-    .map(r => ({ tgId: r.tg_id, name: rowName(r) || String(r.tg_id), username: r.username || '', until: r.until * 1000 }));
+  return ((await env.DB.prepare('SELECT g.tg_id, g.until, g.created_at, g.granted_by, u.username, u.first_name, u.last_name FROM grants g LEFT JOIN users u ON u.tg_id = g.tg_id WHERE g.until > ?1 ORDER BY g.until').bind(now()).all()).results || [])
+    .map(r => ({ tgId: r.tg_id, name: rowName(r) || String(r.tg_id), username: r.username || '', until: r.until * 1000, since: r.created_at * 1000, by: isAdmin(env, r.granted_by) ? 'admin' : 'invite' })); // by: an admin's VIP or the free days for an invitation
+}
+/* 31.12.2026 (the owner): the VIP list — who has the paid cards open; it never makes anyone an admin */
+function vipListText(list, lang) {
+  if (!list.length) return t(lang, 'vipNone');
+  const row = x => `• ${esc(x.name)}${x.username ? ' @' + esc(x.username) : ''} — ${fmtDate(x.until / 1000, lang)}`, part = by => list.filter(x => x.by === by).slice(0, 40).map(row).join('\n'); const a = part('admin'), b = part('invite');
+  return [t(lang, 'vipHead', { n: list.length }), a && t(lang, 'vipByAdmin') + '\n' + a, b && t(lang, 'vipByInvite') + '\n' + b, t(lang, 'vipHow')].filter(Boolean).join('\n\n');
 }
 async function ratingFor(env, tgId) {
   const r = await env.DB.prepare('SELECT points, games, wins, hosted FROM ratings WHERE tg_id = ?1').bind(tgId).first();
@@ -596,7 +602,7 @@ async function onText(env, bot, msg) {
   if (/^\/(help|rules)/.test(text)) return bot.send(chat, (isAdmin(env, u.id) ? t(lang, 'help') + '\n\n' + t(lang, 'adminHelp') + '\n' + t(lang, 'adminHelpPartner') + '\n' + t(lang, 'adminHelpClub') + '\n' + t(lang, 'adminHelpGrowth') + '\n' + t(lang, 'adminHelpBroadcast') + '\n' + t(lang, 'adminHelpEmeralds') + '\n' + t(lang, 'adminHelpRating') + '\n' + t(lang, 'adminHelpSkins') + '\n' + t(lang, 'adminHelpTrn') + '\n' + t(lang, 'adminHelpOfficial') + '\n🛡 /security — безопасность: инциденты, блокировки, режим\n📱 /social — Instagram, Facebook, TikTok: подключение, пауза, режим TikTok\n📣 /ads — реклама Meta: пауза, уведомления, кто пришёл' : t(lang, 'help')) + '\n\n' + privacyHelp(lang), play);
   if (isAdmin(env, u.id)) {
     if (/^\/security(?:@\w+)?(?:\s|$)/.test(text)) return onSecurityCommand(env, bot, msg);
-    const power = /^\/(players|broadcast|social|ads|grant|revoke|partner|partner_no|club_ok|club_no|emeralds|rating|official|official_off|cheat|uncheat)(?:@\w+)?(?:\s|$)/.exec(text);
+    const power = /^\/(players|broadcast|social|ads|grant|revoke|vip(?=(?:@\w+)?\s+\S)|partner|partner_no|club_ok|club_no|emeralds|rating|official|official_off|cheat|uncheat)(?:@\w+)?(?:\s|$)/.exec(text);
     if (power || (msg.reply_to_message && !text.startsWith('/'))) { // admin powers: every use is audited; all off in lockdown
       secAudit(env, u.id, power ? (power[1] === 'players' ? 'players_export' : power[1]) : 'post_reply', { detail: text.split(/\s+/).slice(0, 2).join(' ').slice(0, 60) });
       if (await isLockdown(env)) return bot.send(chat, LOCKED_TEXT);
@@ -613,10 +619,11 @@ async function onText(env, bot, msg) {
     if (/^\/(officials?|official_off|cheat|uncheat)(?:@\w+)?(?:\s|$)/.test(text)) return onOfficialCommand(env, bot, msg); // v77: official hosts, punishment for cheating
     if (/^\/skins?(?:@\w+)?(?:\s|$)/.test(text)) return onSkinCommand(env, bot, msg); // v68: give a player skins
     if (/^\/tournament(?:@\w+)?(?:\s|$)/.test(text)) return bot.send(chat, await tournamentStatusText(env)); // v63: the week's tournament
-    const g = /^\/(grant|revoke)(?:@\w+)?\s+(\S+)(?:\s+(\d+))?/.exec(text);
+    if (/^\/vip(?:@\w+)?\s*$/.test(text)) return bot.send(chat, vipListText(await listGrants(env), lang)); // the VIP list; /vip @user [days], /vip @user off — as /grant and /revoke
+    const g = /^\/(grant|revoke|vip)(?:@\w+)?\s+(\S+)(?:\s+(\d+|off))?/.exec(text);
     if (g) {
       const target = await findUser(env, g[2]); if (!target) return bot.send(chat, t(lang, 'adminNoUser', { q: esc(g[2]) }));
-      if (g[1] === 'revoke') { await setGrant(env, bot, u.id, target, 0, true); return bot.send(chat, t(lang, 'adminRevoked', { name: esc(rowName(target)) })); }
+      if (g[1] === 'revoke' || g[3] === 'off') { await setGrant(env, bot, u.id, target, 0, true); return bot.send(chat, t(lang, 'adminRevoked', { name: esc(rowName(target)) })); }
       const until = await setGrant(env, bot, u.id, target, Number(g[3]) || 30, false);
       return bot.send(chat, t(lang, 'adminGranted', { name: esc(rowName(target)), until: fmtDate(until, lang) }));
     }

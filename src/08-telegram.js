@@ -771,6 +771,16 @@ Object.assign(ACT, {
 });
 /* ---------- admin: grant full access (all cards / scenarios / packs) for a period ---------- */
 const ADM = { q: '', days: 30, grants: null, busy: false };
+/* 31.12.2026 (the owner): the VIP list is a panel of its own, apart from «Administrator» — who has the paid cards open and until when */
+function vipPanelHTML(fmt) {
+  const u = U(), all = ADM.grants || [];
+  const row = g => { const left = Math.max(1, Math.ceil((g.until - Date.now()) / 86400000)), ask = ADM.vipAsk === g.tgId; return `<div class="row vip-row" style="gap:8px"><div class="grow" style="min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(g.name)}</b>${g.username ? ` <span style="color:var(--muted)">@${esc(g.username)}</span>` : ''}</div><div class="hint" style="margin:0">${tt(u.vipTill, { date: fmt(g.until), n: left })}</div></div><button class="btn xs" data-a="vip-more" data-id="${g.tgId}" data-days="${left + 30}">${u.vipMore}</button><button class="btn xs ${ask ? 'primary' : 'ghost'}" data-a="adm-revoke" data-id="${g.tgId}">${ask ? u.vipSure : u.vipOff}</button></div>`; };
+  const part = (by, title) => { const l = all.filter(g => (g.by || 'admin') === by); return l.length ? `<div class="eyebrow" style="margin-top:12px">${title} · ${l.length}</div><div class="stack-s" style="margin-top:8px">${l.map(row).join('')}</div>` : ''; };
+  return `<div class="panel vip-panel" style="margin-top:12px;border-color:rgba(157,108,224,.6)"><div class="eyebrow gold">⭐ ${u.vipTitle}${ADM.grants ? ` · ${all.length}` : ''}</div><div class="hint" style="margin:6px 0 8px">${u.vipHint}</div>
+    <div class="row"><input class="input grow" id="adm-q" data-a="adm-q" placeholder="${u.adminPh}" value="${esc(ADM.q)}" autocomplete="off" autocapitalize="off"><input class="input" data-a="adm-days" type="number" min="1" max="3650" value="${ADM.days}" style="width:72px;flex:none" aria-label="${u.adminDays}"><span class="hint" style="margin:0">${u.adminDays}</span></div>
+    <button class="btn primary" style="margin-top:8px" data-a="adm-grant">${u.vipAdd}</button>
+    ${ADM.grants ? (all.length ? part('admin', u.vipByAdmin) + part('invite', u.vipByInvite) : `<div class="hint" style="margin-top:10px">${u.vipNone}</div>`) : `<div class="hint" style="margin-top:6px">${u.frLoading}</div>`}</div>`;
+}
 function adminPanelHTML() {
   if (!TG.app || !apiBase() || !S.cloud || !S.cloud.admin) return '';
   const u = U(); if (!ADM.grants && !ADM.busy) { ADM.busy = true; setTimeout(async () => { const d = await api('/api/admin/grants', {}); ADM.grants = d.ok ? d.grants : []; ADM.busy = false; render(); }, 0); }
@@ -781,12 +791,7 @@ function adminPanelHTML() {
   const crow = c => `<div class="row" style="gap:8px">${clubLogoHTML(c)}<div class="grow" style="min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(c.name)}</b>${c.city ? ` · ${esc(c.city)}` : ''} · <span style="color:${c.status === 'active' ? '#9fe0ab' : c.status === 'pending' ? 'var(--gold-2)' : 'var(--muted)'}">${c.status === 'active' ? u.admActive : c.status === 'pending' ? u.admPending : u.admRejected}</span></div><div class="hint" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.owner)}${c.ownerUsername ? ' @' + esc(c.ownerUsername) : ''} · ${tt(u.clubMembers, { n: c.members })}${c.about ? ' · ' + esc(c.about) : ''}</div></div>${c.status !== 'active' ? `<button class="btn xs primary" data-a="adm-club" data-id="${c.id}" data-ok="1">${u.clubApprove}</button>` : ''}${c.status !== 'rejected' ? `<button class="btn xs ghost" data-a="adm-club" data-id="${c.id}" data-ok="0">${u.clubReject}</button>` : ''}</div>`;
   const clubsAdm = `<div class="eyebrow" style="margin-top:12px">${u.clubAdminTitle}${ADM.clubs ? ` · ${ADM.clubs.length}` : ''}</div>${ADM.clubs ? (ADM.clubs.length ? `<div class="stack-s" style="margin-top:8px">${ADM.clubs.map(crow).join('')}</div>` : `<div class="hint" style="margin-top:6px">—</div>`) : `<div class="hint" style="margin-top:6px">${u.frLoading}</div>`}`;
   const partners = `<div class="eyebrow" style="margin-top:12px">${u.admPartners}${ADM.partners ? ` · ${ADM.partners.length}` : ''}</div>${ADM.partners ? (ADM.partners.length ? `<div class="stack-s" style="margin-top:8px">${ADM.partners.map(prow).join('')}</div>` : `<div class="hint" style="margin-top:6px">—</div>`) : `<div class="hint" style="margin-top:6px">${u.frLoading}</div>`}`;
-  const rows = (ADM.grants || []).map(g => `<div class="row" style="gap:8px"><div class="grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(g.name)}</b>${g.username ? ` <span style="color:var(--muted)">@${esc(g.username)}</span>` : ''} · ${fmt(g.until)}</div><button class="btn xs ghost" data-a="adm-revoke" data-id="${g.tgId}">${u.adminRevoke}</button></div>`).join('');
-  return `<div class="panel" style="margin-top:12px;border-color:rgba(240,205,122,.5)"><div class="eyebrow gold">${u.adminTitle}</div><div class="hint" style="margin:6px 0 8px">${u.adminHint}</div>
-    <div class="row"><input class="input grow" id="adm-q" data-a="adm-q" placeholder="${u.adminPh}" value="${esc(ADM.q)}" autocomplete="off" autocapitalize="off"><input class="input" data-a="adm-days" type="number" min="1" max="3650" value="${ADM.days}" style="width:72px;flex:none" aria-label="${u.adminDays}"><span class="hint" style="margin:0">${u.adminDays}</span></div>
-    <button class="btn primary" style="margin-top:8px" data-a="adm-grant">${u.adminGrant}</button>
-    <div class="eyebrow" style="margin-top:12px">${u.adminGrants}${ADM.grants ? ` · ${ADM.grants.length}` : ''}</div>
-    ${ADM.grants ? (rows ? `<div class="stack-s" style="margin-top:8px">${rows}</div>` : `<div class="hint" style="margin-top:6px">—</div>`) : `<div class="hint" style="margin-top:6px">${u.frLoading}</div>`}
+  return vipPanelHTML(fmt) + `<div class="panel" style="margin-top:12px;border-color:rgba(240,205,122,.5)"><div class="eyebrow gold">${u.adminTitle}</div>
     ${typeof admSkinsPanelHTML === 'function' ? admSkinsPanelHTML() : ''}${typeof admRatingPanelHTML === 'function' ? admRatingPanelHTML() : ''}${partners}${clubsAdm}</div>`;
 }
 Object.assign(ACT, {
@@ -799,7 +804,8 @@ Object.assign(ACT, {
   },
   async 'adm-club'(el) { const d = await api('/api/admin/club', { id: Number(el.dataset.id), approve: el.dataset.ok === '1' }); if (!d.ok) { toast(U().tgOffline); return; } ADM.clubs = d.clubs || []; CL.at = 0; tgHaptic('success'); render(); },
   async 'adm-partner'(el) { const d = await api('/api/admin/partner', { q: String(el.dataset.id), approve: el.dataset.ok === '1' }); if (!d.ok) { toast(U().tgOffline); return; } ADM.partners = d.partners || []; ADM.clubs = null; CL.at = 0; CLOUD.clubs = null; tgHaptic('success'); render(); },
-  async 'adm-revoke'(el) { const d = await api('/api/admin/revoke', { q: String(el.dataset.id) }); if (!d.ok) { toast(U().tgOffline); return; } ADM.grants = d.grants || []; toast(U().adminRevoked); render(); }
+  async 'vip-more'(el) { const d = await api('/api/admin/grant', { q: String(el.dataset.id), days: Math.min(3650, Number(el.dataset.days) || 30) }); if (!d.ok) { toast(U().tgOffline); return; } ADM.grants = d.grants || ADM.grants; ADM.vipAsk = 0; toast(tt(U().adminGranted, { name: d.granted.name, date: new Date(d.granted.until).toLocaleDateString() })); tgHaptic('success'); render(); },
+  async 'adm-revoke'(el) { const id = Number(el.dataset.id); if (ADM.vipAsk !== id) { ADM.vipAsk = id; render(); return; } ADM.vipAsk = 0; const d = await api('/api/admin/revoke', { q: String(el.dataset.id) }); if (!d.ok) { toast(U().tgOffline); return; } ADM.grants = d.grants || []; toast(U().adminRevoked); render(); }
 });
 /* global rating panel on the ratings screen; Telegram rating line on my profile */
 /* one row of a server rating (the overall top, v83: a country's top) */

@@ -1,6 +1,6 @@
 {
   "name": "mafia-pro",
-  "version": "1.70.1",
+  "version": "1.70.2",
   "private": true,
   "description": "Mafia Pro — Telegram Mini App для ведущего живой мафии (ru/uk/en/pl/hy)",
   "scripts": {

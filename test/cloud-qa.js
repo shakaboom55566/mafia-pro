@@ -191,6 +191,9 @@ const path = require('path'); const http = require('http');
   ok(lastTo(701).params.text.includes('full access'), 'player notified');
   const meGrant = await env.DB.prepare('SELECT until FROM grants WHERE tg_id = 701').first(); ok(meGrant && meGrant.until > Date.now() / 1000 + 29 * 86400, '30 days');
   await p.screenshot({ path: path.join(__dirname, '..', '..', 'qa-shots', 'cloud-admin.png') }).catch(() => {});
+  ok(await S(() => { const v = document.querySelector('.vip-panel'); return !!v && !!v.querySelector('[data-a="vip-more"][data-id="701"]'); }), 'the VIP list is a panel of its own with the player in it');
+  await p.click('[data-a="vip-more"][data-id="701"]'); await p.waitForTimeout(500); ok(await S(() => ADM.grants.find(g => g.tgId === 701).until > Date.now() + 58 * 86400000), 'VIP: +30 days on top of what is left');
+  await p.click('[data-a="adm-revoke"][data-id="701"]'); await p.waitForTimeout(150); ok(await S(() => ADM.grants.some(g => g.tgId === 701)), 'removing asks first');
   await p.click('[data-a="adm-revoke"][data-id="701"]'); await p.waitForTimeout(500);
   ok(await S(() => !ADM.grants.some(g => g.username === 'nika_m')), 'revoked');
   // full access as seen by the player: everything owned, shop banner
