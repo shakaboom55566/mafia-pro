@@ -2,7 +2,7 @@
    language and a call to open a gift box in the app (src/32-gift.js): a random Epic skin he does not have yet (not the season's one), drawn when
    he opens it. Country — from the profile; without one, by the language
    (uk / pl / hy). Once per player (ny_gifts); in portions from the every-minute cron; who switched the news off finds the box in the app without a message. */
-import { SKINS, equippedSkins, isRoom, isFrame, isTable, ownedSkins } from './skins.js';
+import { SKINS, skinName, equippedSkins, isRoom, isFrame, isTable, ownedSkins } from './skins.js';
 import { newsOptOutSql } from './privacy.js';
 import { pickLang } from './texts.js';
 
@@ -51,4 +51,25 @@ export async function openGift(env, tgId, ts = Math.floor(Date.now() / 1000)) {
     env.DB.prepare("INSERT INTO purchases (tg_id, kind, item, stars, payload, status, created_at, paid_at) SELECT tg_id, 'skin', skin, 0, ?2, 'reward', ?3, ?3 FROM ny_gifts WHERE tg_id = ?1 AND skin != '' AND NOT EXISTS (SELECT 1 FROM purchases WHERE tg_id = ?1 AND payload = ?2)").bind(tgId, `ny2027:${tgId}`, ts)]);
   const skin = (await env.DB.prepare('SELECT skin FROM ny_gifts WHERE tg_id = ?1').bind(tgId).first()).skin; if (skin && row.skin == null) await env.DB.prepare('INSERT OR IGNORE INTO user_skins (tg_id, role, skin, updated_at) VALUES (?1, ?2, ?3, ?4)').bind(tgId, SKINS[skin].role, skin, ts).run();
   return { ok: true, skin, equipped: await equippedSkins(env, tgId) };
+}
+
+/* 1.01.2027 (the owner): everyone who opened the box — who, which skin, when; to an admin in private only (/gifts), in messages under Telegram's limit */
+const gEsc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+export async function giftsReport(env) {
+  const rows = (await env.DB.prepare("SELECT g.tg_id, g.country, g.status, g.skin, u.username, u.first_name, u.last_name, (SELECT MAX(p.paid_at) FROM purchases p WHERE p.tg_id = g.tg_id AND p.payload = 'ny2027:' || g.tg_id) AS opened FROM ny_gifts g LEFT JOIN users u ON u.tg_id = g.tg_id WHERE g.skin IS NOT NULL ORDER BY opened DESC, g.tg_id").all()).results || [];
+  const wait = ((await env.DB.prepare('SELECT COUNT(*) AS n FROM ny_gifts WHERE skin IS NULL').first()) || { n: 0 }).n;
+  const when = ts => ts ? new Date(ts * 1000).toLocaleString('ru-RU', { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const line = (r, i) => `${i + 1}. ${gEsc([r.first_name, r.last_name].filter(Boolean).join(' ').slice(0, 60) || r.tg_id)}${r.username ? ' @' + gEsc(r.username) : ` (id ${r.tg_id})`} — ${r.skin ? '«' + gEsc(skinName(r.skin, 'ru')) + '»' : 'все эпики уже были'}${r.opened ? ', ' + when(r.opened) : ''}`;
+  const parts = [['AM', CITY.AM], ['UA', CITY.UA], ['PL', CITY.PL], ['XX', '⭐ У Шерифа на главном экране']];
+  const lines = [`🎁 <b>Новогодние подарки</b>\n\nПолучили: ${rows.length}\nЕщё не открыли коробку из поздравления: ${wait}\nВремя — по Варшаве.`];
+  for (const [cc, title] of parts) { const l = rows.filter(r => r.country === cc); if (l.length) lines.push(`\n<b>${title}: ${l.length}</b>`, ...l.map(line)); }
+  const out = ['']; for (const l of lines) { if (out[out.length - 1].length + l.length > 3800) out.push(''); out[out.length - 1] += (out[out.length - 1] ? '\n' : '') + l; }
+  return out;
+}
+/* the owner asked for it on 1 January: sent once by itself, later by /gifts */
+export async function sendGiftsOnce(env, bot, ts = Math.floor(Date.now() / 1000)) {
+  if (ts > Date.UTC(2027, 0, 2) / 1000) return false;
+  if (!(await env.DB.prepare("INSERT OR IGNORE INTO discord_cfg (key, value, updated_at) VALUES ('ny:gifts:0101', ?1, ?2)").bind(String(ts), ts).run()).meta.changes) return false;
+  const texts = await giftsReport(env); for (const id of String(env.ADMIN_IDS || '').split(',').map(x => Number(x.trim())).filter(Boolean)) for (const x of texts) await bot.send(id, x).catch(() => {});
+  return true;
 }

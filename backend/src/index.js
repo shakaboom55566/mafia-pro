@@ -69,7 +69,7 @@ import { ownedSkins, equippedSkins, equippedOf, equipSkin, grantSeasonSkin, skin
 import { PACK, isPack, packGrant, boughtPacks, changeStmts, balanceOf, ledgerOf, emeraldsInfo, epicPrice, skinPrice, framePrice, PACKS as EM_PACKS } from './emeralds.js';
 import { officialInfo, officialSet, officialList, pendingApps, applyForm, decideApp, buyLicense, appoint, revoke as revokeOfficial, punish, pardon, penaltiesList, rewardGame, estimateFor, officialsText, runOfficialCron, license as officialLicense, limits as officialLimits, OFFICIAL_RANK_K } from './official.js';
 import { tournamentView, joinTournament, openTournament, drawRound, setTableHost, closeTournament, setTournament, creditGame, borrowsSkins, runTournamentCron, tournamentStatusText, currentTournament, takeTable } from './tournament.js';
-import { runNewYearCron, giftOf, openGift } from './newyear.js';
+import { runNewYearCron, giftOf, openGift, giftsReport, sendGiftsOnce } from './newyear.js';
 import { makeChats } from './chats.js'; // v92: Telegram groups — their clubs, results as a GIF
 import { makeAuto, isAuto } from './auto.js'; // v91: tables without a host — the program runs the game
 import { runTableMenuCron } from './table-menu.js'; // v90: «You are at the table» on the bot's menu button
@@ -602,7 +602,7 @@ async function onText(env, bot, msg) {
   if (/^\/(help|rules)/.test(text)) return bot.send(chat, (isAdmin(env, u.id) ? t(lang, 'help') + '\n\n' + t(lang, 'adminHelp') + '\n' + t(lang, 'adminHelpPartner') + '\n' + t(lang, 'adminHelpClub') + '\n' + t(lang, 'adminHelpGrowth') + '\n' + t(lang, 'adminHelpBroadcast') + '\n' + t(lang, 'adminHelpEmeralds') + '\n' + t(lang, 'adminHelpRating') + '\n' + t(lang, 'adminHelpSkins') + '\n' + t(lang, 'adminHelpTrn') + '\n' + t(lang, 'adminHelpOfficial') + '\n🛡 /security — безопасность: инциденты, блокировки, режим\n📱 /social — Instagram, Facebook, TikTok: подключение, пауза, режим TikTok\n📣 /ads — реклама Meta: пауза, уведомления, кто пришёл' : t(lang, 'help')) + '\n\n' + privacyHelp(lang), play);
   if (isAdmin(env, u.id)) {
     if (/^\/security(?:@\w+)?(?:\s|$)/.test(text)) return onSecurityCommand(env, bot, msg);
-    const power = /^\/(players|broadcast|social|ads|grant|revoke|vip(?=(?:@\w+)?\s+\S)|partner|partner_no|club_ok|club_no|emeralds|rating|official|official_off|cheat|uncheat)(?:@\w+)?(?:\s|$)/.exec(text);
+    const power = /^\/(players|broadcast|social|ads|gifts|grant|revoke|vip(?=(?:@\w+)?\s+\S)|partner|partner_no|club_ok|club_no|emeralds|rating|official|official_off|cheat|uncheat)(?:@\w+)?(?:\s|$)/.exec(text);
     if (power || (msg.reply_to_message && !text.startsWith('/'))) { // admin powers: every use is audited; all off in lockdown
       secAudit(env, u.id, power ? (power[1] === 'players' ? 'players_export' : power[1]) : 'post_reply', { detail: text.split(/\s+/).slice(0, 2).join(' ').slice(0, 60) });
       if (await isLockdown(env)) return bot.send(chat, LOCKED_TEXT);
@@ -619,6 +619,7 @@ async function onText(env, bot, msg) {
     if (/^\/(officials?|official_off|cheat|uncheat)(?:@\w+)?(?:\s|$)/.test(text)) return onOfficialCommand(env, bot, msg); // v77: official hosts, punishment for cheating
     if (/^\/skins?(?:@\w+)?(?:\s|$)/.test(text)) return onSkinCommand(env, bot, msg); // v68: give a player skins
     if (/^\/tournament(?:@\w+)?(?:\s|$)/.test(text)) return bot.send(chat, await tournamentStatusText(env)); // v63: the week's tournament
+    if (/^\/gifts(?:@\w+)?\s*$/.test(text)) { for (const x of await giftsReport(env)) await bot.send(chat, x); return; } // 1.01.2027: who opened the New Year box
     if (/^\/vip(?:@\w+)?\s*$/.test(text)) return bot.send(chat, vipListText(await listGrants(env), lang)); // the VIP list; /vip @user [days], /vip @user off — as /grant and /revoke
     const g = /^\/(grant|revoke|vip)(?:@\w+)?\s+(\S+)(?:\s+(\d+|off))?/.exec(text);
     if (g) {
@@ -2415,6 +2416,7 @@ export default {
     if (!minute) ctx.waitUntil(runSeasonCron(env, new Bot(env)).catch(e => console.error('season cron', e && e.stack || e))); // v55: a finished season → results, ratings back to 1000
     if (!minute) ctx.waitUntil(runTournamentCron(env, new Bot(env)).catch(e => console.error('tournament cron', e && e.stack || e))); // v63: Monday 12:00 registration opens, Saturday the games begin, Monday 00:00 prizes
     if (!minute) ctx.waitUntil(runOfficialCron(env, new Bot(env)).catch(e => console.error('official cron', e && e.stack || e))); // v77: the official host's licence ends soon / ended
+    if (minute) ctx.waitUntil(sendGiftsOnce(env, new Bot(env)).catch(e => console.error('gifts report', e && e.stack || e))); // 1.01.2027
     if (minute) ctx.waitUntil(runNewYearCron(env, new Bot(env)).catch(e => console.error('new year', e && e.stack || e))); // 31.12.2026
     if (minute) ctx.waitUntil(chats.cron(env, new Bot(env)).catch(e => console.error('chats cron', e && e.stack || e))); // v92
     if (minute) ctx.waitUntil(autoTables.cron(env, new Bot(env)).catch(e => console.error('auto cron', e && e.stack || e))); // v91

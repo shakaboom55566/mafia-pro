@@ -2297,6 +2297,18 @@ console.log('robustness');
   const r2 = await hook({ update_id: 100, message: { message_id: 1, from: user(5), chat: { id: -100, type: 'supergroup' }, text: 'hello' } }); eq(r2.status, 200, 'group message ignored');
   ok(!tg.calls.some(c => c.method === 'sendMessage' && c.params.chat_id === -100), 'no reply in groups'); }
 
+{ // 1.01.2027: the report of everyone who opened the New Year box — to the admins only, once by itself and by /gifts
+  const N = await import('../src/newyear.js'); const ts = now();
+  await hook(msg(user(9951, 'ru', { first_name: '<b>Оля', username: 'olya_g' }), '/start')); await hook(msg(user(9952, 'ru', { first_name: 'Ждёт' }), '/start'));
+  await env.DB.prepare("INSERT OR REPLACE INTO ny_gifts (tg_id, country, status, at) VALUES (9951, 'UA', 'sent', ?1), (9952, 'UA', 'sent', ?1)").bind(ts).run(); const g = await N.openGift(env, 9951); ok(g.ok && g.skin, 'opened');
+  const sends = []; const bot = { send: async (id, x) => { sends.push([id, x]); return { ok: true }; } };
+  await env.DB.prepare("DELETE FROM discord_cfg WHERE key = 'ny:gifts:0101'").run(); const D = Date.UTC(2027, 0, 1, 12) / 1000;
+  ok(await N.sendGiftsOnce(env, bot, D) === true && await N.sendGiftsOnce(env, bot, D + 60) === false && sends.every(x => x[0] === 777), 'sent once, to the admin'); ok(await N.sendGiftsOnce(env, bot, D + 2 * 86400) === false, 'not later');
+  const all = sends.map(x => x[1]).join('\n'); ok(all.includes('&lt;b&gt;Оля @olya_g — «') && !all.includes('Ждёт') && sends.every(x => x[1].length <= 4096), 'who and which skin, escaped; not opened — not listed');
+  const k = tg.calls.length; await hook(msg(user(9951, 'ru'), '/gifts')); ok(!tg.calls.slice(k).some(c => /Новогодние подарки/.test((c.params || {}).text || '')), 'a player gets no report');
+  const k2 = tg.calls.length; await hook(msg(user(777, 'ru'), '/gifts')); ok(tg.calls.slice(k2).some(c => c.params.chat_id === 777 && /Новогодние подарки/.test(c.params.text || '')), '/gifts for the admin');
+}
+
 await tg.close();
 console.log(fails ? `\n${fails} of ${n} checks FAILED` : `\nALL OK (${n} checks)`);
 process.exit(fails ? 1 : 0);
