@@ -3,6 +3,7 @@ name: Cloudflare usage
 # Watches the Cloudflare free-plan limits (ops/usage.mjs, ops/limits.json): Workers requests a day (all workers), D1 rows.
 # Hourly: a Telegram message to the admins when today's use crosses 70 / 90 / 100 % or the pace would run past the limit
 # before the reset (00:00 UTC = 03:00 Kyiv). Mondays: a 7-day summary. Manual run: mode "status" sends today's numbers now.
+# Also hourly: the deploy watch (ops/deploy-watch.mjs) — a deploy of the site or the backend failing for more than a day → Telegram.
 # Numbers go only to Telegram — the repository and its logs are public.
 # Secrets: CLOUDFLARE_API_TOKEN (+ Account → Account Analytics: Read), CLOUDFLARE_ACCOUNT_ID, BOT_TOKEN.
 on:
@@ -18,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # deploy watch: reads the runs of pages.yml / backend.yml
 
 concurrency:
   group: usage
@@ -38,25 +40,37 @@ jobs:
         with:
           node-version: 22
       - name: Tests
-        run: node ops/test-usage.mjs
+        run: node ops/test-usage.mjs && node ops/test-deploy-watch.mjs
       - name: Day (UTC)
         id: day
         run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Which thresholds were already reported today
         uses: actions/cache/restore@v4
         with:
-          path: ops/.usage-state.json
+          path: |
+            ops/.usage-state.json
+            ops/.deploy-state.json
           key: usage-${{ steps.day.outputs.date }}-${{ github.run_id }}
-          restore-keys: usage-${{ steps.day.outputs.date }}-
+          restore-keys: |
+            usage-${{ steps.day.outputs.date }}-
+            usage-
       - name: Check
         run: |
           MODE="${{ inputs.mode }}"
           [ -z "$MODE" ] && { [ "${{ github.event.schedule }}" = "22 5 * * 1" ] && MODE=weekly || MODE=check; }
           node ops/usage.mjs "$MODE"
+      - name: Deploy watch — site / backend deploy failing for more than a day → Telegram (ops/deploy-watch.mjs)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEPLOY_STATE_FILE: ops/.deploy-state.json
+        run: node ops/deploy-watch.mjs
       - name: Remember the reported thresholds
         if: always()
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
-          path: ops/.usage-state.json
+          path: |
+            ops/.usage-state.json
+            ops/.deploy-state.json
           key: usage-${{ steps.day.outputs.date }}-${{ github.run_id }}

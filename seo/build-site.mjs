@@ -6,7 +6,7 @@
      <lang>/                 landing: what Mafia Pro is, features, formats, roles, FAQ
      <lang>/roles/           all 58 role cards by team
      <lang>/roles/<id>/      one page per role: rules, tip, story, card image
-     <lang>/rules/           how a game goes, classic tournament rules, online, open / closed game, points
+     <lang>/rules/           the full rules guide (the app's own guide, v95), <lang>/rules/host/ — how to host, <lang>/rules/classic/ — the classic 10
      <lang>/scenarios/       roles by number of players (7–24), the classic 10 and the scenarios
    plus sitemap.xml (with hreflang), robots.txt, og/<lang>.html (rendered to og/<lang>.png by seo/render-images.js).
    Every page: title, description, canonical, hreflang (+ x-default → en), Open Graph, Twitter card, JSON-LD.
@@ -20,6 +20,7 @@ import { T } from '../discord/texts.mjs';
 import { S } from './texts.mjs';
 import { PRIVACY, UPDATED } from './privacy.mjs';
 import { LANDINGS, landingPage } from '../ads/landing.mjs';
+import { loadGuide, chapters as guideChapters, chapterHTML, toc as guideToc, txt as gtxt, GUIDE_CSS } from './guide-site.mjs';
 /* The «Взгляд» button on the Hypnotist's card is the owner's door to Argus GMM. Argus is not part of the game and must never stop
    its build: if argus/gate.js is missing or broken, the site is built without the button. */
 let GATE = null, GATE_KEY = null, GATE_SALT = null;
@@ -49,6 +50,7 @@ export function build(outDir, env = process.env) {
   const BOT = String(env.BOT_USERNAME || 'mafiaprof_bot').replace(/^@/, '');
   const verify = String(env.GSC_VERIFY || '').trim();
   const apps = {}; LANGS.forEach(l => { apps[l] = loadApp(l); });
+  const GUIDE = loadGuide(); // the in-app guide «Правила и инструкция» → <lang>/rules/, rules/host/, rules/classic/ (seo/guide-site.mjs)
   const OVR = (() => { try { const j = JSON.parse(fs.readFileSync(env.SEO_OVERRIDES || path.join(ROOT, 'seo/overrides.json'), 'utf8')); delete j._; return j; } catch (e) { return {}; } })();
   const pages = []; // { path, lang, alt: {lang: path} } for the sitemap
   const write = (rel, html) => { const f = path.join(outDir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, html); };
@@ -102,7 +104,7 @@ ${LANGS.filter(x => x !== l).map(x => `<meta property="og:locale:alternate" cont
 ${verify && p === `${l}/` ? `<meta name="google-site-verification" content="${esc(verify)}">\n` : ''}${hero ? `<link rel="preload" as="image" href="${esc(hero)}" type="image/webp" fetchpriority="high">\n` : ''}<link rel="icon" href="${BASE}favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="${fonts}" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="${fonts}"></noscript>
-<style>${CSS}</style>
+<style>${CSS}${GUIDE_CSS}</style>
 ${ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>
@@ -142,6 +144,7 @@ ${body}
     const app = apps[l]; const s = S[l]; const t = T[l]; const L = app.L; const ui = L.ui || {};
     const ch = () => 'Discord';
     const stars = { role: STARS.role, scenario: STARS.scenario, pack: STARS.pack, packName: ui.packTitle || 'Diplomacy' };
+    const gd = GUIDE[l] || GUIDE.ru; const gs = s.guide; const gimg = id => `${BASE}guide/${l}/${id}.jpg`; const gopt = { g: gd, ui, img: gimg };
 
     /* landing */
     const app_ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Mafia Pro', alternateName: s.home.h1, applicationCategory: 'GameApplication', applicationSubCategory: 'Party game', operatingSystem: 'Telegram, Web', url: abs(`${l}/`), installUrl: `https://t.me/${BOT}`, description: s.home.desc, inLanguage: LANGS.map(x => S[x].html), image: abs(`og/${l}.png`), offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@type': 'Organization', name: 'Mafia Pro', url: SITE, sameAs: [`https://t.me/${BOT}`, 'https://t.me/mafiaprof'] } };
@@ -151,14 +154,16 @@ ${body}
     write(`${l}/index.html`, page({ l, p: `${l}/`, title: s.home.title, desc: s.home.desc, h1: s.home.h1, lead: s.home.lead, ld: [site_ld, app_ld, faq_ld], body: `
 <section class="cta top-cta"><a class="btn" href="${tg(l)}">${esc(s.ctaTg)}</a><a class="btn ghost" href="${href('')}">${esc(s.ctaWeb)}</a></section>
 <section><h2>${esc(s.home.featuresH)}</h2><div class="grid">${s.home.features.map(([h, x]) => `<div class="box"><h3>${esc(h)}</h3><p>${esc(x)}</p></div>`).join('')}</div></section>
-<section><h2>${esc(noEmoji(t.howGame[0]))}</h2>${t.howGame[1].map(x => `<p>${md(x)}</p>`).join('')}<p><a class="more" href="${href(`${l}/rules/`)}">${esc(s.home.rulesLink)} →</a></p></section>
+<section><h2>${esc(noEmoji(t.howGame[0]))}</h2>${t.howGame[1].map(x => `<p>${md(x)}</p>`).join('')}<p><a class="more" href="${href(`${l}/rules/`)}">${esc(s.home.rulesLink)} →</a> · <a class="more" href="${href(`${l}/rules/host/`)}">${esc(gs.linkHost)} →</a> · <a class="more" href="${href(`${l}/rules/classic/`)}">${esc(gs.linkClassic)} →</a></p></section>
 <section><h2>${esc(s.home.formatsH)}</h2><div class="grid">${howtoFields.map(([h, x]) => `<div class="box"><h3>${esc(h)}</h3><p>${md(x)}</p></div>`).join('')}</div></section>
 <section><h2>${esc(s.home.rolesH)}</h2><p>${esc(s.home.rolesLead)}</p><div class="tiles">${['don', 'sheriff', 'doctor', 'maniac', 'werewolf', 'mayor', 'kamikaze', 'jester'].map(id => app.ROLES.find(r => r.id === id)).filter(Boolean).map(r => roleTile(l, app, r)).join('')}</div><p><a class="more" href="${href(`${l}/roles/`)}">${esc(s.home.allRoles)} (${app.ROLES.length}) →</a> · <a class="more" href="${href(`${l}/scenarios/`)}">${esc(s.home.scenLink)} →</a></p></section>
 <section><h2>${esc(s.home.faqH)}</h2>${s.home.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>` }));
 
     /* all roles */
     const list_ld = { '@context': 'https://schema.org', '@type': 'ItemList', name: s.roles.h1, numberOfItems: app.ROLES.length, itemListElement: app.ROLES.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`${l}/roles/${r.id}/`), name: (L.roles[r.id] || {}).name || r.id })) };
-    write(`${l}/roles/index.html`, page({ l, p: `${l}/roles/`, title: s.roles.title, desc: s.roles.desc, h1: s.roles.h1, lead: s.roles.lead, ld: [list_ld], crumbs: [[s.nav.roles, `${l}/roles/`]], body: rolesByTeam(l, app) }));
+    const howRoles = (gd.player || [])[1]; // «Карты и роли»: how many cards, the sides, the colours, how to read a card — the app's own words (v95)
+    const rolesHow = howRoles ? `<section id="how" class="gch"><h2>${esc(gs.rolesHow)}</h2>${(howRoles.p || []).map(x => `<p>${gtxt(x, ui)}</p>`).join('')}${howRoles.r && howRoles.r.length ? `<div class="gtips"><p class="gsub">${esc(gd.tips)}</p><ul>${howRoles.r.map(x => `<li>${gtxt(x, ui)}</li>`).join('')}</ul></div>` : ''}<p><a class="more" href="${href(`${l}/rules/`)}">${esc(gs.guideLink)} →</a> · <a class="more" href="${href(`${l}/rules/host/`)}">${esc(gs.linkHost)} →</a></p></section>` : '';
+    write(`${l}/roles/index.html`, page({ l, p: `${l}/roles/`, title: s.roles.title, desc: s.roles.desc, h1: s.roles.h1, lead: s.roles.lead, ld: [list_ld], crumbs: [[s.nav.roles, `${l}/roles/`]], body: rolesByTeam(l, app) + rolesHow }));
 
     /* one page per role */
     /* The Hypnotist's card carries the «Взгляд» button: the owner's door to Argus GMM (argus/gate.js). It asks for a four-digit code,
@@ -188,18 +193,39 @@ if(h===G){try{localStorage.setItem(K,G)}catch(x){}location.href=U+'#'+encodeURIC
     ${tr.lore ? `<h2>${esc(rs.story)}</h2><p class="lore">${esc(tr.lore)}</p>` : ''}
   </div>
 </div>
-<section><h2>${esc(rs.related)}</h2><p class="chips">${mates.map(x => `<a href="${href(`${l}/roles/${x.id}/`)}">${esc((L.roles[x.id] || {}).name || x.id)}</a>`).join('')}</p><p><a class="more" href="${href(`${l}/roles/`)}">← ${esc(rs.back)}</a></p></section>` }));
+<section><h2>${esc(rs.related)}</h2><p class="chips">${mates.map(x => `<a href="${href(`${l}/roles/${x.id}/`)}">${esc((L.roles[x.id] || {}).name || x.id)}</a>`).join('')}</p><p><a class="more" href="${href(`${l}/roles/`)}">← ${esc(rs.back)}</a> · <a class="more" href="${href(`${l}/rules/`)}">${esc(gs.linkRules)} →</a></p></section>` }));
     }
 
-    /* rules */
+    /* rules (v95): the in-app guide — the role game for every player (rules/), how to host (rules/host/), the classic game (rules/classic/) */
+    const R = Object.fromEntries(app.ROLES.map(r => [r.id, r]));
+    const countRows = [7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24].filter(n => n >= app.MIN_PLAYERS && n <= app.MAX_PLAYERS).map(n => { const c = app.presetFor(n); const m = c.filter(id => R[id] && R[id].team === 'black').length; const x = c.filter(id => R[id] && (R[id].team === 'neutral' || R[id].team === 'ww')).length; return [n, m, x, n - m - x]; });
+    const countSec = `<section id="count" class="gch"><h2>${esc(gs.countH)}</h2><p>${esc(gs.countLead)}</p><table class="comp"><thead><tr><th>${esc(gs.thN)}</th><th>${esc(gs.thM)}</th><th>${esc(gs.thX)}</th><th>${esc(gs.thC)}</th></tr></thead><tbody>${countRows.map(([n, m, x, c]) => `<tr><th><a href="${href(`${l}/scenarios/`)}#n${n}">${n}</a></th><td>${m}</td><td>${x}</td><td>${c}</td></tr>`).join('')}</tbody></table></section>`;
+    const glinks = (...ks) => `<section><h2>${esc(gs.more)}</h2><div class="glinks">${ks.map(k => ({ rules: [`${l}/rules/`, gs.linkRules], host: [`${l}/rules/host/`, gs.linkHost], classic: [`${l}/rules/classic/`, gs.linkClassic], roles: [`${l}/roles/`, `${s.home.allRoles} (${app.ROLES.length})`], scen: [`${l}/scenarios/`, s.home.scenLink] })[k]).map(([u, t]) => `<a href="${href(u)}">${esc(t)} →</a>`).join('')}</div></section>`;
+    const article = (p, h1, desc) => ({ '@context': 'https://schema.org', '@type': 'Article', headline: h1, description: desc, inLanguage: s.html, mainEntityOfPage: abs(p), image: abs(`og/${l}.png`), author: { '@type': 'Organization', name: 'Mafia Pro' }, publisher: { '@type': 'Organization', name: 'Mafia Pro' } });
+    const pCh = guideChapters(gd, 'role', 'player'); const hCh = guideChapters(gd, 'role', 'host');
     const rulesBody = `
-<section><h2>${esc(noEmoji(t.howGame[0]))}</h2>${t.howGame[1].map(x => `<p>${md(x)}</p>`).join('')}</section>
-<section><h2>${esc(app.CLASSIC.name)} — ${esc(t.sport)}</h2><p>${esc(app.CLASSIC.lore)}</p><ul>${(ui.classicRules || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul><p>${esc(s.scen.special)}: ${compLinks(l, app, app.CLASSIC.comp)}</p></section>
-<section><h2>${esc(noEmoji(t.online[0]))}</h2><p>${esc(ui.onOnlineD || '')}</p><p>${md(t.online[1])}</p></section>
-<section><h2>${esc(noEmoji(t.openClosed))}</h2><p><strong>${esc(ui.openGame || '')}.</strong> ${esc(ui.openGameHint || '')}</p><p><strong>${esc(ui.closedGame || '')}.</strong> ${esc(ui.closedGameHint || '')}</p></section>
-<section><h2>${esc(noEmoji(t.points[0]))}</h2><p>${md(t.points[1](ch('results')))}</p></section>
-<p><a class="more" href="${href(`${l}/roles/`)}">${esc(s.home.allRoles)} →</a> · <a class="more" href="${href(`${l}/scenarios/`)}">${esc(s.home.scenLink)} →</a></p>`;
-    write(`${l}/rules/index.html`, page({ l, p: `${l}/rules/`, title: s.rules.title, desc: s.rules.desc, h1: s.rules.h1, lead: s.rules.lead, ogType: 'article', crumbs: [[s.nav.rules, `${l}/rules/`]], ld: [{ '@context': 'https://schema.org', '@type': 'Article', headline: s.rules.h1, description: s.rules.desc, inLanguage: s.html, mainEntityOfPage: abs(`${l}/rules/`), author: { '@type': 'Organization', name: 'Mafia Pro' }, publisher: { '@type': 'Organization', name: 'Mafia Pro' } }], body: rulesBody }));
+<section id="short" class="gch"><h2>${esc(gs.quick)}</h2>${t.howGame[1].map(x => `<p>${md(x)}</p>`).join('')}</section>
+${guideToc(gs.toc, [['short', gs.quick]].concat(pCh.map((c, i) => [`p${i + 1}`, c.t]), [['count', gs.countH], ['open', noEmoji(t.openClosed)]]))}
+${pCh.map((c, i) => chapterHTML(c, `p${i + 1}`, gopt)).join('\n')}
+${countSec}
+<section id="open" class="gch"><h2>${esc(noEmoji(t.openClosed))}</h2><p><strong>${esc(ui.openGame || '')}.</strong> ${esc(ui.openGameHint || '')}</p><p><strong>${esc(ui.closedGame || '')}.</strong> ${esc(ui.closedGameHint || '')}</p></section>
+${glinks('host', 'classic', 'roles', 'scen')}`;
+    write(`${l}/rules/index.html`, page({ l, p: `${l}/rules/`, title: gs.rulesTitle, desc: gs.rulesDesc, h1: gs.rulesH1, lead: gs.rulesLead, ogType: 'article', crumbs: [[s.nav.rules, `${l}/rules/`]], ld: [article(`${l}/rules/`, gs.rulesH1, gs.rulesDesc)], body: rulesBody }));
+    const hostBody = `<p>${esc(gd.leadHost || '')}</p>
+${guideToc(gs.toc, hCh.map((c, i) => [`h${i + 1}`, c.t]))}
+${hCh.map((c, i) => chapterHTML(c, `h${i + 1}`, gopt)).join('\n')}
+${glinks('rules', 'classic', 'roles', 'scen')}`;
+    write(`${l}/rules/host/index.html`, page({ l, p: `${l}/rules/host/`, title: gs.hostTitle, desc: gs.hostDesc, h1: gs.hostH1, lead: '', ogType: 'article', crumbs: [[s.nav.rules, `${l}/rules/`], [gs.forHost, `${l}/rules/host/`]], ld: [article(`${l}/rules/host/`, gs.hostH1, gs.hostDesc)], body: hostBody }));
+    const cp = guideChapters(gd, 'classic', 'player'); const chh = guideChapters(gd, 'classic', 'host'); const cg = gd.classic || {};
+    const classicBody = `
+<section id="short" class="gch"><h2>${esc(gs.quick)}</h2><p>${esc(app.CLASSIC.lore)}</p><ul>${(ui.classicRules || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul><p>${esc(s.scen.special)}: ${compLinks(l, app, app.CLASSIC.comp)}</p></section>
+${guideToc(gs.toc, [['short', gs.quick], ['cp', gs.forPlayer]].concat(cp.map((c, i) => [`c${i + 1}`, c.t]), [['ch', gs.forHost]], chh.map((c, i) => [`ch${i + 1}`, c.t])))}
+<section id="cp" class="gpart"><h2>${esc(gs.forPlayer)}</h2><p>${esc(cg.leadPlayer || '')}</p></section>
+${cp.map((c, i) => chapterHTML(c, `c${i + 1}`, Object.assign({ h: 'h3' }, gopt))).join('\n')}
+<section id="ch" class="gpart"><h2>${esc(gs.forHost)}</h2><p>${esc(cg.leadHost || '')}</p></section>
+${chh.map((c, i) => chapterHTML(c, `ch${i + 1}`, Object.assign({ h: 'h3' }, gopt))).join('\n')}
+${glinks('rules', 'host', 'roles', 'scen')}`;
+    write(`${l}/rules/classic/index.html`, page({ l, p: `${l}/rules/classic/`, title: gs.classicTitle, desc: gs.classicDesc, h1: gs.classicH1, lead: '', ogType: 'article', crumbs: [[s.nav.rules, `${l}/rules/`], [gs.linkClassic, `${l}/rules/classic/`]], ld: [article(`${l}/rules/classic/`, gs.classicH1, gs.classicDesc)], body: classicBody }));
 
     /* setups by number of players and scenarios */
     const counts = []; for (let n = app.MIN_PLAYERS; n <= app.MAX_PLAYERS; n++) counts.push(n);
