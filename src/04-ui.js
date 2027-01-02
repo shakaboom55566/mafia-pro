@@ -235,7 +235,7 @@ function homeScreen() {
   return `
   <div class="hero">
     <div class="row"><div class="grow"></div><button class="btn xs ghost" data-a="go" data-to="settings" aria-label="${u.language}">${I.globe} ${L.code.toUpperCase()}</button></div>
-    <h1 class="brand brand-row"><img class="brand-emb" src="${SKIN_BASE}brand-emblem.webp" alt="" width="86" height="85" draggable="false" onerror="this.remove()"><span>Mafia <em>Pro</em></span></h1>
+    <h1 class="brand brand-row"><img class="brand-emb" src="${BRAND_EMB}" alt="" width="86" height="85" draggable="false"><span>Mafia <em>Pro</em></span></h1>
     <div class="skyline"></div>
   </div>
   <div class="menu">

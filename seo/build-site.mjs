@@ -245,11 +245,11 @@ ${glinks('rules', 'host', 'roles', 'scen')}`;
     write(`og/${l}.html`, `<!doctype html><html lang="${s.html}"><head><meta charset="utf-8"><meta name="robots" content="noindex"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Manrope:wght@600&family=Noto+Sans+Armenian:wght@700&display=swap"><style>
 html,body{margin:0;width:1200px;height:630px;background:#0b0a0e;color:#f1e9da;font-family:Manrope,'Noto Sans Armenian',sans-serif;overflow:hidden}
 .bg{position:absolute;inset:0;background:radial-gradient(70% 90% at 15% 0%,rgba(216,169,76,.28),transparent 60%),radial-gradient(60% 80% at 100% 100%,rgba(199,66,58,.25),transparent 60%)}
-.t{position:absolute;left:72px;top:96px;width:540px;z-index:3}.e{color:#d8a94c;font:800 26px Unbounded,'Noto Sans Armenian';letter-spacing:.06em;text-transform:uppercase}
+.t{position:absolute;left:72px;top:54px;width:540px;z-index:3}.e{display:flex;align-items:center;gap:20px;color:#d8a94c;font:800 26px Unbounded,'Noto Sans Armenian';letter-spacing:.06em;text-transform:uppercase}
 h1{font:800 70px/1.05 Unbounded,'Noto Sans Armenian',sans-serif;margin:22px 0 26px}p{font-size:28px;line-height:1.35;color:#cfc5b4;margin:0}
 .c{position:absolute;right:44px;top:110px;display:flex;gap:0}.c img{width:190px;height:285px;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
 .c img:nth-child(1){transform:rotate(-8deg) translate(40px,40px)}.c img:nth-child(2){transform:translateY(-6px);z-index:2}.c img:nth-child(3){transform:rotate(8deg) translate(-40px,40px)}
-</style></head><body><div class="bg"></div><div class="t"><div class="e">Mafia Pro</div><h1>${esc(s.home.h1)}</h1><p>${esc(app.L.ui.heroTag || '')}</p></div>
+</style></head><body><div class="bg"></div><div class="t"><div class="e"><img src="../skins/brand-emblem.webp" alt="" style="width:112px;height:auto">Mafia Pro</div><h1>${esc(s.home.h1)}</h1><p>${esc(app.L.ui.heroTag || '')}</p></div>
 <div class="c"><img src="../cards/${l}/don.png" alt=""><img src="../cards/${l}/sheriff.png" alt=""><img src="../cards/${l}/doctor.png" alt=""></div></body></html>`);
   }
 
