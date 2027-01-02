@@ -33,7 +33,7 @@ const RULES = Object.assign({}, DEFAULT_RULES, CFG.rules || {});
 const STATE_DIR = path.join(DIR, 'state'), BRIEFS = path.join(DIR, 'creatives'), REPORTS = path.join(DIR, 'reports');
 const API = (env.API || (fs.existsSync(path.join(root, '.mafia-api-url')) ? fs.readFileSync(path.join(root, '.mafia-api-url'), 'utf8') : '')).trim().replace(/\/$/, '');
 const TG = (env.TELEGRAM_API || 'https://api.telegram.org').replace(/\/$/, '');
-const LOGO = path.join(root, 'bot', 'media', 'avatar-512.png');
+const LOGO = path.join(root, 'bot', 'media', 'emblem-720.png');
 const nowMs = () => (env.NOW ? Date.parse(env.NOW) : Date.now());
 const iso = ms => new Date(ms).toISOString();
 const today = () => kyivParts(nowMs()).date;

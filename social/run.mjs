@@ -22,7 +22,7 @@ import { log, secret, http, binary, short } from './lib/util.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)); const root = path.resolve(here, '..');
 const PUB = process.env.SOCIAL_PUB_DIR || path.join(here, 'published'); const POSTS = process.env.SOCIAL_POSTS_DIR || path.join(here, 'posts');
-const LOGO = path.join(root, 'bot', 'media', 'avatar-512.png');
+const LOGO = path.join(root, 'bot', 'media', 'emblem-720.png');
 const SAFE = ' Keep it family-friendly: no weapons pointed at anyone, no violence, no blood, no real people or brands, no text on screen.';
 const NO_SPEECH = ' No spoken words or dialogue in the clip: ambient sound and music only.'; // the Ukrainian voice-over is added afterwards
 const CARDS_LANG = 'uk';

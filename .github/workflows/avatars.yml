@@ -1,0 +1,25 @@
+name: Logo on the accounts
+
+# Puts bot/media/avatar-1024.jpg on the Telegram bot, the channel, the Discord server and the Discord bot (bot/avatars.mjs).
+on:
+  push:
+    branches: [main]
+    paths: ['bot/media/avatar-1024.jpg']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avatars:
+    runs-on: ubuntu-latest
+    env:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node bot/avatars.mjs

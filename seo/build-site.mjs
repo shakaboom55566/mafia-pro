@@ -109,7 +109,7 @@ ${ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/<
 </head>
 <body>
 <header class="top"><div class="wrap row">
-  <a class="brand" href="${href(`${l}/`)}">Mafia&nbsp;<b>Pro</b></a>
+  <a class="brand" href="${href(`${l}/`)}"><img src="${BASE}skins/brand-emblem.webp" alt="" width="34" height="33">Mafia&nbsp;<b>Pro</b></a>
   <nav class="nav">${nav.slice(1).map(([k, u]) => `<a href="${href(u)}"${u === p ? ' aria-current="page"' : ''}>${esc(s.nav[k])}</a>`).join('')}</nav>
   <a class="btn sm" href="${tg(l)}">${esc(s.nav.play)}</a>
 </div></header>
@@ -282,7 +282,7 @@ a{color:var(--gold2)}a:hover{color:var(--gold)}
 .wrap{max-width:960px;margin:0 auto;padding:0 16px;position:relative}
 .top{position:sticky;top:0;z-index:5;background:rgba(11,10,14,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .row{display:flex;align-items:center;gap:12px;min-height:56px}
-.brand{font:800 17px Unbounded,'Noto Sans Armenian',sans-serif;color:var(--fg);text-decoration:none;white-space:nowrap}.brand b{color:var(--gold)}
+.brand{font:800 17px Unbounded,'Noto Sans Armenian',sans-serif;color:var(--fg);text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center}.brand img{width:34px;height:auto;margin-right:9px}.brand b{color:var(--gold)}
 .nav{display:flex;gap:14px;flex:1;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
 .nav a{color:var(--fg2);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}.nav a[aria-current]{color:var(--gold2)}
 h1,h2,h3{font-family:Unbounded,'Noto Sans Armenian',sans-serif;line-height:1.2;text-wrap:balance}
